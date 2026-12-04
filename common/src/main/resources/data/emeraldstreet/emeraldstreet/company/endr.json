@@ -1,0 +1,31 @@
+{
+  "ticker": "ENDR",
+  "name": "emeraldstreet.company.endr",
+  "start_price": 60.0,
+  "volatility": 0.035,
+  "beta": 2.0,
+  "activity_target": 4,
+  "dividend": 0,
+  "activity": [
+    {
+      "stat": "used",
+      "target": "minecraft:ender_pearl",
+      "weight": 1
+    },
+    {
+      "stat": "killed",
+      "target": "minecraft:enderman",
+      "weight": 1
+    },
+    {
+      "stat": "killed",
+      "target": "minecraft:shulker",
+      "weight": 1
+    },
+    {
+      "stat": "killed",
+      "target": "minecraft:ender_dragon",
+      "weight": 64
+    }
+  ]
+}

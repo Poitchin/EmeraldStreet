@@ -1,0 +1,39 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "papers": "emeraldstreet:block/paper_stack_papers",
+    "bundle": "emeraldstreet:block/paper_stack_bundle",
+    "particle": "emeraldstreet:block/paper_stack_bundle"
+  },
+  "elements": [
+    {
+      "from": [1, 0, 4],
+      "to": [8, 6, 13],
+      "faces": {
+        "up": { "uv": [7, 0, 14, 9], "texture": "#papers", "rotation": 180 },
+        "down": { "uv": [0, 0, 7, 9], "texture": "#bundle", "cullface": "down" },
+        "north": { "uv": [0, 0, 7, 6], "texture": "#bundle" },
+        "south": { "uv": [0, 0, 7, 6], "texture": "#bundle" },
+        "east": { "uv": [7, 0, 16, 6], "texture": "#bundle" },
+        "west": { "uv": [7, 0, 16, 6], "texture": "#bundle" }
+      }
+    },
+    {
+      "from": [8, 0, 2],
+      "to": [15, 3, 13],
+      "faces": {
+        "up": { "uv": [0, 0, 7, 11], "texture": "#papers", "rotation": 180 },
+        "down": { "uv": [0, 0, 7, 11], "texture": "#bundle", "cullface": "down" },
+        "north": { "uv": [0, 6, 7, 9], "texture": "#bundle" },
+        "south": { "uv": [0, 6, 7, 9], "texture": "#bundle" },
+        "east": { "uv": [0, 6, 11, 9], "texture": "#bundle" },
+        "west": { "uv": [0, 6, 11, 9], "texture": "#bundle" }
+      }
+    }
+  ],
+  "display": {
+    "gui": { "rotation": [30, 225, 0], "translation": [0, 2, 0], "scale": [0.8, 0.8, 0.8] },
+    "ground": { "rotation": [0, 0, 0], "translation": [0, 3, 0], "scale": [0.5, 0.5, 0.5] },
+    "fixed": { "rotation": [0, 0, 0], "translation": [0, 2, 0], "scale": [0.75, 0.75, 0.75] }
+  }
+}

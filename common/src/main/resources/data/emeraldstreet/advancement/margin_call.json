@@ -1,0 +1,21 @@
+{
+  "parent": "emeraldstreet:strongly_worded_letter",
+  "display": {
+    "icon": {
+      "id": "emeraldstreet:trading_bell"
+    },
+    "title": {
+      "translate": "advancements.emeraldstreet.margin_call.title"
+    },
+    "description": {
+      "translate": "advancements.emeraldstreet.margin_call.description"
+    },
+    "frame": "goal",
+    "hidden": true
+  },
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

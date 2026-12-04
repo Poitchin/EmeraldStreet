@@ -1,0 +1,20 @@
+{
+  "parent": "emeraldstreet:visionary",
+  "display": {
+    "icon": {
+      "id": "emeraldstreet:employee_trophy"
+    },
+    "title": {
+      "translate": "advancements.emeraldstreet.employee_of_the_week.title"
+    },
+    "description": {
+      "translate": "advancements.emeraldstreet.employee_of_the_week.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "parent": "emeraldstreet:new_money",
+  "display": {
+    "icon": {
+      "id": "emeraldstreet:nether_fizz"
+    },
+    "title": {
+      "translate": "advancements.emeraldstreet.a_fool_and_his_money.title"
+    },
+    "description": {
+      "translate": "advancements.emeraldstreet.a_fool_and_his_money.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "maker": "WOOL",
+  "price": 250,
+  "items": [
+    { "id": "emeraldstreet:suit_jacket" },
+    { "id": "emeraldstreet:suit_trousers" }
+  ]
+}

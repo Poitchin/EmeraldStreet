@@ -1,0 +1,9 @@
+{
+  "maker": "BRIK",
+  "price": 450,
+  "items": [
+    { "id": "emeraldstreet:office_desk", "count": 3 },
+    { "id": "emeraldstreet:office_chair" },
+    { "id": "emeraldstreet:name_plaque" }
+  ]
+}

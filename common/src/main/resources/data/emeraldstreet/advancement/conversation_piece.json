@@ -1,0 +1,21 @@
+{
+  "parent": "emeraldstreet:past_performance",
+  "display": {
+    "icon": {
+      "id": "minecraft:flower_pot"
+    },
+    "title": {
+      "translate": "advancements.emeraldstreet.conversation_piece.title"
+    },
+    "description": {
+      "translate": "advancements.emeraldstreet.conversation_piece.description"
+    },
+    "frame": "task",
+    "hidden": true
+  },
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

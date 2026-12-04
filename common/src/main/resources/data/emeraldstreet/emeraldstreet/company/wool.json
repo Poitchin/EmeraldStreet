@@ -1,0 +1,16 @@
+{
+  "ticker": "WOOL",
+  "name": "emeraldstreet.company.wool",
+  "start_price": 8.0,
+  "volatility": 0.012,
+  "beta": 0.7,
+  "activity_target": 16,
+  "dividend": 0.004,
+  "activity": [
+    {
+      "stat": "picked_up",
+      "target": "#minecraft:wool",
+      "weight": 1
+    }
+  ]
+}

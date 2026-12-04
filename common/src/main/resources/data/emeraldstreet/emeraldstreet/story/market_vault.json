@@ -1,0 +1,19 @@
+{
+  "opening": -0.03,
+  "days": [
+    2,
+    4
+  ],
+  "endings": [
+    {
+      "id": "an_asset",
+      "weight": 2,
+      "magnitude": 0.05
+    },
+    {
+      "id": "not_an_asset",
+      "weight": 1,
+      "magnitude": -0.12
+    }
+  ]
+}

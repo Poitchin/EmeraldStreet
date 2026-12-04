@@ -1,0 +1,42 @@
+{
+    "schemaVersion": 1,
+    "id": "${mod_id}",
+    "version": "${version}",
+    "name": "${mod_name}",
+    "description": "${description}",
+    "authors": [
+        "${mod_author}"
+    ],
+    "contact": {
+        "homepage": "https://github.com/Poitchin/EmeraldStreet",
+        "sources": "https://github.com/Poitchin/EmeraldStreet",
+        "issues": "https://github.com/Poitchin/EmeraldStreet/issues"
+    },
+    "license": "${license}",
+    "icon": "assets/${mod_id}/icon.png",
+    "environment": "*",
+    "entrypoints": {
+        "main": [
+            "com.github.poitchin.emeraldstreet.EmeraldStreetFabric"
+        ],
+        "client": [
+            "com.github.poitchin.emeraldstreet.EmeraldStreetFabricClient"
+        ],
+        "jei_mod_plugin": [
+            "com.github.poitchin.emeraldstreet.compat.jei.EmeraldStreetJeiPlugin"
+        ]
+    },
+    "mixins": [
+        "${mod_id}.mixins.json"
+    ],
+    "depends": {
+        "fabricloader": ">=${fabric_loader_version}",
+        "fabric-api": "*",
+        "minecraft": "~${minecraft_version}",
+        "java": ">=${java_version}"
+    },
+    "suggests": {
+        "jei": "*"
+    }
+}
+  

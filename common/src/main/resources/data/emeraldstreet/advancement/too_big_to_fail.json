@@ -1,0 +1,21 @@
+{
+  "parent": "emeraldstreet:margin_call",
+  "display": {
+    "icon": {
+      "id": "minecraft:tnt"
+    },
+    "title": {
+      "translate": "advancements.emeraldstreet.too_big_to_fail.title"
+    },
+    "description": {
+      "translate": "advancements.emeraldstreet.too_big_to_fail.description"
+    },
+    "frame": "challenge",
+    "hidden": true
+  },
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

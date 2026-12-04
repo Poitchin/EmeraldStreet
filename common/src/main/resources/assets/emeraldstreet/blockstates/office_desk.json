@@ -1,0 +1,333 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "emeraldstreet:block/office_desk_top"
+      }
+    },
+    {
+      "when": {
+        "north": "none"
+      },
+      "apply": {
+        "model": "emeraldstreet:block/office_desk_edge"
+      }
+    },
+    {
+      "when": {
+        "north": "none|top",
+        "facing": "east|south|west"
+      },
+      "apply": {
+        "model": "emeraldstreet:block/office_desk_panel"
+      }
+    },
+    {
+      "when": {
+        "north": "none|top",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "emeraldstreet:block/office_desk_drawers"
+      }
+    },
+    {
+      "when": {
+        "north": "none|top",
+        "east": "joined",
+        "facing": "east|south|west"
+      },
+      "apply": {
+        "model": "emeraldstreet:block/office_desk_panel_left"
+      }
+    },
+    {
+      "when": {
+        "north": "none|top",
+        "east": "joined",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "emeraldstreet:block/office_desk_drawers_left"
+      }
+    },
+    {
+      "when": {
+        "north": "none|top",
+        "west": "joined",
+        "facing": "east|south|west"
+      },
+      "apply": {
+        "model": "emeraldstreet:block/office_desk_panel_right"
+      }
+    },
+    {
+      "when": {
+        "north": "none|top",
+        "west": "joined",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "emeraldstreet:block/office_desk_drawers_right"
+      }
+    },
+    {
+      "when": {
+        "north": "none|top",
+        "west": "none|top"
+      },
+      "apply": {
+        "model": "emeraldstreet:block/office_desk_leg"
+      }
+    },
+    {
+      "when": {
+        "east": "none"
+      },
+      "apply": {
+        "model": "emeraldstreet:block/office_desk_edge",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "none|top",
+        "facing": "north|south|west"
+      },
+      "apply": {
+        "model": "emeraldstreet:block/office_desk_panel",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "none|top",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "emeraldstreet:block/office_desk_drawers",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "none|top",
+        "south": "joined",
+        "facing": "north|south|west"
+      },
+      "apply": {
+        "model": "emeraldstreet:block/office_desk_panel_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "none|top",
+        "south": "joined",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "emeraldstreet:block/office_desk_drawers_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "none|top",
+        "north": "joined",
+        "facing": "north|south|west"
+      },
+      "apply": {
+        "model": "emeraldstreet:block/office_desk_panel_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "none|top",
+        "north": "joined",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "emeraldstreet:block/office_desk_drawers_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "none|top",
+        "north": "none|top"
+      },
+      "apply": {
+        "model": "emeraldstreet:block/office_desk_leg",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "none"
+      },
+      "apply": {
+        "model": "emeraldstreet:block/office_desk_edge",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "none|top",
+        "facing": "north|east|west"
+      },
+      "apply": {
+        "model": "emeraldstreet:block/office_desk_panel",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "none|top",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "emeraldstreet:block/office_desk_drawers",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "none|top",
+        "west": "joined",
+        "facing": "north|east|west"
+      },
+      "apply": {
+        "model": "emeraldstreet:block/office_desk_panel_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "none|top",
+        "west": "joined",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "emeraldstreet:block/office_desk_drawers_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "none|top",
+        "east": "joined",
+        "facing": "north|east|west"
+      },
+      "apply": {
+        "model": "emeraldstreet:block/office_desk_panel_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "none|top",
+        "east": "joined",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "emeraldstreet:block/office_desk_drawers_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "none|top",
+        "east": "none|top"
+      },
+      "apply": {
+        "model": "emeraldstreet:block/office_desk_leg",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "none"
+      },
+      "apply": {
+        "model": "emeraldstreet:block/office_desk_edge",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "none|top",
+        "facing": "north|east|south"
+      },
+      "apply": {
+        "model": "emeraldstreet:block/office_desk_panel",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "none|top",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "emeraldstreet:block/office_desk_drawers",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "none|top",
+        "north": "joined",
+        "facing": "north|east|south"
+      },
+      "apply": {
+        "model": "emeraldstreet:block/office_desk_panel_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "none|top",
+        "north": "joined",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "emeraldstreet:block/office_desk_drawers_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "none|top",
+        "south": "joined",
+        "facing": "north|east|south"
+      },
+      "apply": {
+        "model": "emeraldstreet:block/office_desk_panel_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "none|top",
+        "south": "joined",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "emeraldstreet:block/office_desk_drawers_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "none|top",
+        "south": "none|top"
+      },
+      "apply": {
+        "model": "emeraldstreet:block/office_desk_leg",
+        "y": 270
+      }
+    }
+  ]
+}

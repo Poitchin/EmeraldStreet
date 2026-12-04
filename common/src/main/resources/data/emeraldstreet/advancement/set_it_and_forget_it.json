@@ -1,0 +1,20 @@
+{
+  "parent": "emeraldstreet:visionary",
+  "display": {
+    "icon": {
+      "id": "minecraft:clock"
+    },
+    "title": {
+      "translate": "advancements.emeraldstreet.set_it_and_forget_it.title"
+    },
+    "description": {
+      "translate": "advancements.emeraldstreet.set_it_and_forget_it.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

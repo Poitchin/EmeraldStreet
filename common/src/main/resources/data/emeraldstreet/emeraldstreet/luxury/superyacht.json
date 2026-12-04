@@ -1,0 +1,20 @@
+{
+  "maker": "FISH",
+  "christen": "emeraldstreet.superyacht.christened",
+  "price": 3000,
+  "edition": 10,
+  "rise": 300,
+  "items": [
+    {
+      "id": "minecraft:cherry_boat",
+      "components": {
+        "minecraft:rarity": "epic",
+        "minecraft:item_name": { "translate": "emeraldstreet.luxury.emeraldstreet.superyacht" },
+        "minecraft:lore": [
+          { "translate": "emeraldstreet.superyacht.crew", "color": "gray", "italic": false },
+          { "translate": "emeraldstreet.superyacht.small_print", "color": "dark_gray", "italic": true }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "textures": {
+    "top": "emeraldstreet:block/office_desk_top",
+    "side": "emeraldstreet:block/office_desk_side",
+    "front": "emeraldstreet:block/office_desk_front",
+    "leg": "emeraldstreet:block/office_legs",
+    "inside": "minecraft:block/dark_oak_planks",
+    "particle": "emeraldstreet:block/office_desk_top"
+  },
+  "elements": [
+    {
+      "from": [2, 10, 0],
+      "to": [14, 14, 1],
+      "faces": {
+        "north": {
+          "uv": [2, 2, 14, 6],
+          "texture": "#front"
+        },
+        "south": {
+          "uv": [2, 2, 14, 6],
+          "texture": "#inside"
+        },
+        "down": {
+          "uv": [2, 15, 14, 16],
+          "texture": "#inside"
+        }
+      }
+    }
+  ]
+}

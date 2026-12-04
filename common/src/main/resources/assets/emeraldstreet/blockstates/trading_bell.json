@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "powered=false": { "model": "emeraldstreet:block/trading_bell" },
+    "powered=true": { "model": "emeraldstreet:block/trading_bell_powered" }
+  }
+}

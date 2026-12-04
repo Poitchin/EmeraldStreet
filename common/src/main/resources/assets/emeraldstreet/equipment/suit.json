@@ -1,0 +1,7 @@
+{
+  "layers": {
+    "humanoid": [{ "texture": "emeraldstreet:suit" }],
+    "humanoid_leggings": [{ "texture": "emeraldstreet:suit" }],
+    "humanoid_baby": [{ "texture": "emeraldstreet:suit" }]
+  }
+}

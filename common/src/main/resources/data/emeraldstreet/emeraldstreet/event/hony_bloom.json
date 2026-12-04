@@ -1,0 +1,11 @@
+{
+  "ticker": "HONY",
+  "magnitude": 0.18,
+  "also": [
+    {
+      "ticker": "CROP",
+      "share": 0.3
+    }
+  ],
+  "wordings": 3
+}

@@ -1,0 +1,77 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "papers": "emeraldstreet:block/pinned_papers",
+    "particle": "emeraldstreet:block/pinned_papers"
+  },
+  "elements": [
+    {
+      "from": [
+        5,
+        4,
+        15.5
+      ],
+      "to": [
+        11,
+        12,
+        15.75
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            6,
+            8
+          ],
+          "texture": "#papers"
+        },
+        "south": {
+          "uv": [
+            6,
+            0,
+            0,
+            8
+          ],
+          "texture": "#papers"
+        },
+        "east": {
+          "uv": [
+            12,
+            0,
+            13,
+            1
+          ],
+          "texture": "#papers"
+        },
+        "west": {
+          "uv": [
+            12,
+            0,
+            13,
+            1
+          ],
+          "texture": "#papers"
+        },
+        "up": {
+          "uv": [
+            12,
+            0,
+            13,
+            1
+          ],
+          "texture": "#papers"
+        },
+        "down": {
+          "uv": [
+            12,
+            0,
+            13,
+            1
+          ],
+          "texture": "#papers"
+        }
+      }
+    }
+  ]
+}

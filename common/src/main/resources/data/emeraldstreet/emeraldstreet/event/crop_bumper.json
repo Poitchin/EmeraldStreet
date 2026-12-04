@@ -1,0 +1,11 @@
+{
+  "ticker": "CROP",
+  "magnitude": 0.18,
+  "also": [
+    {
+      "ticker": "BAKE",
+      "share": 0.5
+    }
+  ],
+  "wordings": 3
+}

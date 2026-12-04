@@ -1,0 +1,20 @@
+{
+  "parent": "emeraldstreet:past_performance",
+  "display": {
+    "icon": {
+      "id": "emeraldstreet:emerald_club_card"
+    },
+    "title": {
+      "translate": "advancements.emeraldstreet.new_money.title"
+    },
+    "description": {
+      "translate": "advancements.emeraldstreet.new_money.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

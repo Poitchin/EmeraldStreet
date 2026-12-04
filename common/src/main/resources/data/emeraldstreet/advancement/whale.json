@@ -1,0 +1,20 @@
+{
+  "parent": "emeraldstreet:visionary",
+  "display": {
+    "icon": {
+      "id": "minecraft:cod"
+    },
+    "title": {
+      "translate": "advancements.emeraldstreet.whale.title"
+    },
+    "description": {
+      "translate": "advancements.emeraldstreet.whale.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

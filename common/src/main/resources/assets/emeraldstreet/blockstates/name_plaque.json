@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "emeraldstreet:block/name_plaque"
+    },
+    "facing=east": {
+      "model": "emeraldstreet:block/name_plaque",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "emeraldstreet:block/name_plaque",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "emeraldstreet:block/name_plaque",
+      "y": 270
+    }
+  }
+}

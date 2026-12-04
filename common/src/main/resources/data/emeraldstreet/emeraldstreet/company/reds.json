@@ -1,0 +1,31 @@
+{
+  "ticker": "REDS",
+  "name": "emeraldstreet.company.reds",
+  "start_price": 35.0,
+  "volatility": 0.026,
+  "beta": 1.6,
+  "activity_target": 16,
+  "dividend": 0,
+  "activity": [
+    {
+      "stat": "crafted",
+      "target": "minecraft:repeater",
+      "weight": 1
+    },
+    {
+      "stat": "crafted",
+      "target": "minecraft:comparator",
+      "weight": 2
+    },
+    {
+      "stat": "crafted",
+      "target": "minecraft:piston",
+      "weight": 1
+    },
+    {
+      "stat": "crafted",
+      "target": "minecraft:observer",
+      "weight": 2
+    }
+  ]
+}

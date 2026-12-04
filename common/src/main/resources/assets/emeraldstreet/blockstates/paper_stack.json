@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "emeraldstreet:block/paper_stack" },
+    "facing=east": { "model": "emeraldstreet:block/paper_stack", "y": 90 },
+    "facing=south": { "model": "emeraldstreet:block/paper_stack", "y": 180 },
+    "facing=west": { "model": "emeraldstreet:block/paper_stack", "y": 270 }
+  }
+}

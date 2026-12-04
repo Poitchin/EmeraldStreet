@@ -1,0 +1,20 @@
+{
+  "parent": "emeraldstreet:visionary",
+  "display": {
+    "icon": {
+      "id": "minecraft:gold_nugget"
+    },
+    "title": {
+      "translate": "advancements.emeraldstreet.passive_income.title"
+    },
+    "description": {
+      "translate": "advancements.emeraldstreet.passive_income.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

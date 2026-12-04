@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "modifier": {
+            "type": "minecraft:copy_components",
+            "include": [
+              "emeraldstreet:keepsake",
+              "minecraft:rarity"
+            ],
+            "source": "block_entity"
+          },
+          "name": "emeraldstreet:employee_trophy"
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "emeraldstreet:blocks/employee_trophy"
+}

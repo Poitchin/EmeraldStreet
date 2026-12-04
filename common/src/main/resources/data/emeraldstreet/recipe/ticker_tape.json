@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "G": "minecraft:glowstone_dust",
+    "E": "minecraft:emerald"
+  },
+  "pattern": [
+    "III",
+    "GEG"
+  ],
+  "result": {
+    "id": "emeraldstreet:ticker_tape",
+    "count": 3
+  }
+}

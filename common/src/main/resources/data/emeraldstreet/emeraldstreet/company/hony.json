@@ -1,0 +1,26 @@
+{
+  "ticker": "HONY",
+  "name": "emeraldstreet.company.hony",
+  "start_price": 7.0,
+  "volatility": 0.012,
+  "beta": 0.6,
+  "activity_target": 8,
+  "dividend": 0.00175,
+  "activity": [
+    {
+      "stat": "used",
+      "target": "minecraft:honey_bottle",
+      "weight": 1
+    },
+    {
+      "stat": "crafted",
+      "target": "minecraft:honey_block",
+      "weight": 4
+    },
+    {
+      "stat": "crafted",
+      "target": "minecraft:beehive",
+      "weight": 4
+    }
+  ]
+}

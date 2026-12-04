@@ -1,0 +1,53 @@
+{
+  "maker": "RAID",
+  "price": 60,
+  "weekly": 10,
+  "cover": {
+    "settlements": [
+      { "lost": "#minecraft:pickaxes", "paid": "minecraft:wooden_pickaxe" },
+      { "lost": "#minecraft:axes", "paid": "minecraft:wooden_axe" },
+      { "lost": "#minecraft:shovels", "paid": "minecraft:wooden_shovel" },
+      { "lost": "#minecraft:hoes", "paid": "minecraft:wooden_hoe" },
+      { "lost": "#minecraft:swords", "paid": "minecraft:wooden_sword" },
+      { "lost": "#minecraft:spears", "paid": "minecraft:wooden_spear" },
+      { "lost": "#minecraft:head_armor", "paid": "minecraft:leather_helmet" },
+      { "lost": "#minecraft:chest_armor", "paid": "minecraft:leather_chestplate" },
+      { "lost": "#minecraft:leg_armor", "paid": "minecraft:leather_leggings" },
+      { "lost": "#minecraft:foot_armor", "paid": "minecraft:leather_boots" },
+      { "lost": ["minecraft:bow", "minecraft:crossbow", "minecraft:trident", "minecraft:mace", "minecraft:fishing_rod"], "paid": "minecraft:stick" },
+      { "lost": "minecraft:shield", "paid": "minecraft:oak_planks" },
+      { "lost": "minecraft:elytra", "paid": "minecraft:feather" }
+    ],
+    "otherwise": "minecraft:bread"
+  },
+  "items": [
+    {
+      "id": "minecraft:written_book",
+      "components": {
+        "minecraft:rarity": "uncommon",
+        "minecraft:written_book_content": {
+          "title": "Comprehensive Cover",
+          "author": "Pillager Mutual Insurance",
+          "pages": [
+            {
+              "translate": "emeraldstreet.book.comprehensive_cover.1"
+            },
+            {
+              "translate": "emeraldstreet.book.comprehensive_cover.2"
+            },
+            {
+              "translate": "emeraldstreet.book.comprehensive_cover.3"
+            },
+            {
+              "translate": "emeraldstreet.book.comprehensive_cover.4"
+            },
+            {
+              "translate": "emeraldstreet.book.comprehensive_cover.5"
+            }
+          ],
+          "resolved": true
+        }
+      }
+    }
+  ]
+}

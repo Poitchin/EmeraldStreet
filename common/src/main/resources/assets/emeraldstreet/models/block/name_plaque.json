@@ -1,0 +1,101 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "plate": "emeraldstreet:block/name_plaque",
+    "base": "minecraft:block/dark_oak_planks",
+    "particle": "emeraldstreet:block/name_plaque"
+  },
+  "elements": [
+    {
+      "from": [
+        3,
+        0,
+        6
+      ],
+      "to": [
+        13,
+        1,
+        10
+      ],
+      "faces": {
+        "north": {
+          "texture": "#base"
+        },
+        "south": {
+          "texture": "#base"
+        },
+        "east": {
+          "texture": "#base"
+        },
+        "west": {
+          "texture": "#base"
+        },
+        "up": {
+          "texture": "#base"
+        },
+        "down": {
+          "texture": "#base"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        1,
+        7
+      ],
+      "to": [
+        13,
+        4,
+        9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#plate",
+          "uv": [
+            3,
+            6,
+            13,
+            9
+          ]
+        },
+        "south": {
+          "texture": "#plate",
+          "uv": [
+            3,
+            6,
+            13,
+            9
+          ]
+        },
+        "east": {
+          "texture": "#plate",
+          "uv": [
+            4,
+            9,
+            6,
+            12
+          ]
+        },
+        "west": {
+          "texture": "#plate",
+          "uv": [
+            4,
+            9,
+            6,
+            12
+          ]
+        },
+        "up": {
+          "texture": "#plate",
+          "uv": [
+            3,
+            6,
+            13,
+            7
+          ]
+        }
+      }
+    }
+  ]
+}

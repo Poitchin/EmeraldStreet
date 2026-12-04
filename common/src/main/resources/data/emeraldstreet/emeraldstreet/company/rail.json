@@ -1,0 +1,26 @@
+{
+  "ticker": "RAIL",
+  "name": "emeraldstreet.company.rail",
+  "start_price": 15.0,
+  "volatility": 0.016,
+  "beta": 1.2,
+  "activity_target": 16,
+  "dividend": 0.001,
+  "activity": [
+    {
+      "stat": "crafted",
+      "target": "minecraft:rail",
+      "weight": 1
+    },
+    {
+      "stat": "crafted",
+      "target": "minecraft:powered_rail",
+      "weight": 2
+    },
+    {
+      "stat": "crafted",
+      "target": "minecraft:minecart",
+      "weight": 4
+    }
+  ]
+}

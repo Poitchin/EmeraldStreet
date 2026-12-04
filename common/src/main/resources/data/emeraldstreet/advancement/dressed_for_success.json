@@ -1,0 +1,20 @@
+{
+  "parent": "emeraldstreet:new_money",
+  "display": {
+    "icon": {
+      "id": "emeraldstreet:suit_jacket"
+    },
+    "title": {
+      "translate": "advancements.emeraldstreet.dressed_for_success.title"
+    },
+    "description": {
+      "translate": "advancements.emeraldstreet.dressed_for_success.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "ticker": "HONY",
+  "opening": -0.04,
+  "days": [
+    2,
+    4
+  ],
+  "endings": [
+    {
+      "id": "calm",
+      "weight": 2,
+      "magnitude": 0.1
+    },
+    {
+      "id": "smoked",
+      "weight": 1,
+      "magnitude": -0.22
+    }
+  ]
+}

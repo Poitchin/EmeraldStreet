@@ -1,0 +1,21 @@
+{
+  "ticker": "PAGE",
+  "name": "emeraldstreet.company.page",
+  "start_price": 25.0,
+  "volatility": 0.02,
+  "beta": 0.8,
+  "activity_target": 8,
+  "dividend": 0.0025,
+  "activity": [
+    {
+      "stat": "crafted",
+      "target": "minecraft:book",
+      "weight": 1
+    },
+    {
+      "stat": "crafted",
+      "target": "minecraft:bookshelf",
+      "weight": 3
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "ticker": "BREW",
+  "name": "emeraldstreet.company.brew",
+  "start_price": 20.0,
+  "volatility": 0.02,
+  "beta": 0.9,
+  "activity_target": 8,
+  "dividend": 0.00075,
+  "activity": [
+    {
+      "stat": "used",
+      "target": "minecraft:potion",
+      "weight": 1
+    },
+    {
+      "stat": "crafted",
+      "target": "minecraft:brewing_stand",
+      "weight": 8
+    },
+    {
+      "stat": "mined",
+      "target": "minecraft:nether_wart",
+      "weight": 0.25
+    }
+  ]
+}

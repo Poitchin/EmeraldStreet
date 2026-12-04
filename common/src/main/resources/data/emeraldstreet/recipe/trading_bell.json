@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "G": "minecraft:gold_ingot",
+    "E": "minecraft:emerald",
+    "W": "#minecraft:wooden_slabs"
+  },
+  "pattern": [
+    " G ",
+    "GEG",
+    "WWW"
+  ],
+  "result": {
+    "id": "emeraldstreet:trading_bell"
+  }
+}

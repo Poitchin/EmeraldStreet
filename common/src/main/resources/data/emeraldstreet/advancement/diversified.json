@@ -1,0 +1,20 @@
+{
+  "parent": "emeraldstreet:visionary",
+  "display": {
+    "icon": {
+      "id": "emeraldstreet:share_certificate"
+    },
+    "title": {
+      "translate": "advancements.emeraldstreet.diversified.title"
+    },
+    "description": {
+      "translate": "advancements.emeraldstreet.diversified.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

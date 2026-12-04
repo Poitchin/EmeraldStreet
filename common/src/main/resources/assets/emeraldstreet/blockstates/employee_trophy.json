@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "emeraldstreet:block/employee_trophy" },
+    "facing=east": { "model": "emeraldstreet:block/employee_trophy", "y": 90 },
+    "facing=south": { "model": "emeraldstreet:block/employee_trophy", "y": 180 },
+    "facing=west": { "model": "emeraldstreet:block/employee_trophy", "y": 270 }
+  }
+}

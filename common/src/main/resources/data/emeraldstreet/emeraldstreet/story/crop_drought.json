@@ -1,0 +1,32 @@
+{
+  "ticker": "CROP",
+  "opening": -0.06,
+  "days": [
+    2,
+    4
+  ],
+  "endings": [
+    {
+      "id": "rain",
+      "weight": 1,
+      "magnitude": 0.18,
+      "also": [
+        {
+          "ticker": "BAKE",
+          "share": 0.5
+        }
+      ]
+    },
+    {
+      "id": "drought",
+      "weight": 1,
+      "magnitude": -0.2,
+      "also": [
+        {
+          "ticker": "BAKE",
+          "share": 0.5
+        }
+      ]
+    }
+  ]
+}

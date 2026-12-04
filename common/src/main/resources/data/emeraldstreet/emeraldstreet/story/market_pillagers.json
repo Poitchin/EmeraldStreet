@@ -1,0 +1,19 @@
+{
+  "opening": -0.03,
+  "days": [
+    2,
+    3
+  ],
+  "endings": [
+    {
+      "id": "bored",
+      "weight": 2,
+      "magnitude": 0.04
+    },
+    {
+      "id": "fees",
+      "weight": 1,
+      "magnitude": -0.1
+    }
+  ]
+}

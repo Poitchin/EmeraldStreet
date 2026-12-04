@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "emeraldstreet:block/ticker_tape" },
+    "facing=east": { "model": "emeraldstreet:block/ticker_tape", "y": 90 },
+    "facing=south": { "model": "emeraldstreet:block/ticker_tape", "y": 180 },
+    "facing=west": { "model": "emeraldstreet:block/ticker_tape", "y": 270 }
+  }
+}

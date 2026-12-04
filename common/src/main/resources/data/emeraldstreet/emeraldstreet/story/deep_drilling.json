@@ -1,0 +1,20 @@
+{
+  "ticker": "DEEP",
+  "opening": 0.05,
+  "days": [
+    2,
+    5
+  ],
+  "endings": [
+    {
+      "id": "diamonds",
+      "weight": 2,
+      "magnitude": 0.22
+    },
+    {
+      "id": "ancient_city",
+      "weight": 1,
+      "magnitude": -0.42
+    }
+  ]
+}

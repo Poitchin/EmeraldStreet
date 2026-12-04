@@ -1,0 +1,44 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "face": "emeraldstreet:block/ticker_tape",
+    "tape": "emeraldstreet:block/ticker_tape",
+    "particle": "emeraldstreet:block/ticker_tape"
+  },
+  "elements": [
+    {
+      "from": [0, 4, 14],
+      "to": [16, 12, 16],
+      "faces": {
+        "north": { "uv": [0, 0, 16, 8], "texture": "#face" },
+        "south": { "uv": [0, 0, 16, 8], "texture": "#tape", "cullface": "south" },
+        "east": { "uv": [0, 0, 2, 8], "texture": "#tape" },
+        "west": { "uv": [14, 0, 16, 8], "texture": "#tape" }
+      }
+    },
+    {
+      "from": [0, 12, 13],
+      "to": [16, 13, 16],
+      "faces": {
+        "north": { "uv": [0, 8, 16, 9], "texture": "#tape" },
+        "south": { "uv": [0, 8, 16, 9], "texture": "#tape", "cullface": "south" },
+        "east": { "uv": [0, 9, 3, 10], "texture": "#tape" },
+        "west": { "uv": [0, 9, 3, 10], "texture": "#tape" },
+        "up": { "uv": [0, 9, 16, 12], "texture": "#tape" },
+        "down": { "uv": [0, 12, 16, 15], "texture": "#tape" }
+      }
+    },
+    {
+      "from": [0, 3, 13],
+      "to": [16, 4, 16],
+      "faces": {
+        "north": { "uv": [0, 8, 16, 9], "texture": "#tape" },
+        "south": { "uv": [0, 8, 16, 9], "texture": "#tape", "cullface": "south" },
+        "east": { "uv": [0, 9, 3, 10], "texture": "#tape" },
+        "west": { "uv": [0, 9, 3, 10], "texture": "#tape" },
+        "up": { "uv": [0, 9, 16, 12], "texture": "#tape" },
+        "down": { "uv": [0, 12, 16, 15], "texture": "#tape" }
+      }
+    }
+  ]
+}

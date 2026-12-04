@@ -1,0 +1,31 @@
+{
+  "ticker": "CROP",
+  "name": "emeraldstreet.company.crop",
+  "start_price": 4.0,
+  "volatility": 0.01,
+  "beta": 0.5,
+  "activity_target": 32,
+  "dividend": 0.005,
+  "activity": [
+    {
+      "stat": "mined",
+      "target": "minecraft:wheat",
+      "weight": 1
+    },
+    {
+      "stat": "mined",
+      "target": "minecraft:carrots",
+      "weight": 1
+    },
+    {
+      "stat": "mined",
+      "target": "minecraft:potatoes",
+      "weight": 1
+    },
+    {
+      "stat": "mined",
+      "target": "minecraft:beetroots",
+      "weight": 1
+    }
+  ]
+}

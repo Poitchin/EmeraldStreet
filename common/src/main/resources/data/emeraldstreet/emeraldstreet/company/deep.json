@@ -1,0 +1,31 @@
+{
+  "ticker": "DEEP",
+  "name": "emeraldstreet.company.deep",
+  "start_price": 30.0,
+  "volatility": 0.024,
+  "beta": 1.4,
+  "activity_target": 64,
+  "dividend": 0.0015,
+  "activity": [
+    {
+      "stat": "mined",
+      "target": "minecraft:deepslate",
+      "weight": 1
+    },
+    {
+      "stat": "mined",
+      "target": "minecraft:deepslate_diamond_ore",
+      "weight": 16
+    },
+    {
+      "stat": "mined",
+      "target": "minecraft:diamond_ore",
+      "weight": 16
+    },
+    {
+      "stat": "mined",
+      "target": "minecraft:ancient_debris",
+      "weight": 16
+    }
+  ]
+}

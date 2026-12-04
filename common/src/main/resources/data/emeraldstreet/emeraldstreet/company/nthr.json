@@ -1,0 +1,26 @@
+{
+  "ticker": "NTHR",
+  "name": "emeraldstreet.company.nthr",
+  "start_price": 45.0,
+  "volatility": 0.032,
+  "beta": 1.8,
+  "activity_target": 32,
+  "dividend": 0,
+  "activity": [
+    {
+      "stat": "mined",
+      "target": "minecraft:netherrack",
+      "weight": 1
+    },
+    {
+      "stat": "killed",
+      "target": "minecraft:ghast",
+      "weight": 8
+    },
+    {
+      "stat": "killed",
+      "target": "minecraft:blaze",
+      "weight": 4
+    }
+  ]
+}

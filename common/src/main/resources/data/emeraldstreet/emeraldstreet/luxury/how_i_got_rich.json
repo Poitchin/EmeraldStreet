@@ -1,0 +1,36 @@
+{
+  "maker": "PAGE",
+  "price": 30,
+  "items": [
+    {
+      "id": "minecraft:written_book",
+      "components": {
+        "minecraft:written_book_content": {
+          "title": "How I Got Rich",
+          "author": "Barnaby Thorpe",
+          "pages": [
+            {
+              "translate": "emeraldstreet.book.how_i_got_rich.1"
+            },
+            {
+              "translate": "emeraldstreet.book.how_i_got_rich.2"
+            },
+            {
+              "translate": "emeraldstreet.book.how_i_got_rich.3"
+            },
+            {
+              "translate": "emeraldstreet.book.how_i_got_rich.4"
+            },
+            {
+              "translate": "emeraldstreet.book.how_i_got_rich.5"
+            },
+            {
+              "translate": "emeraldstreet.book.how_i_got_rich.6"
+            }
+          ],
+          "resolved": true
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [{ "type": "minecraft:item", "name": "emeraldstreet:paper_stack" }],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "emeraldstreet:blocks/paper_stack"
+}

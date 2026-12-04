@@ -1,0 +1,17 @@
+{
+  "maker": "RAIL",
+  "christen": "emeraldstreet.private_minecart.christened",
+  "price": 500,
+  "items": [
+    {
+      "id": "minecraft:minecart",
+      "components": {
+        "minecraft:rarity": "rare",
+        "minecraft:item_name": { "translate": "emeraldstreet.luxury.emeraldstreet.private_minecart" },
+        "minecraft:lore": [
+          { "translate": "emeraldstreet.private_minecart.small_print", "color": "dark_gray", "italic": true }
+        ]
+      }
+    }
+  ]
+}

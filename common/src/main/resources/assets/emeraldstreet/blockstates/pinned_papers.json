@@ -1,0 +1,49 @@
+{
+  "variants": {
+    "facing=north,papers=1": {
+      "model": "emeraldstreet:block/pinned_papers_1"
+    },
+    "facing=east,papers=1": {
+      "model": "emeraldstreet:block/pinned_papers_1",
+      "y": 90
+    },
+    "facing=south,papers=1": {
+      "model": "emeraldstreet:block/pinned_papers_1",
+      "y": 180
+    },
+    "facing=west,papers=1": {
+      "model": "emeraldstreet:block/pinned_papers_1",
+      "y": 270
+    },
+    "facing=north,papers=2": {
+      "model": "emeraldstreet:block/pinned_papers_2"
+    },
+    "facing=east,papers=2": {
+      "model": "emeraldstreet:block/pinned_papers_2",
+      "y": 90
+    },
+    "facing=south,papers=2": {
+      "model": "emeraldstreet:block/pinned_papers_2",
+      "y": 180
+    },
+    "facing=west,papers=2": {
+      "model": "emeraldstreet:block/pinned_papers_2",
+      "y": 270
+    },
+    "facing=north,papers=3": {
+      "model": "emeraldstreet:block/pinned_papers_3"
+    },
+    "facing=east,papers=3": {
+      "model": "emeraldstreet:block/pinned_papers_3",
+      "y": 90
+    },
+    "facing=south,papers=3": {
+      "model": "emeraldstreet:block/pinned_papers_3",
+      "y": 180
+    },
+    "facing=west,papers=3": {
+      "model": "emeraldstreet:block/pinned_papers_3",
+      "y": 270
+    }
+  }
+}

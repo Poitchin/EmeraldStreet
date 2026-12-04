@@ -1,0 +1,20 @@
+{
+  "parent": "emeraldstreet:visionary",
+  "display": {
+    "icon": {
+      "id": "minecraft:emerald_block"
+    },
+    "title": {
+      "translate": "advancements.emeraldstreet.emerald_millionaire.title"
+    },
+    "description": {
+      "translate": "advancements.emeraldstreet.emerald_millionaire.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "ticker": "FISH",
+  "opening": 0.04,
+  "days": [
+    2,
+    4
+  ],
+  "endings": [
+    {
+      "id": "treasure",
+      "weight": 1,
+      "magnitude": 0.18,
+      "also": [
+        {
+          "ticker": "PAGE",
+          "share": -0.3
+        }
+      ]
+    },
+    {
+      "id": "boot",
+      "weight": 2,
+      "magnitude": -0.1
+    }
+  ]
+}

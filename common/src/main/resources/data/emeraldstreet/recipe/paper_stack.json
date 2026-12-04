@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "E": "minecraft:emerald",
+    "P": "minecraft:paper",
+    "S": "minecraft:string"
+  },
+  "pattern": [
+    "PSP",
+    "PEP",
+    "PPP"
+  ],
+  "result": {
+    "id": "emeraldstreet:paper_stack"
+  }
+}

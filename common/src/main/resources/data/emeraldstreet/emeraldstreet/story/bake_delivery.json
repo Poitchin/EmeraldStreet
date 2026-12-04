@@ -1,0 +1,20 @@
+{
+  "ticker": "BAKE",
+  "opening": 0.03,
+  "days": [
+    2,
+    4
+  ],
+  "endings": [
+    {
+      "id": "arrived",
+      "weight": 1,
+      "magnitude": 0.15
+    },
+    {
+      "id": "eaten",
+      "weight": 1,
+      "magnitude": -0.16
+    }
+  ]
+}

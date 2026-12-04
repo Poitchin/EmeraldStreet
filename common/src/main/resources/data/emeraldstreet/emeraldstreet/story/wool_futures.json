@@ -1,0 +1,20 @@
+{
+  "ticker": "WOOL",
+  "opening": 0.04,
+  "days": [
+    3,
+    5
+  ],
+  "endings": [
+    {
+      "id": "pink_in",
+      "weight": 1,
+      "magnitude": 0.2
+    },
+    {
+      "id": "pink_out",
+      "weight": 1,
+      "magnitude": -0.22
+    }
+  ]
+}

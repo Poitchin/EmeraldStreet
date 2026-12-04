@@ -1,0 +1,11 @@
+{
+  "ticker": "IRON",
+  "magnitude": -0.21,
+  "also": [
+    {
+      "ticker": "RAID",
+      "share": 0.4
+    }
+  ],
+  "wordings": 3
+}

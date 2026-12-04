@@ -1,0 +1,31 @@
+{
+  "ticker": "RAID",
+  "name": "emeraldstreet.company.raid",
+  "start_price": 18.0,
+  "volatility": 0.014,
+  "beta": 0.2,
+  "activity_target": 4,
+  "dividend": 0.0015,
+  "activity": [
+    {
+      "stat": "killed",
+      "target": "minecraft:pillager",
+      "weight": 1
+    },
+    {
+      "stat": "killed",
+      "target": "minecraft:vindicator",
+      "weight": 2
+    },
+    {
+      "stat": "killed",
+      "target": "minecraft:evoker",
+      "weight": 4
+    },
+    {
+      "stat": "killed",
+      "target": "minecraft:ravager",
+      "weight": 8
+    }
+  ]
+}

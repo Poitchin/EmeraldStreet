@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [{ "type": "minecraft:item", "name": "emeraldstreet:ticker_tape" }],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "emeraldstreet:blocks/ticker_tape"
+}

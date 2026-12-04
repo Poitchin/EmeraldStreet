@@ -1,0 +1,11 @@
+{
+  "ticker": "FISH",
+  "magnitude": 0.17,
+  "also": [
+    {
+      "ticker": "PAGE",
+      "share": -0.3
+    }
+  ],
+  "wordings": 3
+}

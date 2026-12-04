@@ -1,0 +1,20 @@
+{
+  "parent": "emeraldstreet:visionary",
+  "display": {
+    "icon": {
+      "id": "minecraft:diamond"
+    },
+    "title": {
+      "translate": "advancements.emeraldstreet.diamond_hands.title"
+    },
+    "description": {
+      "translate": "advancements.emeraldstreet.diamond_hands.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

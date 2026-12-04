@@ -1,0 +1,21 @@
+{
+  "parent": "emeraldstreet:past_performance",
+  "display": {
+    "icon": {
+      "id": "minecraft:dirt"
+    },
+    "title": {
+      "translate": "advancements.emeraldstreet.buy_high_sell_low.title"
+    },
+    "description": {
+      "translate": "advancements.emeraldstreet.buy_high_sell_low.description"
+    },
+    "frame": "task",
+    "hidden": true
+  },
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

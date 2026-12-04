@@ -1,0 +1,20 @@
+{
+  "parent": "emeraldstreet:new_money",
+  "display": {
+    "icon": {
+      "id": "emeraldstreet:estate_deed"
+    },
+    "title": {
+      "translate": "advancements.emeraldstreet.landed_gentry.title"
+    },
+    "description": {
+      "translate": "advancements.emeraldstreet.landed_gentry.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

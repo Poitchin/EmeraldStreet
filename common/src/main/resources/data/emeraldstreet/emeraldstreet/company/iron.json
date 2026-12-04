@@ -1,0 +1,21 @@
+{
+  "ticker": "IRON",
+  "name": "emeraldstreet.company.iron",
+  "start_price": 12.0,
+  "volatility": 0.014,
+  "beta": 1.0,
+  "activity_target": 16,
+  "dividend": 0.0035,
+  "activity": [
+    {
+      "stat": "mined",
+      "target": "minecraft:iron_ore",
+      "weight": 1
+    },
+    {
+      "stat": "mined",
+      "target": "minecraft:deepslate_iron_ore",
+      "weight": 1
+    }
+  ]
+}

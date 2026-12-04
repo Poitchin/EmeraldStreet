@@ -1,0 +1,16 @@
+{
+  "ticker": "FISH",
+  "name": "emeraldstreet.company.fish",
+  "start_price": 6.0,
+  "volatility": 0.011,
+  "beta": 0.4,
+  "activity_target": 16,
+  "dividend": 0.002,
+  "activity": [
+    {
+      "stat": "used",
+      "target": "minecraft:fishing_rod",
+      "weight": 1
+    }
+  ]
+}

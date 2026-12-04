@@ -1,0 +1,10 @@
+{
+  "values": [
+    "#minecraft:is_fall",
+    "minecraft:out_of_world",
+    "minecraft:falling_block",
+    "minecraft:falling_anvil",
+    "minecraft:falling_stalactite",
+    "minecraft:fly_into_wall"
+  ]
+}

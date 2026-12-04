@@ -1,0 +1,10 @@
+{
+  "parent": "emeraldstreet:block/trading_terminal",
+  "textures": {
+    "front": "emeraldstreet:block/gilded_terminal_front",
+    "side": "emeraldstreet:block/gilded_terminal_side",
+    "top": "emeraldstreet:block/gilded_terminal_top",
+    "back": "emeraldstreet:block/gilded_terminal_back",
+    "particle": "emeraldstreet:block/gilded_terminal_side"
+  }
+}

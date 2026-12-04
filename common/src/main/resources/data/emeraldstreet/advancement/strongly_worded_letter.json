@@ -1,0 +1,21 @@
+{
+  "parent": "emeraldstreet:past_performance",
+  "display": {
+    "icon": {
+      "id": "minecraft:paper"
+    },
+    "title": {
+      "translate": "advancements.emeraldstreet.strongly_worded_letter.title"
+    },
+    "description": {
+      "translate": "advancements.emeraldstreet.strongly_worded_letter.description"
+    },
+    "frame": "task",
+    "hidden": true
+  },
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "ticker": "BAKE",
+  "name": "emeraldstreet.company.bake",
+  "start_price": 5.0,
+  "volatility": 0.01,
+  "beta": 0.3,
+  "activity_target": 16,
+  "dividend": 0.00225,
+  "activity": [
+    {
+      "stat": "crafted",
+      "target": "minecraft:bread",
+      "weight": 1
+    },
+    {
+      "stat": "crafted",
+      "target": "minecraft:cake",
+      "weight": 4
+    },
+    {
+      "stat": "crafted",
+      "target": "minecraft:cookie",
+      "weight": 0.25
+    },
+    {
+      "stat": "crafted",
+      "target": "minecraft:pumpkin_pie",
+      "weight": 1
+    }
+  ]
+}

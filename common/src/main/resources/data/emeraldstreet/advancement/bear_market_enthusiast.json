@@ -1,0 +1,20 @@
+{
+  "parent": "emeraldstreet:past_performance",
+  "display": {
+    "icon": {
+      "id": "minecraft:rabbit_hide"
+    },
+    "title": {
+      "translate": "advancements.emeraldstreet.bear_market_enthusiast.title"
+    },
+    "description": {
+      "translate": "advancements.emeraldstreet.bear_market_enthusiast.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "order_refused": {
+    "subtitle": "subtitles.emeraldstreet.order_refused",
+    "sounds": [{ "name": "minecraft:entity.villager.no", "type": "event" }]
+  },
+  "order_filled": {
+    "subtitle": "subtitles.emeraldstreet.order_filled",
+    "sounds": [{ "name": "minecraft:entity.experience_orb.pickup", "type": "event" }]
+  },
+  "market_opens": {
+    "subtitle": "subtitles.emeraldstreet.market_opens",
+    "sounds": [{ "name": "minecraft:block.bell.use", "type": "event" }]
+  },
+  "market_closes": {
+    "subtitle": "subtitles.emeraldstreet.market_closes",
+    "sounds": [{ "name": "minecraft:block.bell.use", "type": "event" }]
+  },
+  "margin_call": {
+    "subtitle": "subtitles.emeraldstreet.margin_call",
+    "sounds": [{ "name": "minecraft:block.note_block.bass", "type": "event" }]
+  },
+  "urgent_notice": {
+    "subtitle": "subtitles.emeraldstreet.urgent_notice",
+    "sounds": [{ "name": "minecraft:block.note_block.bell", "type": "event" }]
+  },
+  "paper_taken": {
+    "subtitle": "subtitles.emeraldstreet.paper_taken",
+    "sounds": [{ "name": "minecraft:item.book.page_turn", "type": "event" }]
+  },
+  "paper_turned": {
+    "subtitle": "subtitles.emeraldstreet.paper_turned",
+    "sounds": [{ "name": "minecraft:item.book.page_turn", "type": "event" }]
+  },
+  "paper_folded": {
+    "subtitle": "subtitles.emeraldstreet.paper_folded",
+    "sounds": [{ "name": "minecraft:ui.cartography_table.take_result", "type": "event" }]
+  },
+  "fizz_popped": {
+    "subtitle": "subtitles.emeraldstreet.fizz_popped",
+    "sounds": [{ "name": "minecraft:entity.firework_rocket.blast", "type": "event", "pitch": 1.4 }]
+  },
+  "terminal_starts_up": {
+    "subtitle": "subtitles.emeraldstreet.terminal_starts_up",
+    "sounds": [{ "name": "emeraldstreet:terminal/start_up", "attenuation_distance": 12 }]
+  },
+  "terminal_shuts_down": {
+    "subtitle": "subtitles.emeraldstreet.terminal_shuts_down",
+    "sounds": [{ "name": "emeraldstreet:terminal/shut_down", "attenuation_distance": 12 }]
+  },
+  "office_chair_place": {
+    "subtitle": "subtitles.emeraldstreet.office_chair_place",
+    "sounds": [{ "name": "minecraft:entity.cushion.place", "type": "event" }]
+  },
+  "office_chair_sit": {
+    "subtitle": "subtitles.emeraldstreet.office_chair_sit",
+    "sounds": [{ "name": "minecraft:entity.cushion.sit", "type": "event" }]
+  },
+  "office_chair_get_up": {
+    "subtitle": "subtitles.emeraldstreet.office_chair_get_up",
+    "sounds": [{ "name": "minecraft:entity.cushion.get_up", "type": "event" }]
+  },
+  "office_chair_break": {
+    "subtitle": "subtitles.emeraldstreet.office_chair_break",
+    "sounds": [{ "name": "minecraft:entity.cushion.break", "type": "event" }]
+  }
+}

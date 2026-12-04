@@ -1,0 +1,37 @@
+{
+  "display": {
+    "icon": {
+      "id": "emeraldstreet:trading_terminal"
+    },
+    "title": {
+      "translate": "advancements.emeraldstreet.past_performance.title"
+    },
+    "description": {
+      "translate": "advancements.emeraldstreet.past_performance.description"
+    },
+    "background": "emeraldstreet:gui/advancements/backgrounds/exchange",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    },
+    "has_terminal": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "emeraldstreet:trading_terminal"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "achieved",
+      "has_terminal"
+    ]
+  ]
+}

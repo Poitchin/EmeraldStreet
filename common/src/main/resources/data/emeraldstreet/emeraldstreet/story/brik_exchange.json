@@ -1,0 +1,20 @@
+{
+  "ticker": "BRIK",
+  "opening": 0.04,
+  "days": [
+    3,
+    5
+  ],
+  "endings": [
+    {
+      "id": "won",
+      "weight": 1,
+      "magnitude": 0.18
+    },
+    {
+      "id": "lost",
+      "weight": 2,
+      "magnitude": -0.08
+    }
+  ]
+}

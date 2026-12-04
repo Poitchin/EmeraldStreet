@@ -1,0 +1,11 @@
+{
+  "ticker": "DEEP",
+  "magnitude": 0.33,
+  "also": [
+    {
+      "ticker": "IRON",
+      "share": -0.3
+    }
+  ],
+  "wordings": 3
+}
