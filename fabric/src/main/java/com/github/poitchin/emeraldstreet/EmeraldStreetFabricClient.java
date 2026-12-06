@@ -1,5 +1,6 @@
 package com.github.poitchin.emeraldstreet;
 
+import com.github.poitchin.emeraldstreet.client.BankerVisorLayer;
 import com.github.poitchin.emeraldstreet.client.BlockRenderers;
 import com.github.poitchin.emeraldstreet.client.CertificateRenderer;
 import com.github.poitchin.emeraldstreet.client.ClientWalletTooltip;
@@ -14,10 +15,13 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.ClientTooltipComponentCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.PictureInPictureRendererRegistry;
 import com.github.poitchin.emeraldstreet.content.ModContent;
 import com.github.poitchin.emeraldstreet.content.WalletTooltip;
+import net.minecraft.client.renderer.entity.VillagerRenderer;
+import net.minecraft.client.renderer.entity.ZombieVillagerRenderer;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 import java.util.function.Consumer;
@@ -33,6 +37,13 @@ public class EmeraldStreetFabricClient implements ClientModInitializer {
         ModelLayerRegistry.registerModelLayer(OfficeChairModel.LAYER, OfficeChairModel::createBodyLayer);
         EntityRendererRegistry.register(ModContent.officeChair(), OfficeChairRenderer::new);
         EntityRendererRegistry.register(ModContent.thrownFizzBottle(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
+        LivingEntityRenderLayerRegistrationCallback.EVENT.register((type, renderer, layers, context) -> {
+            if (renderer instanceof VillagerRenderer villager) {
+                layers.register(BankerVisorLayer.villager(villager));
+            } else if (renderer instanceof ZombieVillagerRenderer zombieVillager) {
+                layers.register(BankerVisorLayer.zombieVillager(zombieVillager));
+            }
+        });
         PictureInPictureRendererRegistry.register(context -> new ClubCardRenderer());
         PictureInPictureRendererRegistry.register(context -> new CertificateRenderer());
         PictureInPictureRendererRegistry.register(context -> new DeedRenderer());

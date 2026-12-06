@@ -20,7 +20,7 @@ final class TerminalAmbience {
     private static final double RANGE = 12;
     /** How long a turn waits for a Terminal near the player to tick, so walking up to one later doesn't play a stale one. */
     private static final long WAIT_MILLIS = 2000;
-    private static final float VOLUME = 0.5F;
+    private static final float VOLUME = 0.25F;
     private static @Nullable ModSounds pending;
     private static long turnedAt;
 
