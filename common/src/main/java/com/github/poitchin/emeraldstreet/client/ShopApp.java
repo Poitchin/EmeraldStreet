@@ -65,9 +65,9 @@ final class ShopApp extends TerminalApp {
         cardScroller = new Scroller(chartX(), y, chartWidth(), Math.max(LINE, aboveBar() - y));
         // What to do with the luxury chosen goes on the action bar under its card, Buy last.
         buyButton = add(button(Component.translatable("emeraldstreet.shop.buy"), b -> buy())
-                .bounds(0, barY(), fit(40, Component.translatable("emeraldstreet.shop.buy")), BAR_HEIGHT).help(help("luxury")).build());
+                .bounds(0, barY(), fit(40, Component.translatable("emeraldstreet.shop.buy")), BAR_HEIGHT).help(Glossary.LUXURY.help()).build());
         renewButton = add(button(Component.empty(), b -> renew()).bounds(0, barY(), fit(40, Component.translatable("emeraldstreet.shop.renew"),
-                Component.translatable("emeraldstreet.shop.cancel")), BAR_HEIGHT).help(help("weekly_charge")).build());
+                Component.translatable("emeraldstreet.shop.cancel")), BAR_HEIGHT).help(Glossary.WEEKLY_CHARGE.help()).build());
     }
 
     private List<TerminalUpdate.Shelf> shelf() {
@@ -137,7 +137,7 @@ final class ShopApp extends TerminalApp {
                 : spendable < luxury.totalCents()
                 ? Component.translatable("emeraldstreet.shop.buy.short", Money.format(luxury.totalCents()),
                         Money.format(luxury.totalCents() - spendable))
-                : help("luxury"));
+                : Glossary.LUXURY.help());
         boolean renewing = luxury.plan().equals("on") || luxury.plan().equals("due");
         renewButton.setMessage(Component.translatable(renewing ? "emeraldstreet.shop.cancel" : "emeraldstreet.shop.renew"));
         int buyWant = fit(40, buyButton.getMessage());

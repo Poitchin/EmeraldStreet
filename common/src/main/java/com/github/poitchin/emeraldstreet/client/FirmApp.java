@@ -236,7 +236,7 @@ final class FirmApp extends TerminalApp {
         profitButton.active = !inReceivership;
         ((ThemedButton) profitButton).setHelp(inReceivership
                 ? Component.translatable("emeraldstreet.status.in_receivership")
-                : help("take_profit"));
+                : Glossary.TAKE_PROFIT.help());
         if (overview) {
             Component[] fundSizes = java.util.Arrays.stream(FUND_AMOUNTS)
                     .mapToObj(a -> (Component) Component.literal(Long.toString(a))).toArray(Component[]::new);
@@ -331,7 +331,7 @@ final class FirmApp extends TerminalApp {
                     : Component.translatable("emeraldstreet.company.carry", CARRIES[carryIndex()]));
             ((ThemedButton) carryButton).setHelp(carryArmed
                     ? Component.translatable("emeraldstreet.company.carry_confirm_help", nextCarryPct)
-                    : help("carry"));
+                    : Glossary.CARRY.help());
             payoutButton.visible = listed || listable;
             int currentPayoutIdx = payoutIndex();
             int nextPayoutIdx = (currentPayoutIdx + 1) % PAYOUTS.length;
@@ -344,7 +344,7 @@ final class FirmApp extends TerminalApp {
                     : Component.translatable("emeraldstreet.company.payout", PAYOUTS[currentPayoutIdx]));
             ((ThemedButton) payoutButton).setHelp(payoutCutArmed
                     ? Component.translatable("emeraldstreet.company.payout_cut_confirm_help", PAYOUTS[nextPayoutIdx], Listing.DIVIDEND_NOTICE_DAYS)
-                    : Component.translatable("emeraldstreet.company.payout_help"));
+                    : Glossary.PAYOUT.help());
             if (listable) {
                 tickerBox.visible = true;
                 listButton.visible = true;
@@ -567,7 +567,7 @@ final class FirmApp extends TerminalApp {
         borrowButton = add(button(Component.empty(), b -> {
             borrowing = !borrowing;
             refreshWidgets();
-        }).bounds(x + form[0] + 4, formY, form[1], KEY_HEIGHT).help(help("loan")).build());
+        }).bounds(x + form[0] + 4, formY, form[1], KEY_HEIGHT).help(Glossary.LOAN.help()).build());
         nameBox = add(textBox(font(), x, formY + 20, 120, FIELD_HEIGHT, Component.translatable("emeraldstreet.company.name_hint")));
         nameBox.setMaxLength(PlayerCompany.MAX_NAME_LENGTH);
         nameBox.setHint(Component.translatable("emeraldstreet.company.name_hint"));
@@ -592,7 +592,7 @@ final class FirmApp extends TerminalApp {
         fundButton = add(button(fundLabel, b -> send(new TerminalAction.FundCompany(FUND_AMOUNTS[fundAmountIndex])))
                 .bounds(keyX, keyY, keys[2], BAR_HEIGHT).build());
         profitButton = add(button(profitLabel, b -> send(new TerminalAction.TakeProfit())).bounds(keyX, keyY, keys[3], BAR_HEIGHT)
-                .help(help("take_profit")).build());
+                .help(Glossary.TAKE_PROFIT.help()).build());
         closeCompanyButton = add(button(Component.empty(), b -> {
             if (closeArmed) {
                 send(new TerminalAction.CloseCompany());
@@ -611,7 +611,7 @@ final class FirmApp extends TerminalApp {
             reportScroller.reset();
             refreshWidgets();
             narratePage();
-        }).bounds(x, listY, 54, KEY_HEIGHT).help(help("report")).build());
+        }).bounds(x, listY, 54, KEY_HEIGHT).help(Glossary.FIRM_REPORT.help()).build());
         sharesButton = add(button(Component.translatable("emeraldstreet.company.go_public"), b -> {
             listingView = true;
             reportView = false;
@@ -645,7 +645,7 @@ final class FirmApp extends TerminalApp {
                         ? com.github.poitchin.emeraldstreet.market.Listing.OFFERING_OPEN : 0;
                 send(new TerminalAction.SetOffering(next));
             }
-        }).bounds(x, row1Y, 60, KEY_HEIGHT).help(Component.translatable("emeraldstreet.company.offering_help")).build());
+        }).bounds(x, row1Y, 60, KEY_HEIGHT).help(Glossary.OFFERING.help()).build());
         premiumButton = add(button(Component.empty(), b -> {
             int next = (premiumIndex() + 1) % PREMIUMS.length;
             if (company() != null && company().listed()) {
@@ -653,7 +653,7 @@ final class FirmApp extends TerminalApp {
             }
             premiumIndex = next;
             refreshWidgets();
-        }).bounds(x, row1Y, 36, KEY_HEIGHT).help(help("premium")).build());
+        }).bounds(x, row1Y, 36, KEY_HEIGHT).help(Glossary.PREMIUM.help()).build());
         carryButton = add(button(Component.empty(), b -> {
             if (company() != null && company().listed()) {
                 int index = carryIndex();
@@ -670,7 +670,7 @@ final class FirmApp extends TerminalApp {
                 carryIndex = (carryIndex + 1) % CARRIES.length;
             }
             refreshWidgets();
-        }).bounds(x, row1Y, 48, KEY_HEIGHT).help(help("carry")).build());
+        }).bounds(x, row1Y, 48, KEY_HEIGHT).help(Glossary.CARRY.help()).build());
         payoutButton = add(button(Component.empty(), b -> {
             int current = payoutIndex();
             int next = (current + 1) % PAYOUTS.length;
@@ -686,15 +686,15 @@ final class FirmApp extends TerminalApp {
             }
             payoutIndex = next;
             refreshWidgets();
-        }).bounds(x, row1Y, 52, KEY_HEIGHT).help(Component.translatable("emeraldstreet.company.payout_help")).build());
+        }).bounds(x, row1Y, 52, KEY_HEIGHT).help(Glossary.PAYOUT.help()).build());
         listButton = add(button(Component.translatable("emeraldstreet.company.list"),
                 b -> send(new TerminalAction.GoPublic(tickerBox.getValue().toUpperCase(java.util.Locale.ROOT), PREMIUMS[premiumIndex],
                         CARRIES[carryIndex], PAYOUTS[payoutIndex])))
-                .help(Component.translatable("emeraldstreet.company.list_always_runs", Listing.INTERIM_MAX_DAYS, Listing.RECEIVERSHIP_DAYS))
+                .help(Glossary.INTERIM.help())
                 .bounds(x, barY(), fit(44, Component.translatable("emeraldstreet.company.list")), BAR_HEIGHT).build());
         buybackButton = add(button(Component.translatable("emeraldstreet.company.buyback"),
                 b -> send(new TerminalAction.Buyback(0)))
-                .help(Component.translatable("emeraldstreet.company.buyback_help"))
+                .help(Glossary.BUYBACK.help())
                 .bounds(x, row2Y, 56, KEY_HEIGHT).build());
         founderSellQtyBox = add(textBox(font(), x, row2Y, 36, FIELD_HEIGHT, Component.translatable("emeraldstreet.company.qty_hint")));
         founderSellQtyBox.setMaxLength(6);
@@ -707,7 +707,7 @@ final class FirmApp extends TerminalApp {
                 send(new TerminalAction.PlaceBookOrder(company().ticker(), false, parseQty(founderSellQtyBox.getValue()),
                         parsePrice(founderSellPriceBox.getValue())));
             }
-        }).help(Component.translatable("emeraldstreet.company.sell_founder_help")).bounds(x, row2Y, 64, KEY_HEIGHT).build());
+        }).help(Glossary.SELL_FOUNDER.help()).bounds(x, row2Y, 64, KEY_HEIGHT).build());
         takePrivateButton = add(button(Component.empty(), b -> {
             if (takePrivateArmed) {
                 send(new TerminalAction.TakePrivate());
@@ -862,7 +862,7 @@ final class FirmApp extends TerminalApp {
         // Four lines of figures (the company name and business type sit in the persistent heading strip above the tabs).
         Column column = new Column(graphics, font(), x, y + 2, width);
         column.line(Component.translatable("emeraldstreet.company.vault", Money.format(company().vault())).append("  ")
-                .append(Component.translatable("emeraldstreet.company.capital", Money.format(company().capital()))), costColor()).help(help("vault"));
+                .append(Component.translatable("emeraldstreet.company.capital", Money.format(company().capital()))), costColor()).help(Glossary.VAULT.help());
         BusinessType ownType = BusinessType.byId(company().business());
         MutableComponent wages = Component.translatable("emeraldstreet.company.wages_due", Money.format(company().wagesDue())).append("  ")
                 .append(Component.translatable("emeraldstreet.company.payday", company().daysToPayday()));
@@ -870,7 +870,7 @@ final class FirmApp extends TerminalApp {
             // Demand is the monthly cap in the company's own terms, shown before it bites so nothing goes unsold unexplained.
             column.line(wages.append("  ").append(Component.translatable("emeraldstreet.company.demand_left",
                     Money.format(company().demandLeft()))), company().demandLow() ? costColor() : mutedColor())
-                    .help(Component.translatable("emeraldstreet.help.demand", Money.format(company().monthlyDemand()),
+                    .help(Glossary.DEMAND.help(Money.format(company().monthlyDemand()),
                             Math.round(ownType.bankMonths())));
         } else {
             column.line(wages, mutedColor());
@@ -888,10 +888,10 @@ final class FirmApp extends TerminalApp {
         column.line(week, pausedUnderCap || company().missedPaydays() > 0 ? downColor() : mutedColor());
         if (company().loan() > 0) {
             column.line(Component.translatable("emeraldstreet.company.loan", Money.format(company().loan()), Money.format(company().borrowed())), costColor())
-                    .help(help("loan"));
+                    .help(Glossary.LOAN.help());
         } else {
             column.line(Component.translatable("emeraldstreet.company.profit_available", Money.format(company().profitAvailable())), mutedColor())
-                    .help(help("take_profit"));
+                    .help(Glossary.TAKE_PROFIT.help());
         }
         int labelY = y + STAFF_TOP;
         Component staffLabel = Component.translatable("emeraldstreet.company.staff");
@@ -910,7 +910,7 @@ final class FirmApp extends TerminalApp {
             Table line = new Table(x + width - sharesWidth, sharesWidth, Cell.right(0));
             line.cell(graphics, font(), 0, labelY, shares, mutedColor());
             if (company().listed()) {
-                jargon(graphics, font(), x + width - sharesWidth, labelY, sharesWidth, LINE, help("book_value"));
+                jargon(graphics, font(), x + width - sharesWidth, labelY, sharesWidth, LINE, Glossary.BOOK_VALUE.help());
             }
         }
         if (company().staff().isEmpty()) {
@@ -1080,7 +1080,7 @@ final class FirmApp extends TerminalApp {
 
         reportSection(col, "emeraldstreet.company.report_sec_team");
         col.line(Component.translatable("emeraldstreet.company.report_slots", hiring.roleSlotsLine()), textColor())
-                .help(help("role_slots"));
+                .help(Glossary.ROLE_SLOTS.help());
         List<TerminalCompany.PersonView> staff = company().staff();
         if (staff.isEmpty()) {
             col.text(Component.translatable("emeraldstreet.company.no_staff"), mutedColor());
@@ -1165,8 +1165,7 @@ final class FirmApp extends TerminalApp {
                     : Component.translatable("emeraldstreet.company.list_fee", Money.format(company().listingFee())), costColor());
             boxLabel(graphics, tickerBox, "emeraldstreet.company.ticker_label");
             Column notes = new Column(graphics, font(), x, y + 44, width);
-            notes.text(Component.translatable("emeraldstreet.company.list_always_runs",
-                    Listing.INTERIM_MAX_DAYS, Listing.RECEIVERSHIP_DAYS), mutedColor());
+            notes.text(Glossary.INTERIM.help(), mutedColor());
             BusinessType type = BusinessType.byId(company().business());
             boolean needsManager = type != null && type.officeStaff();
             boolean hasManager = company().staff().stream().anyMatch(p -> p.role().equals(Staff.Role.MANAGER.id()));
@@ -1178,7 +1177,7 @@ final class FirmApp extends TerminalApp {
         TerminalCompany.ListingView lv = company().listingView();
         Column col = new Column(graphics, font(), x, y + 2, width);
         col.line(Component.translatable("emeraldstreet.company.listing_header", company().ticker(),
-                Money.format(lv.marketPriceCents()), Money.format(company().bookPerShare())), textColor()).help(help("book_value"));
+                Money.format(lv.marketPriceCents()), Money.format(company().bookPerShare())), textColor()).help(Glossary.BOOK_VALUE.help());
         col.line(Component.translatable("emeraldstreet.company.listing_shares", company().publicShares(),
                 company().founderShares(), lv.maxFounderSell()), mutedColor());
         col.line(lv.offeringShares() == 0

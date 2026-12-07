@@ -279,8 +279,9 @@ class EmployeeFeedbackTest {
         assertTrue(company.adviceRecord().totalCalls() >= 4);
         TerminalCompany packet = TerminalCompany.of(exchange, company, owner);
         UUID mgrId = mgr.id();
+        String mgrShown = exchange.shownId(mgrId).toString();
         TerminalCompany.ReviewView rv = packet.staff().stream()
-                .filter(s -> s.id().equals(mgrId.toString()))
+                .filter(s -> s.id().equals(mgrShown))
                 .findFirst().orElseThrow().reviewView();
         assertEquals(company.adviceRecord().totalCalls(), rv.adviceTotal());
         assertEquals(company.adviceRecord().boldCalls(), rv.adviceBold());
@@ -402,7 +403,7 @@ class EmployeeFeedbackTest {
 
         TerminalCompany packet = TerminalCompany.of(exchange, company, owner);
         TerminalCompany.PersonView managerView = packet.staff().stream()
-                .filter(p -> p.id().equals(firstManager.toString())).findFirst().orElseThrow();
+                .filter(p -> p.id().equals(exchange.shownId(firstManager).toString())).findFirst().orElseThrow();
         assertEquals(3, managerView.reviewView().adviceTotal());
 
         // Replace manager and verify advice record resets cleanly.
@@ -472,7 +473,7 @@ class EmployeeFeedbackTest {
                 "company.slot.accountant", "company.slot.lead", "company.report_menu", "company.report_title",
                 "company.report_none", "company.report_manager",
                 "company.report_manager_understaffed", "company.unsold_grow", "company.unsold_list", "company.demand_left", "help.demand",
-                "help.role_slots", "help.transfer_cooldown",
+                "help.role_slots", "company.transfer_ready_in",
                 "company.report_age", "company.report_sec_ledger",
                 "company.report_sec_roles", "company.report_sec_current", "company.report_sec_team", "company.report_row_base",
                 "company.report_row_manager", "company.report_row_accountant", "company.report_row_leads", "company.report_row_unsold",
@@ -492,7 +493,7 @@ class EmployeeFeedbackTest {
                 "company.section_review", "company.section_morale", "company.section_offer", "company.ref_checked_tag",
                 "company.ref_unchecked_fee", "company.ref_value_line",
                 "company.ref_loyalty_line", "company.transfer_ready_in", "help.hire_person", "help.fire_person",
-                "help.cv_claim", "help.reputation", "help.report")) {
+                "help.cv_claim", "help.reputation", "help.firm_report")) {
             assertTrue(lang.has("emeraldstreet." + key), key);
         }
         // What goes unsold is told in each trade's own words, so every business type needs its line.
@@ -512,18 +513,23 @@ class EmployeeFeedbackTest {
                 Objects.requireNonNull(getClass().getResourceAsStream("/assets/emeraldstreet/lang/en_us.json")))) {
             lang = JsonParser.parseReader(reader).getAsJsonObject();
         }
-        for (String key : List.of("company.grow_private_cap", "company.grow_float_cap", "company.grow_full", "company.grow_startup",
-                "company.startup_cant_borrow", "company.unsold_grow",
-                "company.unsold_list", "company.sell_founder_help", "help.demand", "help.margin", "help.borrowed", "portfolio.borrowed",
-                "company.grow_tooltip", "status.borrow_limit",
-                "status.limit_reached", "status.control_floor", "status.full_size", "status.bad_offer", "status.bad_carry",
-                "status.bad_premium", "status.too_many_orders", "status.too_large",
-                "status.startup_cant_grow", "status.startup_cant_list", "status.startup_cant_borrow",
-                "status.exchange_full", "notice.claim_uncollected")) {
+        List<String> keys = new java.util.ArrayList<>(List.of("company.grow_private_cap", "company.grow_float_cap",
+                "company.grow_full", "company.grow_startup", "company.startup_cant_borrow", "company.unsold_grow", "company.unsold_list",
+                "portfolio.borrowed", "company.grow_tooltip", "status.borrow_limit", "status.limit_reached", "status.control_floor",
+                "status.full_size", "status.bad_offer", "status.bad_carry", "status.bad_premium", "status.too_many_orders",
+                "status.too_large", "status.startup_cant_grow", "status.startup_cant_list", "status.startup_cant_borrow",
+                "status.exchange_full", "notice.claim_uncollected"));
+        // Every explanation of a word too, since the handbook prints them, and every line of the handbook.
+        for (String full : lang.keySet()) {
+            if (full.startsWith("emeraldstreet.help.") || full.startsWith("emeraldstreet.handbook.")) {
+                keys.add(full.substring("emeraldstreet.".length()));
+            }
+        }
+        for (String key : keys) {
             String full = "emeraldstreet." + key;
             assertTrue(lang.has(full), full);
             String text = lang.get(full).getAsString().toLowerCase(java.util.Locale.ROOT)
-                    .replaceAll("limit (ask|bid|buy|sell|order)s?", "");
+                    .replaceAll("limit (ask|bid|buy|sell|order)s?|daily limits?", "");
             assertFalse(text.matches("(?s).*\\b(cap|caps|capped|limit|limits|limited|clipped)\\b.*"), full + ": " + text);
         }
         // How far the brokers trust the player, and the part everyone gets, both come from the code, never written by hand.
@@ -576,7 +582,7 @@ class EmployeeFeedbackTest {
 
         TerminalCompany packet = TerminalCompany.of(loaded, reloaded, owner);
         TerminalCompany.ReviewView rv = packet.staff().stream()
-                .filter(p -> p.id().equals(workerA.toString())).findFirst().orElseThrow().reviewView();
+                .filter(p -> p.id().equals(loaded.shownId(workerA).toString())).findFirst().orElseThrow().reviewView();
         assertEquals(Staff.MAX_WEEKLY_NOTES, rv.notes().size());
         assertEquals(wA.weeklyNotes().getFirst().key(), rv.notes().getFirst().key());
         assertEquals(wA.shareTier(), rv.shareTier());

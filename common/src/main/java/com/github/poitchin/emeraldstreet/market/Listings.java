@@ -165,6 +165,7 @@ final class Listings {
             exchange.market.report("company_listed", 1, company.name(), ticker, Money.format(Math.round(company.bookPerShare())));
             // Decoration only: it names what the Terminal already shows its founder.
             account.owe(Keepsake.founder(account.name(), company.name(), ticker, listing.founderShares(), Edition.today(exchange)));
+            account.addAchievement(Achievements.GOING_PUBLIC);
             return Result.OK;
         });
     }
@@ -906,6 +907,9 @@ final class Listings {
                     }
                     seller.recordSell(ticker, qty, netToSeller);
                     seller.addFees(sellerFee);
+                    if (ask.priceCents() > company.bookPerShare()) {
+                        seller.addAchievement(Achievements.GREATER_FOOL);
+                    }
                     seller.recordActivity(exchange.today(), "sell", netToSeller, Long.toString(qty), ticker);
                     seller.addNotice("book_ask_filled", Long.toString(qty), ticker, Money.format(netToSeller));
                     company.payFromVault(gross);
@@ -970,6 +974,9 @@ final class Listings {
             Listing current = company.listing().orElseThrow();
             company.setListing(current.withLastTrade(tradePrice, exchange.today()));
         }
+        if (tradePrice > company.bookPerShare()) {
+            seller.addAchievement(Achievements.GREATER_FOOL);
+        }
         seller.recordActivity(exchange.today(), "sell", netToSeller, Long.toString(qty), ticker);
 
         long totalFees = buyerFee + (gross - netToSeller);
@@ -996,6 +1003,9 @@ final class Listings {
         long netToSeller = Math.max(0, gross - sellerFee);
         seller.recordSell(ticker, qty, netToSeller);
         seller.addFees(sellerFee);
+        if (tradePrice > company.bookPerShare()) {
+            seller.addAchievement(Achievements.GREATER_FOOL);
+        }
         seller.recordActivity(exchange.today(), "sell", netToSeller, Long.toString(qty), ticker);
         exchange.pensionFund.addShares(ticker, qty);
         Listing current = company.listing().orElseThrow();
@@ -1146,6 +1156,7 @@ final class Listings {
         exchange.account(owner).addNotice("company_receivership", company.name(), ticker);
         for (Account holder : holders(ticker)) {
             holder.addNotice("company_receivership", company.name(), ticker);
+            holder.addAchievement(Achievements.BAGHOLDER);
         }
     }
 

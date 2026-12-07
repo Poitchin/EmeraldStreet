@@ -2,7 +2,7 @@
   "parent": "emeraldstreet:new_money",
   "display": {
     "icon": {
-      "id": "emeraldstreet:nether_fizz"
+      "id": "emeraldstreet:gold_leaf_cake"
     },
     "title": {
       "translate": "advancements.emeraldstreet.a_fool_and_his_money.title"

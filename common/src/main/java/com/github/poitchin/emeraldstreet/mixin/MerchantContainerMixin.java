@@ -1,6 +1,8 @@
 package com.github.poitchin.emeraldstreet.mixin;
 
+import com.github.poitchin.emeraldstreet.market.Achievements;
 import com.github.poitchin.emeraldstreet.server.CardPayments;
+import com.github.poitchin.emeraldstreet.server.TerminalService;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.network.chat.Component;
@@ -79,6 +81,9 @@ abstract class MerchantContainerMixin {
             Component why = CardPayments.refusal(card, cost);
             if (why != null) {
                 player.sendOverlayMessage(why);
+                if (CardPayments.hasBankCard(card)) {
+                    TerminalService.award(player, Achievements.DECLINED);
+                }
             }
         }
     }

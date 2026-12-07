@@ -2,6 +2,7 @@ package com.github.poitchin.emeraldstreet.server;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.github.poitchin.emeraldstreet.market.BusinessType;
@@ -20,9 +21,12 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Function;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -119,12 +123,37 @@ class TerminalHandlersTest {
     void aRoleChangesHandsByName() {
         Exchange exchange = founded("trading_post");
         Staff worker = exchange.company(OWNER).orElseThrow().staff().getFirst();
-        TerminalService.Answer answer = company(exchange, new TerminalAction.TransferRole(worker.person(), Staff.Role.MANAGER));
+        TerminalService.Answer answer = company(exchange, new TerminalAction.TransferRole(exchange.shownId(worker.person()), Staff.Role.MANAGER));
         assertEquals("role_transferred.manager", answer.status());
         assertEquals(List.of(worker.name()), answer.args());
-        assertEquals("transfer_cooldown", company(exchange, new TerminalAction.TransferRole(worker.person(), Staff.Role.WORKER)).status(),
+        assertEquals("transfer_cooldown", company(exchange, new TerminalAction.TransferRole(exchange.shownId(worker.person()), Staff.Role.WORKER)).status(),
                 "not straight back");
         assertEquals("no_such_person", company(exchange, new TerminalAction.TransferRole(new UUID(0, 99), Staff.Role.MANAGER)).status());
+    }
+
+    /** Clients never learn a person's own ID, so every action that names someone takes the ID they're shown by, and only that. */
+    @Test
+    void peopleAreNamedOnlyByTheIdTheyAreShownBy() {
+        Exchange exchange = founded("trading_post");
+        UUID rival = new UUID(31, 3);
+        exchange.deposit(rival, BusinessType.byId("trading_post").capitalCents() / Money.CENTS_PER_EMERALD * 2);
+        assertEquals(Exchange.Result.OK, TestCompanies.foundCompany(exchange, rival, "trading_post", "Rival Test"));
+        UUID theirs = exchange.applicants().getLast().id();
+        assertEquals(Exchange.Result.OK, exchange.hire(rival, theirs, Staff.Role.WORKER));
+        UUID mine = exchange.company(OWNER).orElseThrow().staff().getFirst().person();
+        UUID applicant = exchange.applicants().getFirst().id();
+
+        // Firing comes last, since it changes who works here.
+        Map<UUID, List<Function<UUID, TerminalAction>>> actions = new LinkedHashMap<>();
+        actions.put(applicant, List.of(TerminalAction.CheckReference::new, id -> new TerminalAction.Hire(id, Staff.Role.MANAGER)));
+        actions.put(theirs, List.of(id -> new TerminalAction.Poach(id, Staff.Role.WORKER, 1)));
+        actions.put(mine, List.of(id -> new TerminalAction.AnswerRaise(id, true, 1), id -> new TerminalAction.AnswerPoach(id, true, 1),
+                id -> new TerminalAction.TransferRole(id, Staff.Role.ACCOUNTANT), TerminalAction.Fire::new));
+        actions.forEach((person, kinds) -> kinds.forEach(kind -> {
+            assertEquals("no_such_person", company(exchange, kind.apply(person)).status(), kind.apply(person) + " by their own ID");
+            TerminalAction shown = kind.apply(exchange.shownId(person));
+            assertNotEquals("no_such_person", company(exchange, shown).status(), shown + " by the ID they're shown by");
+        }));
     }
 
     @Test

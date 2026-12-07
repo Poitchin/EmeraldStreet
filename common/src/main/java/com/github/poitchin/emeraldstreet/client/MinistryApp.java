@@ -77,25 +77,25 @@ final class MinistryApp extends TerminalApp {
         int y = taxPage.top() + 2;
         if (tax.ratePercent() > 0) {
             y = figure(graphics, x, width, y, Component.translatable("emeraldstreet.ministry.row.rate"),
-                    Component.translatable("emeraldstreet.ministry.row.rate_val", tax.ratePercent()), textColor(), textColor(), help("tax"));
+                    Component.translatable("emeraldstreet.ministry.row.rate_val", tax.ratePercent()), textColor(), textColor(), Glossary.TAX.help());
             y = figure(graphics, x, width, y, Component.translatable("emeraldstreet.ministry.row.next"),
                     Component.translatable("emeraldstreet.time.in", duration(tax.hoursToTaxDay())), mutedColor(), mutedColor(), null);
         } else {
             y = figure(graphics, x, width, y, Component.translatable("emeraldstreet.ministry.row.rate"),
-                    Component.translatable("emeraldstreet.ministry.row.suspended"), downColor(), downColor(), help("tax"));
+                    Component.translatable("emeraldstreet.ministry.row.suspended"), downColor(), downColor(), Glossary.TAX.help());
         }
         y = figureRule(graphics, x, width, y);
         if (tax.carried() > 0) {
             y = figure(graphics, x, width, y, Component.translatable("emeraldstreet.ministry.row.carried"),
-                    Component.literal(Money.format(tax.carried())), downColor(), downColor(), help("carried"));
+                    Component.literal(Money.format(tax.carried())), downColor(), downColor(), Glossary.CARRIED.help());
         } else {
             y = figure(graphics, x, width, y, Component.translatable("emeraldstreet.ministry.row.taxable"),
-                    Component.literal(signedArrow(tax.taxable())), textColor(), changeColor(tax.taxable()), help("realized"));
+                    Component.literal(signedArrow(tax.taxable())), textColor(), changeColor(tax.taxable()), Glossary.REALIZED.help());
         }
         if (tax.arrears() > 0) {
             y = figure(graphics, x, width, y,
                     Component.translatable(tax.frozen() ? "emeraldstreet.ministry.row.frozen" : "emeraldstreet.ministry.row.arrears"),
-                    Component.literal(Money.format(tax.arrears())), downColor(), downColor(), help("arrears"));
+                    Component.literal(Money.format(tax.arrears())), downColor(), downColor(), Glossary.ARREARS.help());
         } else {
             int owedColor = tax.owed() > 0 ? costColor() : mutedColor();
             y = figure(graphics, x, width, y, Component.translatable("emeraldstreet.ministry.row.owed"),
@@ -109,15 +109,15 @@ final class MinistryApp extends TerminalApp {
             y = figure(graphics, x, width, y, Component.translatable("emeraldstreet.ministry.row.company_gains"),
                     Component.literal(Money.format(owing.companyGains())),
                     owing.companyGains() > 0 ? textColor() : mutedColor(),
-                    owing.companyGains() > 0 ? textColor() : mutedColor(), help("corporate_tax"));
+                    owing.companyGains() > 0 ? textColor() : mutedColor(), Glossary.CORPORATE_TAX.help());
             y = figure(graphics, x, width, y, Component.translatable("emeraldstreet.ministry.row.company_basis"),
-                    Component.literal(Money.format(owing.companyBasis())), mutedColor(), mutedColor(), help("basis"));
+                    Component.literal(Money.format(owing.companyBasis())), mutedColor(), mutedColor(), Glossary.BASIS.help());
             y = figure(graphics, x, width, y, Component.translatable("emeraldstreet.ministry.row.corporate_paid"),
                     Component.literal(Money.format(owing.corporatePaid())), mutedColor(), mutedColor(), null);
         }
         y = figureRule(graphics, x, width, y);
         y = figure(graphics, x, width, y, Component.translatable("emeraldstreet.ministry.row.treasury"),
-                Component.literal(Money.format(tax.treasury())), costColor(), costColor(), null);
+                Component.literal(Money.format(tax.treasury())), costColor(), costColor(), Glossary.TREASURY.help());
         y = figure(graphics, x, width, y, Component.translatable("emeraldstreet.ministry.row.collected"),
                 Component.literal(Money.format(tax.collected())), mutedColor(), mutedColor(), null);
         if (owing.corporateCollected() > 0) {

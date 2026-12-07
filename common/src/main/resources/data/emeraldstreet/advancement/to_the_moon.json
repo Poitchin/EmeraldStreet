@@ -1,0 +1,20 @@
+{
+  "parent": "emeraldstreet:visionary",
+  "display": {
+    "icon": {
+      "id": "minecraft:firework_rocket"
+    },
+    "title": {
+      "translate": "advancements.emeraldstreet.to_the_moon.title"
+    },
+    "description": {
+      "translate": "advancements.emeraldstreet.to_the_moon.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

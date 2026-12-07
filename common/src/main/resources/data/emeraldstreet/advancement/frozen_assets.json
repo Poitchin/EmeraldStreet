@@ -1,0 +1,21 @@
+{
+  "parent": "emeraldstreet:death_and_taxes",
+  "display": {
+    "icon": {
+      "id": "minecraft:packed_ice"
+    },
+    "title": {
+      "translate": "advancements.emeraldstreet.frozen_assets.title"
+    },
+    "description": {
+      "translate": "advancements.emeraldstreet.frozen_assets.description"
+    },
+    "frame": "task",
+    "hidden": true
+  },
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

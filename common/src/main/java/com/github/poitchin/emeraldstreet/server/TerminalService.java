@@ -79,6 +79,8 @@ public final class TerminalService {
     static final long CLOSING_TIME = 12000;
     /** Most price updates caught up in one tick, in case the clock is pushed far ahead by a command. */
     private static final long MAX_CATCH_UP = 240;
+    /** No person has this ID. */
+    private static final UUID NOBODY = new UUID(0, 0);
     private static final double MAX_DISTANCE_SQUARED = 8 * 8;
     private static final int SESSION_CHECK_INTERVAL = 10;
     private static final long MAX_TRANSFER_EMERALDS = 64 * 36;
@@ -378,6 +380,7 @@ public final class TerminalService {
         company(map, TerminalAction.Fire.class, TerminalService::fire);
         company(map, TerminalAction.CheckReference.class, TerminalService::checkReference);
         company(map, TerminalAction.TransferRole.class, TerminalService::transferRole);
+        company(map, TerminalAction.PayBonus.class, TerminalService::payBonus);
         company(map, TerminalAction.AnswerRaise.class, TerminalService::answerRaise);
         company(map, TerminalAction.Poach.class, TerminalService::poach);
         company(map, TerminalAction.AnswerPoach.class, TerminalService::answerPoach);
@@ -769,12 +772,21 @@ public final class TerminalService {
     }
 
     private static CompanyOutcome hire(Exchange exchange, UUID id, TerminalAction.Hire action) {
-        Exchange.Result result = exchange.hire(id, action.person(), action.role());
+        UUID who = ownId(exchange, action.person());
+        Exchange.Result result = exchange.hire(id, who, action.role());
         if (result != Exchange.Result.OK) {
             return CompanyOutcome.failed(result);
         }
-        Staff hired = employee(exchange, id, action.person());
+        Staff hired = employee(exchange, id, who);
         return CompanyOutcome.ok("hired", List.of(hired == null ? "" : hired.name()));
+    }
+
+    /**
+     * The own ID of the person a client named by the one it knows them by, or an ID that's nobody's. A person's own ID is refused
+     * like any other stranger's: no client should have it.
+     */
+    private static UUID ownId(Exchange exchange, UUID shown) {
+        return exchange.personShownAs(shown).orElse(NOBODY);
     }
 
     /** The player's employee, or null if they have no company or nobody by that ID works there. */
@@ -787,12 +799,13 @@ public final class TerminalService {
     }
 
     private static CompanyOutcome fire(Exchange exchange, UUID id, TerminalAction.Fire action) {
-        Staff person = employee(exchange, id, action.person());
+        UUID who = ownId(exchange, action.person());
+        Staff person = employee(exchange, id, who);
         if (person == null) {
             return CompanyOutcome.failed(missingEmployee(exchange, id));
         }
         long vault = exchange.company(id).map(company -> company.vaultCents()).orElse(0L);
-        Exchange.Result result = exchange.fire(id, action.person());
+        Exchange.Result result = exchange.fire(id, who);
         if (result != Exchange.Result.OK) {
             return CompanyOutcome.failed(result);
         }
@@ -801,50 +814,66 @@ public final class TerminalService {
     }
 
     private static CompanyOutcome checkReference(Exchange exchange, UUID id, TerminalAction.CheckReference action) {
+        UUID who = ownId(exchange, action.person());
         long fee = exchange.company(id).map(PlayerCompany::referenceFeeCents).orElse(0L);
-        Exchange.Result result = exchange.checkReference(id, action.person());
+        Exchange.Result result = exchange.checkReference(id, who);
         if (result != Exchange.Result.OK) {
             return CompanyOutcome.failed(result);
         }
-        Person who = exchange.person(action.person());
-        return CompanyOutcome.ok("reference_checked", List.of(who == null ? "" : who.name(), Money.format(fee)));
+        Person checked = exchange.person(who);
+        return CompanyOutcome.ok("reference_checked", List.of(checked == null ? "" : checked.name(), Money.format(fee)));
     }
 
     private static CompanyOutcome transferRole(Exchange exchange, UUID id, TerminalAction.TransferRole action) {
-        Staff person = employee(exchange, id, action.person());
+        UUID who = ownId(exchange, action.person());
+        Staff person = employee(exchange, id, who);
         if (person == null) {
             return CompanyOutcome.failed(missingEmployee(exchange, id));
         }
-        Exchange.Result result = exchange.transferRole(id, action.person(), action.role());
+        Exchange.Result result = exchange.transferRole(id, who, action.role());
         return CompanyOutcome.ifOk(result, "role_transferred." + action.role().id(), person.name());
     }
 
-    private static CompanyOutcome answerRaise(Exchange exchange, UUID id, TerminalAction.AnswerRaise action) {
-        Staff person = employee(exchange, id, action.person());
+    private static CompanyOutcome payBonus(Exchange exchange, UUID id, TerminalAction.PayBonus action) {
+        UUID who = ownId(exchange, action.person());
+        Staff person = employee(exchange, id, who);
         if (person == null) {
             return CompanyOutcome.failed(missingEmployee(exchange, id));
         }
-        Exchange.Result result = exchange.answerRaise(id, action.person(), action.grant(), action.requestCents());
+        long bonus = person.bonusCents();
+        Exchange.Result result = exchange.payBonus(id, who);
+        return CompanyOutcome.ifOk(result, "bonus_paid", person.name(), Money.format(bonus));
+    }
+
+    private static CompanyOutcome answerRaise(Exchange exchange, UUID id, TerminalAction.AnswerRaise action) {
+        UUID who = ownId(exchange, action.person());
+        Staff person = employee(exchange, id, who);
+        if (person == null) {
+            return CompanyOutcome.failed(missingEmployee(exchange, id));
+        }
+        Exchange.Result result = exchange.answerRaise(id, who, action.grant(), action.requestCents());
         return CompanyOutcome.ifOk(result, action.grant() ? "raise_granted" : "raise_refused", person.name(), Money.format(action.requestCents()));
     }
 
     private static CompanyOutcome poach(Exchange exchange, UUID id, TerminalAction.Poach action) {
-        Exchange.Result result = exchange.makeOffer(id, action.person(), action.role(), action.payCents());
+        UUID who = ownId(exchange, action.person());
+        Exchange.Result result = exchange.makeOffer(id, who, action.role(), action.payCents());
         if (result != Exchange.Result.OK) {
             return CompanyOutcome.failed(result);
         }
         Offer offer = exchange.company(id).flatMap(company -> company.offer()).orElseThrow();
-        Person person = exchange.person(action.person());
-        String who = person == null ? "" : person.name();
-        return CompanyOutcome.ok("offer_made", List.of(who, Money.format(offer.payCents()), Money.format(offer.payCents() * Offer.RETAINER_DAYS)));
+        Person person = exchange.person(who);
+        String name = person == null ? "" : person.name();
+        return CompanyOutcome.ok("offer_made", List.of(name, Money.format(offer.payCents()), Money.format(offer.payCents() * Offer.RETAINER_DAYS)));
     }
 
     private static CompanyOutcome answerPoach(Exchange exchange, UUID id, TerminalAction.AnswerPoach action) {
-        Staff person = employee(exchange, id, action.person());
+        UUID who = ownId(exchange, action.person());
+        Staff person = employee(exchange, id, who);
         if (person == null) {
             return CompanyOutcome.failed(missingEmployee(exchange, id));
         }
-        Exchange.Result result = exchange.answerOffer(id, action.person(), action.match(), action.offerCents());
+        Exchange.Result result = exchange.answerOffer(id, who, action.match(), action.offerCents());
         return CompanyOutcome.ifOk(result, action.match() ? "offer_matched" : "offer_let_go", person.name(), Money.format(action.offerCents()));
     }
 
@@ -1169,15 +1198,20 @@ public final class TerminalService {
             handOverGoods(player, exchange, account);
         }
         for (String id : account.takeAchievements()) {
-            AdvancementHolder advancement = server.getAdvancements().get(Constants.id(id));
-            if (advancement == null) {
-                // A datapack may have removed it, which is its right.
-                Constants.LOG.debug("No advancement named {}", id);
-            } else if (!player.getAdvancements().getOrStartProgress(advancement).isDone()) {
-                // One with a second way to earn it (Past Performance's Terminal in the inventory) may be done already, and the
-                // client toasts every update to a done advancement, so awarding it again would show it twice.
-                player.getAdvancements().award(advancement, ACHIEVED);
-            }
+            award(player, id);
+        }
+    }
+
+    /** Grants one of {@link Achievements}' advancements directly, for world-side actions that don't go through an account. */
+    public static void award(ServerPlayer player, String id) {
+        AdvancementHolder advancement = player.level().getServer().getAdvancements().get(Constants.id(id));
+        if (advancement == null) {
+            // A datapack may have removed it, which is its right.
+            Constants.LOG.debug("No advancement named {}", id);
+        } else if (!player.getAdvancements().getOrStartProgress(advancement).isDone()) {
+            // One with a second way to earn it (Past Performance's Terminal in the inventory) may be done already, and the
+            // client toasts every update to a done advancement, so awarding it again would show it twice.
+            player.getAdvancements().award(advancement, ACHIEVED);
         }
     }
 

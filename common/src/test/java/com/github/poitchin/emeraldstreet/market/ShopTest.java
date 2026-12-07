@@ -615,6 +615,23 @@ class ShopTest {
         assertTrue(account.takeAchievements().contains(Achievements.LANDED_GENTRY));
     }
 
+    @Test
+    void clubAndCoverEarnTheirAdvancements() {
+        Exchange exchange = funded(1000);
+        Account account = exchange.account(PLAYER);
+        Luxury club = TestCompanies.luxury("emerald_club");
+        assertEquals(Exchange.Result.OK, exchange.buyLuxury(PLAYER, club.id(), club.priceCents()));
+        assertTrue(account.takeAchievements().contains(Achievements.MEMBERS_ONLY));
+
+        Luxury cover = TestCompanies.luxury("comprehensive_cover");
+        assertEquals(Exchange.Result.OK, exchange.buyLuxury(PLAYER, cover.id(), cover.priceCents()));
+        account.takeAchievements();
+        assertEquals(Claim.EXCLUDED, exchange.claimCover(PLAYER, cover.id(), "fire", "minecraft:diamond_pickaxe", "minecraft:wooden_pickaxe"));
+        assertTrue(account.takeAchievements().contains(Achievements.READ_THE_FINE_PRINT));
+        assertEquals(Claim.SETTLED, exchange.claimCover(PLAYER, cover.id(), "", "minecraft:diamond_pickaxe", "minecraft:wooden_pickaxe"));
+        assertTrue(account.takeAchievements().contains(Achievements.LIKE_FOR_LIKE));
+    }
+
     /** A Fool and His Money: more spent in the Shop than the account has made, counted only once it has made something. */
     @Test
     void aFoolHasMadeAProfitAndSpentMoreThanIt() {

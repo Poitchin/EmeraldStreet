@@ -7,12 +7,13 @@ import net.minecraft.network.chat.Component;
 import static com.github.poitchin.emeraldstreet.client.TerminalStyle.*;
 
 /**
- * The Prospectus: a short guide given the first time a player opens a Terminal, and kept behind a key on the Settings page. It says how
- * to put emeralds in, what a share is, what each app is for, and that none of it is financial advice. Every word is in the lang file.
+ * The Prospectus: a short guide given the first time a player opens a Terminal, and kept behind a key on the Settings page. It says
+ * what a share is, how to make a first trade, what each app is for, where the Trader's Handbook comes from, and that none of it is
+ * financial advice. The handbook explains the rest. Every word is in the lang file.
  */
 final class ProspectusApp extends TerminalApp {
     /** The guide's sections, each a heading and a paragraph, {@code emeraldstreet.prospectus.<id>} and {@code .<id>.text}. */
-    private static final String[] SECTIONS = {"deposit", "shares", "apps", "advice"};
+    private static final String[] SECTIONS = {"shares", "deposit", "apps", "handbook", "advice"};
     private static final int ICON = 16;
     /** The room above the list of apps and under each of them, so that each reads as its own entry. */
     private static final int APP_GAP = 6;
@@ -56,9 +57,11 @@ final class ProspectusApp extends TerminalApp {
         int width = pages.inner();
         pages.begin(graphics);
         Column column = new Column(graphics, font(), x, pages.top(), width)
-                .text(Component.translatable("emeraldstreet.prospectus.welcome"), textColor()).gap(4);
+                .text(Component.translatable("emeraldstreet.prospectus.welcome"), textColor());
         for (String section : SECTIONS) {
+            column.gap(4).rule().gap(2);
             column.line(Component.translatable("emeraldstreet.prospectus." + section), costColor());
+            column.gap(1);
             column.text(Component.translatable("emeraldstreet.prospectus." + section + ".text"), textColor());
             if (section.equals("apps")) {
                 column.gap(APP_GAP);
@@ -79,8 +82,8 @@ final class ProspectusApp extends TerminalApp {
                     column.gap(Math.max(ICON, entry.y() - rowY) + APP_GAP);
                 }
             }
-            column.gap(4);
         }
+        column.gap(4).rule().gap(2);
         column.text(Component.translatable("emeraldstreet.prospectus.again"), mutedColor());
         pages.end(graphics, column.y() + 2);
     }

@@ -1,10 +1,13 @@
 package com.github.poitchin.emeraldstreet.content;
 
+import com.github.poitchin.emeraldstreet.market.Achievements;
 import com.github.poitchin.emeraldstreet.market.Edition;
 import com.github.poitchin.emeraldstreet.server.ExchangeData;
+import com.github.poitchin.emeraldstreet.server.TerminalService;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -62,6 +65,9 @@ public class NewspaperItem extends Item {
             return InteractionResult.PASS;
         }
         context.getItemInHand().consume(1, player);
+        if (player instanceof ServerPlayer serverPlayer) {
+            TerminalService.award(serverPlayer, Achievements.EXTRA_EXTRA);
+        }
         return InteractionResult.SUCCESS;
     }
 

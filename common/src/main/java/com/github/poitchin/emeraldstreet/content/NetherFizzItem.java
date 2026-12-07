@@ -1,8 +1,11 @@
 package com.github.poitchin.emeraldstreet.content;
 
+import com.github.poitchin.emeraldstreet.market.Achievements;
+import com.github.poitchin.emeraldstreet.server.TerminalService;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
@@ -171,6 +174,9 @@ public class NetherFizzItem extends LuxuryItem {
         }
         if (round == Round.BLIND) {
             drinker.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, BLINDNESS_TICKS));
+            if (drinker instanceof ServerPlayer serverPlayer) {
+                TerminalService.award(serverPlayer, Achievements.LIQUIDATED);
+            }
         }
         if (drinker instanceof Player player) {
             player.sendOverlayMessage(Component.translatable(round.key()));

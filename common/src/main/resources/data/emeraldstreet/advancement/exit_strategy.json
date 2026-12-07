@@ -1,0 +1,20 @@
+{
+  "parent": "emeraldstreet:under_new_management",
+  "display": {
+    "icon": {
+      "id": "minecraft:ender_pearl"
+    },
+    "title": {
+      "translate": "advancements.emeraldstreet.exit_strategy.title"
+    },
+    "description": {
+      "translate": "advancements.emeraldstreet.exit_strategy.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

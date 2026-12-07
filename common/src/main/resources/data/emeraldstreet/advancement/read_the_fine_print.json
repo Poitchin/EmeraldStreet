@@ -1,0 +1,21 @@
+{
+  "parent": "emeraldstreet:new_money",
+  "display": {
+    "icon": {
+      "id": "minecraft:written_book"
+    },
+    "title": {
+      "translate": "advancements.emeraldstreet.read_the_fine_print.title"
+    },
+    "description": {
+      "translate": "advancements.emeraldstreet.read_the_fine_print.description"
+    },
+    "frame": "task",
+    "hidden": true
+  },
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

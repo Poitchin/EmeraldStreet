@@ -1,0 +1,20 @@
+{
+  "parent": "emeraldstreet:past_performance",
+  "display": {
+    "icon": {
+      "id": "emeraldstreet:office_desk"
+    },
+    "title": {
+      "translate": "advancements.emeraldstreet.under_new_management.title"
+    },
+    "description": {
+      "translate": "advancements.emeraldstreet.under_new_management.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

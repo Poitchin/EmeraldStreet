@@ -1,0 +1,20 @@
+{
+  "parent": "emeraldstreet:under_new_management",
+  "display": {
+    "icon": {
+      "id": "minecraft:lead"
+    },
+    "title": {
+      "translate": "advancements.emeraldstreet.talent_acquisition.title"
+    },
+    "description": {
+      "translate": "advancements.emeraldstreet.talent_acquisition.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

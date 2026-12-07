@@ -1,0 +1,21 @@
+{
+  "parent": "emeraldstreet:contactless",
+  "display": {
+    "icon": {
+      "id": "minecraft:barrier"
+    },
+    "title": {
+      "translate": "advancements.emeraldstreet.declined.title"
+    },
+    "description": {
+      "translate": "advancements.emeraldstreet.declined.description"
+    },
+    "frame": "task",
+    "hidden": true
+  },
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

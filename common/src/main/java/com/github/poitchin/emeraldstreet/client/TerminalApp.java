@@ -779,19 +779,14 @@ abstract class TerminalApp {
         }
     }
 
-    /** A piece of jargon explained in the lang file, {@code emeraldstreet.help.<term>}. */
-    static Component help(String term) {
-        return Component.translatable("emeraldstreet.help." + term);
-    }
-
     /**
      * A tooltip that says how far the brokers trust this player, in whole emeralds: their own figure, then the part everyone gets on
      * trust ({@code Exchange.BORROW_BASE_CENTS}), so the text never writes a figure by hand.
      */
-    Component trustHelp(String term) {
+    Component trustHelp(Glossary term) {
         long trusted = state().tax().owing().trusted() / Money.CENTS_PER_EMERALD;
         long base = Exchange.BORROW_BASE_CENTS / Money.CENTS_PER_EMERALD;
-        return Component.translatable("emeraldstreet.help." + term, trusted, base);
+        return term.help(trusted, base);
     }
 
     /**

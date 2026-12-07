@@ -215,7 +215,7 @@ final class MarketApp extends TerminalApp {
         marginButton = add(button(Component.empty(), b -> {
             useMargin = !useMargin;
             refreshWidgets();
-        }).bounds(x, rowY, barWidths[1], BAR_HEIGHT).help(help("margin")).build());
+        }).bounds(x, rowY, barWidths[1], BAR_HEIGHT).build()); // its help, with the player's own figures, comes with each refresh
         buyButton = add(button(Component.empty(), b -> buy()).bounds(x, rowY, barWidths[2], BAR_HEIGHT).build());
         sellButton = add(button(Component.translatable("emeraldstreet.terminal.sell"),
                 b -> {
@@ -232,7 +232,7 @@ final class MarketApp extends TerminalApp {
                         send(new TerminalAction.SellShort(q.ticker(), orderSize()));
                     }
                 })
-                .bounds(x, rowY, barWidths[4], BAR_HEIGHT).help(help("short")).build());
+                .bounds(x, rowY, barWidths[4], BAR_HEIGHT).help(Glossary.SHORT.help()).build());
         marketWidgets.addAll(List.of(sizeButton, marginButton, buyButton, sellButton, shortButton));
 
         initOrderWidgets(tabs.bottom(), sizes);
@@ -327,7 +327,7 @@ final class MarketApp extends TerminalApp {
         } else {
             marginButton.active = true;
             marginButton.setMessage(Component.translatable(useMargin ? "emeraldstreet.terminal.margin_on" : "emeraldstreet.terminal.margin_off"));
-            ((ThemedButton) marginButton).setHelp(trustHelp("margin"));
+            ((ThemedButton) marginButton).setHelp(trustHelp(Glossary.MARGIN));
         }
         sizeButton.setMessage(Component.translatable("emeraldstreet.terminal.size", orderSize()));
         if (quote == null) {
@@ -336,7 +336,7 @@ final class MarketApp extends TerminalApp {
             sellButton.setMessage(Component.translatable("emeraldstreet.terminal.sell"));
             ((ThemedButton) buyButton).setHelp(null);
             ((ThemedButton) sellButton).setHelp(null);
-            ((ThemedButton) shortButton).setHelp(help("short"));
+            ((ThemedButton) shortButton).setHelp(Glossary.SHORT.help());
             buyButton.active = false;
             sellButton.active = false;
             shortButton.active = false;
@@ -357,14 +357,14 @@ final class MarketApp extends TerminalApp {
         ((ThemedButton) shortButton).setHelp(listed ? Component.translatable("emeraldstreet.status.no_shorts")
                 : !marketOpen ? Component.translatable("emeraldstreet.status.market_closed")
                 : quote.owned() > 0 ? Component.translatable("emeraldstreet.status.long_first")
-                : help("short"));
+                : Glossary.SHORT.help());
         if (listed) {
             TerminalUpdate.Listed info = quote.listed();
             boolean rec = info.inReceivership();
             limitBuyButton.active = !rec;
             limitSellButton.active = !rec;
-            ((ThemedButton) limitBuyButton).setHelp(rec ? Component.translatable("emeraldstreet.status.in_receivership") : help("book_bid"));
-            ((ThemedButton) limitSellButton).setHelp(rec ? Component.translatable("emeraldstreet.status.in_receivership") : help("book_ask"));
+            ((ThemedButton) limitBuyButton).setHelp(rec ? Component.translatable("emeraldstreet.status.in_receivership") : Glossary.BOOK_BID.help());
+            ((ThemedButton) limitSellButton).setHelp(rec ? Component.translatable("emeraldstreet.status.in_receivership") : Glossary.BOOK_ASK.help());
             if (rec) {
                 buyButton.active = false;
                 ((ThemedButton) buyButton).setHelp(Component.translatable("emeraldstreet.status.in_receivership"));
@@ -390,11 +390,11 @@ final class MarketApp extends TerminalApp {
         } else {
             limitBuyButton.active = true;
             limitSellButton.active = true;
-            ((ThemedButton) limitBuyButton).setHelp(help("limit"));
-            ((ThemedButton) limitSellButton).setHelp(help("limit"));
+            ((ThemedButton) limitBuyButton).setHelp(Glossary.LIMIT.help());
+            ((ThemedButton) limitSellButton).setHelp(Glossary.LIMIT.help());
             buyButton.active = marketOpen;
             ((ThemedButton) buyButton).setHelp(!marketOpen ? Component.translatable("emeraldstreet.status.market_closed")
-                    : quote.owned() < 0 ? help("cover") : null);
+                    : quote.owned() < 0 ? Glossary.COVER.help() : null);
             sellButton.setMessage(Component.translatable("emeraldstreet.terminal.sell"));
             sellButton.active = marketOpen && quote.owned() >= orderSize();
             ((ThemedButton) sellButton).setHelp(!marketOpen ? Component.translatable("emeraldstreet.status.market_closed")
@@ -546,9 +546,8 @@ final class MarketApp extends TerminalApp {
             } else {
                 graphics.text(font(), above, aboveX, top + 20, inReceivership ? downColor() : mutedColor(), theme().shadow());
             }
-            if (quote.listed().exists()) {
-                jargon(graphics, font(), aboveX, top + 20, Math.min(aboveWidth, maxAboveWidth), LINE, help("book_value"));
-            }
+            jargon(graphics, font(), aboveX, top + 20, Math.min(aboveWidth, maxAboveWidth), LINE, !quote.listed().exists()
+                    ? Glossary.REPORT.help() : inReceivership ? Glossary.RECEIVERSHIP.help() : Glossary.BOOK_VALUE.help());
         }
         if (pageTab() == ORDERS) {
             extractOrders(graphics, top);
@@ -658,9 +657,9 @@ final class MarketApp extends TerminalApp {
         priceBox.setMaxLength(10);
         priceBox.setHint(Component.translatable("emeraldstreet.terminal.price"));
         limitBuyButton = add(button(Component.translatable("emeraldstreet.terminal.limit_buy"), b -> placeOrder(PendingOrder.Type.LIMIT_BUY))
-                .bounds(x, barY, widths[2], BAR_HEIGHT).help(help("limit")).build());
+                .bounds(x, barY, widths[2], BAR_HEIGHT).help(Glossary.LIMIT.help()).build());
         limitSellButton = add(button(Component.translatable("emeraldstreet.terminal.limit_sell"), b -> placeOrder(PendingOrder.Type.LIMIT_SELL))
-                .bounds(x, barY, widths[3], BAR_HEIGHT).help(help("limit")).build());
+                .bounds(x, barY, widths[3], BAR_HEIGHT).help(Glossary.LIMIT.help()).build());
         stopButton = add(button(Component.empty(),
                 b -> {
                     TerminalUpdate.Quote q = selectedQuote();
@@ -668,7 +667,7 @@ final class MarketApp extends TerminalApp {
                         placeOrder(q.owned() < 0 ? PendingOrder.Type.STOP_COVER : PendingOrder.Type.STOP_SELL);
                     }
                 })
-                .bounds(x, barY, widths[4], BAR_HEIGHT).help(help("stop")).build());
+                .bounds(x, barY, widths[4], BAR_HEIGHT).help(Glossary.STOP.help()).build());
         // An alert at the price typed: a notice when the stock gets there, which costs nothing and trades nothing.
         alertButton = add(button(Component.translatable("emeraldstreet.terminal.alert"),
                 b -> {
@@ -1118,6 +1117,10 @@ final class MarketApp extends TerminalApp {
             aboutScroller.end(graphics, lineY + 2);
             return;
         }
+        if (profile.distressed()) {
+            lineY = aboutLine(graphics, Component.translatable("emeraldstreet.about.distressed"), lineX, lineY, lineWidth,
+                    Glossary.RESTRUCTURING.help());
+        }
         Component helps = profile.activity().isEmpty() ? Component.translatable("emeraldstreet.about.helps_nothing")
                 : Component.translatable("emeraldstreet.about.helps", activityText(profile.activity()));
         lineY = aboutLine(graphics, helps, lineX, lineY, lineWidth);
@@ -1127,7 +1130,7 @@ final class MarketApp extends TerminalApp {
                 Component.translatable("emeraldstreet.company.beta." + profile.beta())), lineX, lineY, lineWidth);
         lineY = aboutLine(graphics, profile.dividend() > 0
                 ? Component.translatable("emeraldstreet.about.dividend", String.format(java.util.Locale.ROOT, "%.1f", profile.dividend() * 100))
-                : Component.translatable("emeraldstreet.about.no_dividend"), lineX, lineY, lineWidth, help("dividend"));
+                : Component.translatable("emeraldstreet.about.no_dividend"), lineX, lineY, lineWidth, Glossary.DIVIDEND.help());
         lineY = aboutLine(graphics, profile.held() >= 0
                 ? Component.translatable("emeraldstreet.about.held", profile.held(), profile.holders())
                 : Component.translatable("emeraldstreet.about.held_hidden"), lineX, lineY, lineWidth);
@@ -1136,7 +1139,8 @@ final class MarketApp extends TerminalApp {
                 : Component.translatable("emeraldstreet.about.shorted_hidden"), lineX, lineY, lineWidth);
         lineY = aboutLine(graphics, profile.lastSplit() == 0 ? Component.translatable("emeraldstreet.about.never_split")
                 : Component.translatable(profile.lastSplit() > 0 ? "emeraldstreet.about.split" : "emeraldstreet.about.reverse_split",
-                        Company.SPLIT_RATIO, ago(profile.splitHoursAgo())), lineX, lineY, lineWidth);
+                        Company.SPLIT_RATIO, ago(profile.splitHoursAgo())), lineX, lineY, lineWidth,
+                profile.lastSplit() < 0 ? Glossary.MERGE.help() : Glossary.SPLIT.help());
         aboutScroller.end(graphics, lineY + 2);
     }
 
@@ -1154,7 +1158,11 @@ final class MarketApp extends TerminalApp {
                     ? Component.translatable("emeraldstreet.about.away", prospectus.awayDays())
                     : Component.translatable("emeraldstreet.about.active");
             Component type = Component.translatableWithFallback("emeraldstreet.business." + prospectus.businessType(), prospectus.businessType());
-            y = aboutLine(graphics, Component.translatable("emeraldstreet.about.prospectus_owner", prospectus.ownerName(), type, status), x, y, width);
+            Component owner = Component.translatable("emeraldstreet.about.prospectus_owner", prospectus.ownerName(), type, status);
+            // An owner who's away is the jargon here: what the Interim CEO, the pause and receivership mean.
+            y = prospectus.receivership() ? aboutLine(graphics, owner, x, y, width, Glossary.RECEIVERSHIP.help())
+                    : prospectus.awayDays() > 0 ? aboutLine(graphics, owner, x, y, width, Glossary.INTERIM.help())
+                    : aboutLine(graphics, owner, x, y, width);
             if (!prospectus.receivership() && prospectus.noManager()) {
                 y = new Column(graphics, font(), x, y, width).text(Component.translatable("emeraldstreet.about.no_manager"), downColor()).y();
             }
@@ -1166,17 +1174,17 @@ final class MarketApp extends TerminalApp {
         y = aboutLine(graphics, listed.offeringLeft() > 0
                 ? Component.translatable("emeraldstreet.about.prospectus_price", Money.format(listed.bookCents()),
                         Money.format(Math.round(listed.issueCents())), listed.premiumPercent())
-                : Component.translatable("emeraldstreet.about.prospectus_price_closed", Money.format(listed.bookCents())), x, y, width, help("book_value"));
+                : Component.translatable("emeraldstreet.about.prospectus_price_closed", Money.format(listed.bookCents())), x, y, width, Glossary.BOOK_VALUE.help());
         y = aboutLine(graphics, listed.pendingPayoutPercent() >= 0
                 ? Component.translatable("emeraldstreet.about.prospectus_payout_cut", listed.payoutPercent(), listed.pendingPayoutPercent(), listed.payoutChangeDays())
                 : Component.translatable("emeraldstreet.about.prospectus_payout", listed.payoutPercent()),
-                x, y, width, Component.translatable("emeraldstreet.company.payout_help"));
+                x, y, width, Glossary.PAYOUT.help());
         y = aboutLine(graphics, Component.translatable("emeraldstreet.about.public_shares", listed.publicShares(), listed.founderShares(),
                 listed.sharesLeft()), x, y, width);
         y = aboutLine(graphics, Component.translatable("emeraldstreet.about.prospectus_vault", Money.format(listed.buybackRoomCents()),
-                Money.format(prospectus.dividendsPaid())), x, y, width, Component.translatable("emeraldstreet.company.buyback_help"));
+                Money.format(prospectus.dividendsPaid())), x, y, width, Glossary.BUYBACK.help());
         y = aboutLine(graphics, Component.translatable("emeraldstreet.about.carry", listed.carryPercent(), scaleText(listed.scalePercent())),
-                x, y, width, help("carry"));
+                x, y, width, Glossary.CARRY.help());
         if (prospectus.publicHolders() <= 0 || prospectus.majorHolders().isEmpty()) {
             y = aboutLine(graphics, Component.translatable("emeraldstreet.about.prospectus_no_holders"), x, y, width);
         } else {
@@ -1192,7 +1200,7 @@ final class MarketApp extends TerminalApp {
         }
         if (prospectus.pensionPercent() > 0) {
             y = aboutLine(graphics, Component.translatable("emeraldstreet.about.prospectus_pension", prospectus.pensionPercent()),
-                    x, y, width, help("pension_fund"));
+                    x, y, width, Glossary.PENSION_FUND.help());
         }
         return y;
     }

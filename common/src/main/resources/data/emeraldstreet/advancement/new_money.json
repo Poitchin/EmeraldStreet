@@ -2,7 +2,7 @@
   "parent": "emeraldstreet:past_performance",
   "display": {
     "icon": {
-      "id": "emeraldstreet:emerald_club_card"
+      "id": "emeraldstreet:top_hat"
     },
     "title": {
       "translate": "advancements.emeraldstreet.new_money.title"

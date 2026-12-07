@@ -298,6 +298,13 @@ final class TraderDesk {
         }
     }
 
+    /** Drops any open plan for a ticker that just went bankrupt, so a later relist starts with no stale entry price. */
+    void forget(String ticker) {
+        for (Trader trader : traders) {
+            trader.plans.remove(ticker);
+        }
+    }
+
     /** Called just before a week's results are cleared, with a way to get each trader's profit for the week. */
     void closeWeek(java.util.function.ToLongFunction<Trader> weekProfit, java.util.function.Predicate<Trader> won) {
         for (Trader trader : traders) {

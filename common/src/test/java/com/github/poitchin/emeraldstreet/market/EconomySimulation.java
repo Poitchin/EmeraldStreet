@@ -454,7 +454,11 @@ final class EconomySimulation {
                 // Whatever it can afford: with a floor, a merge that turned its last shares into cash left it under the floor, with no
                 // dividends to climb back, for the rest of the run.
                 if (now % (7 * DAY) == 1) {
-                    long shares = (long) (account.balance() * 8 / 10 / market.stock(FARMED).priceCents());
+                    Market.Stock farmed = market.stock(FARMED);
+                    if (farmed == null) {
+                        break;
+                    }
+                    long shares = (long) (account.balance() * 8 / 10 / farmed.priceCents());
                     if (shares > 0) {
                         exchange.buy(p.id, FARMED, Math.min(shares, Exchange.MAX_ORDER_SHARES));
                     }

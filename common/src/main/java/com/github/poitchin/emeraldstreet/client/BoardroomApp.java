@@ -227,7 +227,7 @@ final class BoardroomApp extends TerminalApp {
                     .help(Component.translatable("emeraldstreet.crop." + crop.id() + ".blurb")).bounds(x, y, 60, KEY_HEIGHT).choice().build()));
         }
         insureButton = add(button(Component.empty(), b -> send(new TerminalAction.PlanCrop(farm().next(), !farm().insureNext())))
-                .help(help("insurance")).bounds(x, y, 154, KEY_HEIGHT).build());
+                .help(Glossary.INSURANCE.help()).bounds(x, y, 154, KEY_HEIGHT).build());
 
         depthButtons.clear();
         for (Dig.Depth depth : Dig.Depth.values()) {
@@ -236,7 +236,7 @@ final class BoardroomApp extends TerminalApp {
                     .help(Component.translatable("emeraldstreet.dig.depth." + depth.id() + ".blurb")).bounds(x, y, 80, KEY_HEIGHT).choice().build()));
         }
         inspectButton = add(button(Component.empty(), b -> send(new TerminalAction.PlanDig(quarry().depth(), !quarry().inspecting())))
-                .help(help("inspections")).bounds(x, y, 154, KEY_HEIGHT).build());
+                .help(Glossary.INSPECTIONS.help()).bounds(x, y, 154, KEY_HEIGHT).build());
 
         goodsButtons.clear();
         for (Shelves.Goods kind : Shelves.Goods.values()) {
@@ -250,7 +250,7 @@ final class BoardroomApp extends TerminalApp {
         discloseButton = add(button(Component.translatable("emeraldstreet.scandal.disclose"),
                 b -> send(new TerminalAction.AnswerScandal(false))).bounds(x, y, 80, KEY_HEIGHT).choice().build());
         coverUpButton = add(button(Component.translatable("emeraldstreet.scandal.cover_up"),
-                b -> send(new TerminalAction.AnswerScandal(true))).help(help("cover_up")).bounds(x, y, 80, KEY_HEIGHT).choice().build());
+                b -> send(new TerminalAction.AnswerScandal(true))).help(Glossary.COVER_UP.help()).bounds(x, y, 80, KEY_HEIGHT).choice().build());
         grantStrikeButton = add(button(Component.translatable("emeraldstreet.strike.grant"),
                 b -> send(new TerminalAction.AnswerStrike(true))).bounds(x, y, 80, KEY_HEIGHT).choice().build());
         refuseStrikeButton = add(button(Component.translatable("emeraldstreet.strike.refuse"),
@@ -364,7 +364,7 @@ final class BoardroomApp extends TerminalApp {
         Component goods = Component.translatable("emeraldstreet.shelves.goods." + store.goods());
         Card card = card().title(Component.translatable("emeraldstreet.card.store.title"))
                 .text(crewless() ? Component.translatable("emeraldstreet.shelves.no_workers") : Component.translatable("emeraldstreet.shelves.selling", goods), textColor())
-                .text(Component.translatable("emeraldstreet.shelves.news"), mutedColor(), help("regimes"));
+                .text(Component.translatable("emeraldstreet.shelves.news"), mutedColor(), Glossary.REGIMES.help());
         Advice advice = store.advice();
         if (advice.given() && advice.choice() >= 0 && advice.choice() < Shelves.Goods.values().length) {
             Component advised = Component.translatable("emeraldstreet.shelves.goods." + Shelves.Goods.values()[advice.choice()].id());
@@ -489,10 +489,10 @@ final class BoardroomApp extends TerminalApp {
         discloseButton.active = company().scandalAnswer() != Scandal.DISCLOSE;
         coverUpButton.active = company().scandalAnswer() != Scandal.COVER_UP;
         return card().title(Component.translatable("emeraldstreet.scandal.title"))
-                .text(Component.translatable("emeraldstreet.scandal.explain"), mutedColor())
+                .text(Component.translatable("emeraldstreet.scandal.explain"), mutedColor(), Glossary.SCANDAL.help())
                 .text(Component.translatable("emeraldstreet.scandal.disclose_cost", Money.format(company().discloseCents())), textColor())
                 .text(Component.translatable("emeraldstreet.scandal.cover_up_cost", Money.format(company().coverUpCents()),
-                        Scandal.HIDDEN_DAYS, Money.format(company().exposedCents())), textColor(), help("cover_up"))
+                        Scandal.HIDDEN_DAYS, Money.format(company().exposedCents())), textColor(), Glossary.COVER_UP.help())
                 .text(Component.translatable("emeraldstreet.scandal.who_talks"), mutedColor())
                 .keys(discloseButton, coverUpButton)
                 .deadline(Component.translatable("emeraldstreet.card.board_deadline", Component.translatable("emeraldstreet.scandal." + answer),
@@ -531,7 +531,7 @@ final class BoardroomApp extends TerminalApp {
         grantStrikeButton.active = picket.answer() != Staff.GRANTED;
         refuseStrikeButton.active = picket.answer() != Staff.REFUSED;
         return card().title(Component.translatable("emeraldstreet.strike.title"))
-                .text(Component.translatable("emeraldstreet.strike.explain", picket.strikers().size()), mutedColor())
+                .text(Component.translatable("emeraldstreet.strike.explain", picket.strikers().size()), mutedColor(), Glossary.STRIKE.help())
                 .figures(names, figures)
                 .text(Component.translatable("emeraldstreet.strike.extra", Money.format(extra)), textColor())
                 .text(Component.translatable(picket.refusals() > 0 ? "emeraldstreet.strike.last_chance" : "emeraldstreet.strike.warning"),

@@ -1,0 +1,21 @@
+{
+  "parent": "emeraldstreet:contactless",
+  "display": {
+    "icon": {
+      "id": "emeraldstreet:wallet"
+    },
+    "title": {
+      "translate": "advancements.emeraldstreet.company_card.title"
+    },
+    "description": {
+      "translate": "advancements.emeraldstreet.company_card.description"
+    },
+    "frame": "task",
+    "hidden": true
+  },
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

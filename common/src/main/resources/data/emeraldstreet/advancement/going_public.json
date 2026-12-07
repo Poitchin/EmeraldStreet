@@ -1,0 +1,20 @@
+{
+  "parent": "emeraldstreet:under_new_management",
+  "display": {
+    "icon": {
+      "id": "emeraldstreet:founders_certificate"
+    },
+    "title": {
+      "translate": "advancements.emeraldstreet.going_public.title"
+    },
+    "description": {
+      "translate": "advancements.emeraldstreet.going_public.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

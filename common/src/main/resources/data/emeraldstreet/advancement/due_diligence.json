@@ -1,0 +1,20 @@
+{
+  "parent": "emeraldstreet:under_new_management",
+  "display": {
+    "icon": {
+      "id": "minecraft:spyglass"
+    },
+    "title": {
+      "translate": "advancements.emeraldstreet.due_diligence.title"
+    },
+    "description": {
+      "translate": "advancements.emeraldstreet.due_diligence.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

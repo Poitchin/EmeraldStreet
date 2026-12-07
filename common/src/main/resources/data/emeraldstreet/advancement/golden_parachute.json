@@ -1,0 +1,21 @@
+{
+  "parent": "emeraldstreet:under_new_management",
+  "display": {
+    "icon": {
+      "id": "minecraft:feather"
+    },
+    "title": {
+      "translate": "advancements.emeraldstreet.golden_parachute.title"
+    },
+    "description": {
+      "translate": "advancements.emeraldstreet.golden_parachute.description"
+    },
+    "frame": "task",
+    "hidden": true
+  },
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

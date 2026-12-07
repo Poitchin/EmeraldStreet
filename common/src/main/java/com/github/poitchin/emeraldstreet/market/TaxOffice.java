@@ -94,6 +94,7 @@ final class TaxOffice {
         exchange.ledger.add(Ledger.Line.FINES, fine);
         exchange.treasury.collect(fine);
         account.addNotice("tax_fined", Money.format(fine), Money.format(account.arrears()));
+        account.addAchievement(Achievements.FROZEN_ASSETS);
         String name = account.name().isEmpty() ? "?" : account.name();
         news.add(exchange.market.report("tax_scandal_" + Math.floorMod(exchange.ledger.weeks(), Exchange.TAX_SCANDAL_LINES), -1, name));
     }

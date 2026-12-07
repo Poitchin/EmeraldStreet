@@ -1,0 +1,21 @@
+{
+  "parent": "emeraldstreet:window_dressing",
+  "display": {
+    "icon": {
+      "id": "minecraft:bell"
+    },
+    "title": {
+      "translate": "advancements.emeraldstreet.no_comment.title"
+    },
+    "description": {
+      "translate": "advancements.emeraldstreet.no_comment.description"
+    },
+    "frame": "goal",
+    "hidden": true
+  },
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

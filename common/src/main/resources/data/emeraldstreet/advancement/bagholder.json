@@ -1,0 +1,21 @@
+{
+  "parent": "emeraldstreet:buy_high_sell_low",
+  "display": {
+    "icon": {
+      "id": "minecraft:bundle"
+    },
+    "title": {
+      "translate": "advancements.emeraldstreet.bagholder.title"
+    },
+    "description": {
+      "translate": "advancements.emeraldstreet.bagholder.description"
+    },
+    "frame": "task",
+    "hidden": true
+  },
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

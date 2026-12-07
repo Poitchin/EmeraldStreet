@@ -12,6 +12,7 @@ import com.github.poitchin.emeraldstreet.market.Offer;
 import com.github.poitchin.emeraldstreet.market.Person;
 import com.github.poitchin.emeraldstreet.market.PlayerCompany;
 import com.github.poitchin.emeraldstreet.market.Pool;
+import com.github.poitchin.emeraldstreet.market.SavedCodecs;
 import com.github.poitchin.emeraldstreet.market.Scandal;
 import com.github.poitchin.emeraldstreet.market.Strike;
 import com.github.poitchin.emeraldstreet.market.Shelves;
@@ -26,6 +27,8 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -433,14 +436,17 @@ public record TerminalCompany(boolean enabled, String name, String business, Str
      * @param transferStatus {@link #TRANSFER_OK}, {@link #TRANSFER_BLOCKED}, or remaining cooldown days (> 0)
      * @param notes          most recent weekly performance notes, newest first (at most {@link Staff#MAX_WEEKLY_NOTES})
      * @param shareTier      qualitative share of crew output for workers (0..{@link Staff#SHARE_TIERS} - 1), or {@link Staff#SHARE_NONE}
+     * @param bonusStatus    {@link #BONUS_OK}, {@link #BONUS_BLOCKED} (striking), or remaining bonus cooldown days (> 0)
      */
     public record ReviewView(int output, int confidence, boolean audited, String fit, int value, int moodCauses,
                              int adviceTotal, int adviceBold, int adviceCautious, int transferStatus,
-                             List<NoteView> notes, int shareTier) {
+                             List<NoteView> notes, int shareTier, int bonusStatus) {
         public static final int TRANSFER_OK = 0;
         public static final int TRANSFER_BLOCKED = -1;
+        public static final int BONUS_OK = 0;
+        public static final int BONUS_BLOCKED = -1;
         public static final ReviewView NONE = new ReviewView(Staff.NO_REVIEW, Staff.NO_CONFIDENCE, false, Staff.NO_FIT,
-                Staff.NO_VALUE, 0, 0, 0, 0, TRANSFER_BLOCKED, List.of(), Staff.SHARE_NONE);
+                Staff.NO_VALUE, 0, 0, 0, 0, TRANSFER_BLOCKED, List.of(), Staff.SHARE_NONE, BONUS_BLOCKED);
         static final StreamCodec<ByteBuf, ReviewView> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, ReviewView::output,
                 ByteBufCodecs.VAR_INT, ReviewView::confidence,
@@ -454,16 +460,28 @@ public record TerminalCompany(boolean enabled, String name, String business, Str
                 ByteBufCodecs.VAR_INT, ReviewView::transferStatus,
                 NoteView.STREAM_CODEC.apply(ByteBufCodecs.list(Staff.MAX_WEEKLY_NOTES)), ReviewView::notes,
                 ByteBufCodecs.VAR_INT, ReviewView::shareTier,
+                ByteBufCodecs.VAR_INT, ReviewView::bonusStatus,
                 ReviewView::new);
+
+        public ReviewView(int output, int confidence, boolean audited, String fit, int value, int moodCauses,
+                          int adviceTotal, int adviceBold, int adviceCautious, int transferStatus,
+                          List<NoteView> notes, int shareTier) {
+            this(output, confidence, audited, fit, value, moodCauses, adviceTotal, adviceBold, adviceCautious,
+                    transferStatus, notes, shareTier, BONUS_OK);
+        }
 
         public ReviewView(int output, int confidence, boolean audited, String fit, int value, int moodCauses,
                           int adviceTotal, int adviceBold, int adviceCautious, int transferStatus) {
             this(output, confidence, audited, fit, value, moodCauses, adviceTotal, adviceBold, adviceCautious,
-                    transferStatus, List.of(), Staff.SHARE_NONE);
+                    transferStatus, List.of(), Staff.SHARE_NONE, BONUS_OK);
         }
 
         public boolean canTransfer() {
             return transferStatus == TRANSFER_OK;
+        }
+
+        public boolean canBonus() {
+            return bonusStatus == BONUS_OK;
         }
 
         public int latestPulse() {
@@ -480,10 +498,11 @@ public record TerminalCompany(boolean enabled, String name, String business, Str
             boolean striking = company.strike().map(s -> s.striking(staff.person())).orElse(false);
             int transferStatus = (striking || staff.requestCents() > 0 || exchange.offerFor(staff.person()).isPresent())
                     ? TRANSFER_BLOCKED : staff.transferCooldownDays(company.clock());
+            int bonusStatus = striking ? BONUS_BLOCKED : staff.bonusCooldownDays(company.clock());
             List<NoteView> notes = staff.weeklyNotes().stream().map(NoteView::of).toList();
             return new ReviewView(staff.review(), staff.confidenceTier(), staff.audited(), staff.fitKey(), staff.valueTier(),
                     staff.moodCauses(), isAdvisor ? advice.totalCalls() : 0, isAdvisor ? advice.boldCalls() : 0,
-                    isAdvisor ? advice.cautiousCalls() : 0, transferStatus, notes, staff.shareTier());
+                    isAdvisor ? advice.cautiousCalls() : 0, transferStatus, notes, staff.shareTier(), bonusStatus);
         }
     }
 
@@ -491,7 +510,7 @@ public record TerminalCompany(boolean enabled, String name, String business, Str
      * Someone on the staff or applying, as the owner sees them. Their real skill and temperament are never in it: only the words a CV
      * or review uses, and their factual career history.
      *
-     * @param id         the person's ID
+     * @param id         the ID clients know them by ({@link Exchange#shownId}), never their own, which would give away all that's hidden
      * @param pays       a day's pay: one figure for staff, and what they'd ask as each {@link Staff.Role} for an applicant
      * @param claim      how much their CV boasts, from 0 to {@link Staff#CLAIM_TIERS} - 1
      * @param reviewView converging 3-part review, mood causes, and Manager advice tendency (empty for applicants/rivals)
@@ -554,6 +573,7 @@ public record TerminalCompany(boolean enabled, String name, String business, Str
      * A job offer, from either side. The company making it sees only whether they've taken it to their boss, never the boss's answer,
      * and the boss sees it only once it's been taken to them.
      *
+     * @param trader  the ID clients know them by ({@link Exchange#shownId}), matching {@link PersonView#id}
      * @param company the other company: the rival's name for the boss, and the employer's for the rival
      * @param answer  the boss's answer so far, for the boss only: {@link Offer#NO_ANSWER}, {@link Offer#MATCH} or {@link Offer#LET_GO}
      */
@@ -598,7 +618,7 @@ public record TerminalCompany(boolean enabled, String name, String business, Str
     /**
      * Staff on strike, as their boss sees them: who they are and what they ask, never how disgruntled the rest are.
      *
-     * @param strikers trader IDs, in the order of {@code demands}
+     * @param strikers IDs as in {@link PersonView}, in the order of {@code demands}
      * @param demands  a day's pay each asks for
      * @param answer   {@link Staff#NO_ANSWER}, {@link Staff#GRANTED} or {@link Staff#REFUSED}
      * @param refusals paydays it has already been refused
@@ -612,9 +632,10 @@ public record TerminalCompany(boolean enabled, String name, String business, Str
                 ByteBufCodecs.VAR_INT, Picket::refusals,
                 Picket::new);
 
-        static Picket of(Strike strike) {
-            List<String> strikers = List.copyOf(strike.demands().keySet()).stream().sorted().toList();
-            return new Picket(strikers, strikers.stream().map(id -> strike.demands().get(id)).toList(), strike.answer(), strike.refusals());
+        static Picket of(Exchange exchange, Strike strike) {
+            Map<String, Long> demands = new TreeMap<>();
+            strike.demands().forEach((id, cents) -> SavedCodecs.uuid(id).ifPresent(uuid -> demands.put(exchange.shownId(uuid).toString(), cents)));
+            return new Picket(List.copyOf(demands.keySet()), List.copyOf(demands.values()), strike.answer(), strike.refusals());
         }
 
         public boolean exists() {
@@ -651,14 +672,16 @@ public record TerminalCompany(boolean enabled, String name, String business, Str
             Offer offer = exchange.offerFor(person.person()).filter(Offer::tempted).filter(o -> o.employer().equals(owner)).orElse(null);
             if (offer != null && incoming.size() < MAX_APPLICANTS) {
                 String rival = exchange.offeredBy(person.person()).map(PlayerCompany::name).orElse("");
-                incoming.add(new Approach(person.person().toString(), person.name(), rival, offer.role().id(), offer.payCents(), true, offer.answer()));
+                incoming.add(new Approach(exchange.shownId(person.person()).toString(), person.name(), rival, offer.role().id(), offer.payCents(),
+                        true, offer.answer()));
             }
         }
         Approach outgoing = company.offer().map(offer -> {
             Person who = exchange.person(offer.trader());
             String name = who == null ? "" : who.name();
             String employer = exchange.company(offer.employer()).map(PlayerCompany::name).orElse("");
-            return new Approach(offer.trader().toString(), name, employer, offer.role().id(), offer.payCents(), offer.tempted(), Offer.NO_ANSWER);
+            return new Approach(exchange.shownId(offer.trader()).toString(), name, employer, offer.role().id(), offer.payCents(), offer.tempted(),
+                    Offer.NO_ANSWER);
         }).orElse(Approach.NONE);
         return new Rivalry(rivals, incoming, outgoing);
     }
@@ -667,8 +690,8 @@ public record TerminalCompany(boolean enabled, String name, String business, Str
     private static PersonView person(Exchange exchange, UUID owner, UUID personId, String look, String name, String role, List<Long> pays,
                                      int claim, ReviewView reviewView, int habitLine, Staff staff) {
         ReferenceView reference = ReferenceView.of(exchange.reference(owner, personId));
-        return new PersonView(personId.toString(), name, role, pays, claim, reviewView, habitLine, CareerView.of(exchange.career(personId)),
-                look, staff == null ? Staff.NO_MOOD : staff.mood(), staff == null ? 0 : staff.requestCents(),
+        return new PersonView(exchange.shownId(personId).toString(), name, role, pays, claim, reviewView, habitLine,
+                CareerView.of(exchange.career(personId)), look, staff == null ? Staff.NO_MOOD : staff.mood(), staff == null ? 0 : staff.requestCents(),
                 staff == null ? Staff.NO_ANSWER : staff.answer(), reference);
     }
 
@@ -755,7 +778,7 @@ public record TerminalCompany(boolean enabled, String name, String business, Str
         return new TerminalCompany(exchange.companiesEnabled(), company.name(), company.typeId(),
                 company.listing().map(Listing::ticker).orElse(""), figures, staff, applicants,
                 decisions, rivalry(exchange, company, owner),
-                company.strike().map(Picket::of).orElse(Picket.NONE), listingView, TeamSummary.of(company.lastWeekSummary()));
+                company.strike().map(strike -> Picket.of(exchange, strike)).orElse(Picket.NONE), listingView, TeamSummary.of(company.lastWeekSummary()));
     }
 
     public boolean hasCompany() {

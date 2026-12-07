@@ -75,6 +75,7 @@ final class HiringApp extends TerminalApp {
     private Button checkRefButton;
     private Button transferRoleButton;
     private Button transferButton;
+    private Button bonusButton;
     private Button offerPercentButton;
     private Button personButton;
     private Button roleButton;
@@ -140,7 +141,7 @@ final class HiringApp extends TerminalApp {
                 ((ThemedButton) personButton).setHelp(inReceivership
                         ? Component.translatable("emeraldstreet.status.in_receivership")
                         : !vacancy ? Component.translatable("emeraldstreet.status.no_vacancy")
-                        : Component.translatable("emeraldstreet.help.hire_person", chosen.name(),
+                        : Glossary.HIRE_PERSON.help(chosen.name(),
                                 Component.translatable("emeraldstreet.staff.role." + hireRole.id()), Money.format(chosen.payAs(hireRole))));
             } else if (rivals) {
                 boolean vacancy = hasVacancy(hireRole);
@@ -150,7 +151,7 @@ final class HiringApp extends TerminalApp {
                         ? Component.translatable("emeraldstreet.status.in_receivership")
                         : !vacancy ? Component.translatable("emeraldstreet.status.no_vacancy")
                         : freeVault < retainer ? Component.translatable("emeraldstreet.status.vault_too_low")
-                        : help("headhunter"));
+                        : Glossary.HEADHUNTER.help());
             } else {
                 long severance = PlayerCompany.SEVERANCE_DAYS * chosen.pay();
                 boolean canFire = freeVault >= severance;
@@ -160,7 +161,7 @@ final class HiringApp extends TerminalApp {
                 }
                 personButton.active = canFire;
                 ((ThemedButton) personButton).setHelp(canFire
-                        ? Component.translatable("emeraldstreet.help.fire_person", chosen.name(),
+                        ? Glossary.FIRE_PERSON.help(chosen.name(),
                                 Money.format(severance), PlayerCompany.SEVERANCE_DAYS, PlayerCompany.RETURN_DAYS)
                         : Component.translatable("emeraldstreet.status.vault_too_low"));
             }
@@ -171,7 +172,7 @@ final class HiringApp extends TerminalApp {
         roleButton.visible = hiring && chosen != null && (forHire || offering);
         roleButton.active = canHireAs(Staff.Role.MANAGER) || canHireAs(Staff.Role.LEAD);
         roleButton.setMessage(Component.translatable("emeraldstreet.company.hire_as", Component.translatable("emeraldstreet.staff.role." + hireRole.id())));
-        ((ThemedButton) roleButton).setHelp(help("role_" + hireRole.id()));
+        ((ThemedButton) roleButton).setHelp(Glossary.role(hireRole).help());
         offerPercentButton.visible = hiring && offering;
         offerPercentButton.setMessage(Component.literal(OFFER_PERCENTS[offerIndex] + "%"));
         boolean canCheckRef = hiring && chosen != null && (forHire || rivals) && !chosen.reference().checked();
@@ -185,7 +186,7 @@ final class HiringApp extends TerminalApp {
                 ? Component.translatable("emeraldstreet.status.in_receivership")
                 : refShort
                 ? Component.translatable("emeraldstreet.status.vault_too_low")
-                : Component.translatable("emeraldstreet.help.check_reference", Money.format(refFee)));
+                : Glossary.CHECK_REFERENCE.help(Money.format(refFee)));
         List<Staff.Role> openTransfers = hiring && hiringPage == HIRING_STAFF && chosen != null ? openTransferRoles(chosen) : List.of();
         if (!openTransfers.isEmpty() && !openTransfers.contains(transferRole)) {
             transferRole = openTransfers.getFirst();
@@ -196,15 +197,36 @@ final class HiringApp extends TerminalApp {
         transferRoleButton.active = transferAllowed && openTransfers.size() > 1;
         transferRoleButton.setMessage(Component.translatable("emeraldstreet.company.move_to",
                 Component.translatable("emeraldstreet.staff.role." + transferRole.id())));
-        ((ThemedButton) transferRoleButton).setHelp(help("role_" + transferRole.id()));
+        ((ThemedButton) transferRoleButton).setHelp(Glossary.role(transferRole).help());
         transferButton.visible = canTransferAny;
         transferButton.active = transferAllowed;
         int transferStatus = chosen == null ? 0 : chosen.reviewView().transferStatus();
         ((ThemedButton) transferButton).setHelp(transferStatus > 0
-                ? Component.translatable("emeraldstreet.help.transfer_cooldown", transferStatus)
+                ? Component.translatable("emeraldstreet.company.transfer_ready_in", transferStatus)
                 : transferStatus == TerminalCompany.ReviewView.TRANSFER_BLOCKED
                 ? Component.translatable("emeraldstreet.status.cannot_transfer")
-                : help("transfer_role"));
+                : Glossary.TRANSFER_ROLE.help());
+        boolean staffChosen = hiring && hiringPage == HIRING_STAFF && chosen != null;
+        bonusButton.visible = staffChosen;
+        if (staffChosen) {
+            boolean inReceivership = company().listingView().inReceivership();
+            long freeVault = company().vault() - company().wagesDue();
+            long bonus = Math.multiplyExact(chosen.pay(), Staff.BONUS_DAYS);
+            int bonusStatus = chosen.reviewView().bonusStatus();
+            bonusButton.active = !inReceivership && chosen.reviewView().canBonus() && freeVault >= bonus;
+            ((ThemedButton) bonusButton).setHelp(inReceivership
+                    ? Component.translatable("emeraldstreet.status.in_receivership")
+                    : bonusStatus == TerminalCompany.ReviewView.BONUS_BLOCKED
+                    ? Component.translatable("emeraldstreet.status.cannot_bonus")
+                    : bonusStatus > 0
+                    ? Component.translatable("emeraldstreet.company.bonus_ready_in", bonusStatus)
+                    : freeVault < bonus
+                    ? Component.translatable("emeraldstreet.status.vault_too_low")
+                    : Glossary.BONUS.help(Money.format(bonus)));
+        } else {
+            bonusButton.active = false;
+            ((ThemedButton) bonusButton).setHelp(null);
+        }
         TerminalCompany.Approach offer = hiring && hiringPage == HIRING_STAFF ? incomingOffer(chosen) : TerminalCompany.Approach.NONE;
         boolean poached = offer.exists();
         boolean asking = hiring && chosen != null && hiringPage == HIRING_STAFF && chosen.request() > 0 && !poached;
@@ -254,7 +276,7 @@ final class HiringApp extends TerminalApp {
                 ? new Button[]{personButton}
                 : new Button[]{checkRefButton, offerPercentButton, roleButton};
         Button[] rightGroup = hiringPage == HIRING_STAFF
-                ? new Button[]{transferRoleButton, transferButton}
+                ? new Button[]{transferRoleButton, transferButton, bonusButton}
                 : new Button[]{personButton};
         List<Button> visible = new ArrayList<>();
         List<Integer> wanted = new ArrayList<>();
@@ -318,14 +340,16 @@ final class HiringApp extends TerminalApp {
         if (offer.exists()) {
             String answer = offer.answer() == Offer.MATCH ? "match" : offer.answer() == Offer.LET_GO ? "let_go" : "none";
             return new Card(font()).title(Component.translatable("emeraldstreet.card.poach.title", offer.company()))
-                    .text(Component.translatable("emeraldstreet.card.poach.text", Money.format(offer.pay()), Money.format(person.pay())), textColor())
+                    .text(Component.translatable("emeraldstreet.card.poach.text", Money.format(offer.pay()), Money.format(person.pay())), textColor(),
+                            Glossary.POACHING.help())
                     .keys(grantButton, refuseButton)
                     .deadline(Component.translatable("emeraldstreet.card.poach." + answer, payday));
         }
         if (person.request() > 0) {
             String answer = person.answer() == Staff.GRANTED ? "grant" : person.answer() == Staff.REFUSED ? "refuse" : "none";
             return new Card(font()).title(Component.translatable("emeraldstreet.card.raise.title"))
-                    .text(Component.translatable("emeraldstreet.card.raise.text", Money.format(person.pay()), Money.format(person.request())), textColor())
+                    .text(Component.translatable("emeraldstreet.card.raise.text", Money.format(person.pay()), Money.format(person.request())), textColor(),
+                            Glossary.RAISE.help())
                     .keys(grantButton, refuseButton)
                     .deadline(Component.translatable("emeraldstreet.card.raise." + answer, payday));
         }
@@ -419,19 +443,21 @@ final class HiringApp extends TerminalApp {
         offerPercentButton = add(button(Component.empty(), b -> {
             offerIndex = (offerIndex + 1) % OFFER_PERCENTS.length;
             refreshWidgets();
-        }).bounds(x, buttonY, 36, BAR_HEIGHT).help(help("offer_percent")).build());
+        }).bounds(x, buttonY, 36, BAR_HEIGHT).help(Glossary.OFFER_PERCENT.help()).build());
         checkRefButton = add(button(Component.translatable("emeraldstreet.company.check_ref"), b -> checkReference())
                 .bounds(x, buttonY, 54, BAR_HEIGHT).build());
         transferRoleButton = add(button(Component.empty(), b -> cycleTransferRole())
                 .bounds(x, buttonY, 64, BAR_HEIGHT).build());
         transferButton = add(button(Component.translatable("emeraldstreet.company.move"), b -> transferSelected())
-                .bounds(x, buttonY, 38, BAR_HEIGHT).help(help("transfer_role")).build());
+                .bounds(x, buttonY, 38, BAR_HEIGHT).help(Glossary.TRANSFER_ROLE.help()).build());
+        bonusButton = add(button(Component.translatable("emeraldstreet.company.bonus"), b -> payBonusSelected())
+                .bounds(x, buttonY, 42, BAR_HEIGHT).build());
         // On the card for a raise request or a rival's offer. The answer is heard on payday, so either can be pressed again until then.
         grantButton = add(button(Component.translatable("emeraldstreet.company.grant"), b -> answerRaise(true))
                 .bounds(x, buttonY, 45, KEY_HEIGHT).choice().build());
         refuseButton = add(button(Component.translatable("emeraldstreet.company.refuse"), b -> answerRaise(false))
                 .bounds(x, buttonY, 45, KEY_HEIGHT).choice().build());
-        hiringWidgets.addAll(List.of(checkRefButton, transferRoleButton, transferButton, personButton, roleButton, offerPercentButton,
+        hiringWidgets.addAll(List.of(checkRefButton, transferRoleButton, transferButton, bonusButton, personButton, roleButton, offerPercentButton,
                 grantButton, refuseButton));
     }
 
@@ -614,6 +640,14 @@ final class HiringApp extends TerminalApp {
         }
     }
 
+    private void payBonusSelected() {
+        TerminalCompany.PersonView person = chosen();
+        UUID id = person == null ? null : idOf(person);
+        if (id != null && hiringPage == HIRING_STAFF) {
+            send(new TerminalAction.PayBonus(id));
+        }
+    }
+
     private void actOnPerson() {
         TerminalCompany.PersonView person = chosen();
         UUID id = person == null ? null : idOf(person);
@@ -699,7 +733,7 @@ final class HiringApp extends TerminalApp {
         // Open role-slot strip above the list, sliding cleanly if wider than the list column.
         Component slots = roleSlotsLine();
         new Table(x, listWidth(), Cell.left(0)).cell(graphics, font(), 0, y + 1, slots, mutedColor());
-        jargon(graphics, font(), x, y + 1, Math.min(listWidth(), font().width(slots)), LINE, help("role_slots"));
+        jargon(graphics, font(), x, y + 1, Math.min(listWidth(), font().width(slots)), LINE, Glossary.ROLE_SLOTS.help());
         if (people().isEmpty()) {
             String empty = forHire ? "emeraldstreet.company.no_candidates" : rivals ? "emeraldstreet.company.no_rivals" : "emeraldstreet.company.no_staff";
             new Column(graphics, font(), x, y + LINE + 4, listWidth()).text(Component.translatable(empty), mutedColor());
@@ -726,6 +760,7 @@ final class HiringApp extends TerminalApp {
         side.gap(LINE + 1);
         TerminalCompany.Rival rival = chosenRival();
         boolean striking = company().picket().strikers().contains(person.id());
+        boolean moodExplained = false;
         if (forHire || rivals) {
             if (rival != null) {
                 side.line(Component.translatable("emeraldstreet.company.works_at",
@@ -742,7 +777,7 @@ final class HiringApp extends TerminalApp {
                     side.line(Component.translatable("emeraldstreet.company.ref_checked_tag"), upColor());
                 } else {
                     side.line(Component.translatable("emeraldstreet.company.ref_unchecked_fee", Money.format(company().referenceFee())), mutedColor())
-                            .help(Component.translatable("emeraldstreet.help.check_reference", Money.format(company().referenceFee())));
+                            .help(Glossary.CHECK_REFERENCE.help(Money.format(company().referenceFee())));
                 }
             }
         } else {
@@ -752,14 +787,17 @@ final class HiringApp extends TerminalApp {
             if (card != null) {
                 side.line(briefPulseLine(person, rv), pulseColor(person, rv));
                 if (large() && person.mood() != Staff.NO_MOOD && side.y() + LINE <= portraitBottom) {
-                    side.line(moodLine(person.mood(), rv.moodCauses()), person.mood() >= 2 ? downColor() : mutedColor());
+                    side.line(moodLine(person.mood(), rv.moodCauses()), person.mood() >= 2 ? downColor() : mutedColor())
+                            .help(Glossary.MORALE.help());
+                    moodExplained = true;
                 }
             } else if (striking) {
-                side.line(Component.translatable("emeraldstreet.staff.pulse.strike"), downColor());
+                side.line(Component.translatable("emeraldstreet.staff.pulse.strike"), downColor()).help(Glossary.STRIKE.help());
             } else if (person.mood() != Staff.NO_MOOD) {
                 side.line(Component.translatable("emeraldstreet.company.mood",
                         Component.translatable("emeraldstreet.staff.mood." + person.mood())),
-                        person.mood() >= 2 ? downColor() : person.mood() == 1 ? costColor() : mutedColor());
+                        person.mood() >= 2 ? downColor() : person.mood() == 1 ? costColor() : mutedColor()).help(Glossary.MORALE.help());
+                moodExplained = true;
             }
         }
 
@@ -777,7 +815,7 @@ final class HiringApp extends TerminalApp {
                 first = section(col, "emeraldstreet.company.section_offer", costColor(), first);
                 col.text(poachLine(rival), upColor());
                 if (canOffer(rival)) {
-                    col.help(help("headhunter"));
+                    col.help(Glossary.HEADHUNTER.help());
                 }
             }
             if (person.reference().checked()) {
@@ -815,11 +853,17 @@ final class HiringApp extends TerminalApp {
                 col.gap(2);
                 col.text(adviceTendencyLine(rv.adviceTotal(), rv.adviceBold(), rv.adviceCautious()), mutedColor());
             }
-            if (person.mood() >= 1 || rv.transferStatus() > 0) {
+            if (person.mood() >= 1 || rv.transferStatus() > 0 || rv.bonusStatus() > 0) {
                 first = section(col, "emeraldstreet.company.section_morale", costColor(), first);
                 if (person.mood() >= 1) {
                     col.text(moodLine(person.mood(), rv.moodCauses()),
                             person.mood() >= 2 ? downColor() : costColor());
+                    if (!moodExplained) {
+                        col.help(Glossary.MORALE.help());
+                    }
+                }
+                if (rv.bonusStatus() > 0) {
+                    col.text(Component.translatable("emeraldstreet.company.bonus_ready_in", rv.bonusStatus()), mutedColor());
                 }
                 if (rv.transferStatus() > 0) {
                     col.text(Component.translatable("emeraldstreet.company.transfer_ready_in", rv.transferStatus()), mutedColor());
@@ -860,7 +904,7 @@ final class HiringApp extends TerminalApp {
         first = section(col, "emeraldstreet.company.section_cv", headingColor, first);
         col.text(Component.translatable("emeraldstreet.company.cv_claim",
                         Component.translatable(Staff.claimKey(person.claim(), person.id()))), textColor())
-                .help(help("cv_claim"));
+                .help(Glossary.CV_CLAIM.help());
         col.gap(2);
         drawCareerLines(col, person.career(), textColor(), mutedColor());
         return first;
@@ -869,7 +913,7 @@ final class HiringApp extends TerminalApp {
     private boolean drawReputationSection(Column col, TerminalCompany.PersonView person, boolean first) {
         first = section(col, "emeraldstreet.company.section_reputation", costColor(), first);
         col.text(Component.translatable("emeraldstreet.staff.habit." + Math.floorMod(person.habitLine(), Staff.HABIT_LINES)), textColor())
-                .help(help("reputation"));
+                .help(Glossary.REPUTATION.help());
         return first;
     }
 
@@ -877,10 +921,10 @@ final class HiringApp extends TerminalApp {
         first = section(col, "emeraldstreet.company.section_background", mutedColor(), first);
         col.text(Component.translatable("emeraldstreet.company.cv_claim",
                         Component.translatable(Staff.claimKey(person.claim(), person.id()))), mutedColor())
-                .help(help("cv_claim"));
+                .help(Glossary.CV_CLAIM.help());
         col.gap(1);
         col.text(Component.translatable("emeraldstreet.staff.habit." + Math.floorMod(person.habitLine(), Staff.HABIT_LINES)), mutedColor())
-                .help(help("reputation"));
+                .help(Glossary.REPUTATION.help());
         col.gap(2);
         drawCareerLines(col, person.career(), mutedColor(), mutedColor());
         return first;

@@ -1,0 +1,21 @@
+{
+  "parent": "emeraldstreet:new_money",
+  "display": {
+    "icon": {
+      "id": "minecraft:wooden_pickaxe"
+    },
+    "title": {
+      "translate": "advancements.emeraldstreet.like_for_like.title"
+    },
+    "description": {
+      "translate": "advancements.emeraldstreet.like_for_like.description"
+    },
+    "frame": "goal",
+    "hidden": true
+  },
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

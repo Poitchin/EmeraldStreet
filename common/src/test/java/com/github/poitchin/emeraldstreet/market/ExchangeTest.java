@@ -21,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -897,8 +898,11 @@ class ExchangeTest {
         }
         assertTrue(lang.has("emeraldstreet.news.split"));
         assertTrue(lang.has("emeraldstreet.news.reverse_split"));
-        for (String key : List.of("delisted_paid", "delisted_owed", "order_delisted", "order_split", "split", "reverse_split",
-                "split_fraction_paid", "split_fraction_owed", "price_alert_rose", "price_alert_fell")) {
+        assertTrue(lang.has("emeraldstreet.news.distressed"));
+        assertTrue(lang.has("emeraldstreet.news.bankrupt"));
+        assertTrue(lang.has("emeraldstreet.news.relisted"));
+        for (String key : List.of("delisted_paid", "delisted_owed", "order_delisted", "bankrupt_paid", "bankrupt_owed", "order_bankrupt",
+                "order_split", "split", "reverse_split", "split_fraction_paid", "split_fraction_owed", "price_alert_rose", "price_alert_fell")) {
             assertTrue(lang.has("emeraldstreet.notice." + key), key);
         }
     }
@@ -1502,6 +1506,19 @@ class ExchangeTest {
                 }
             }
         }
+        java.net.URL root = Objects.requireNonNull(ExchangeTest.class.getResource("/data/emeraldstreet/advancement"));
+        try (var files = java.nio.file.Files.list(java.nio.file.Path.of(root.toURI()))) {
+            List<String> onDisk = files.filter(java.nio.file.Files::isRegularFile)
+                    .map(p -> p.getFileName().toString())
+                    .filter(name -> name.endsWith(".json"))
+                    .map(name -> name.substring(0, name.length() - 5))
+                    .toList();
+            for (String file : onDisk) {
+                assertTrue(Achievements.ALL.contains(file), "unregistered advancement file: " + file);
+            }
+        } catch (java.net.URISyntaxException e) {
+            throw new IOException(e);
+        }
     }
 
     @Test
@@ -1591,13 +1608,13 @@ class ExchangeTest {
         iron.logPrice = bought - 1;
         iron.logFair = bought - 1;
         exchange.step(false);
-        iron.logPrice = bought + 1;
+        iron.logPrice = bought + 0.3;
         exchange.sell(ALICE, "IRON", 2);
         assertEarned(exchange, ALICE, Achievements.DIAMOND_HANDS);
 
         exchange.buy(ALICE, "IRON", 2);
         exchange.account(ALICE).takeAchievements();
-        iron.logPrice += 1;
+        iron.logPrice += 0.3;
         exchange.sell(ALICE, "IRON", 2);
         assertEarned(exchange, ALICE);
     }
@@ -1654,13 +1671,46 @@ class ExchangeTest {
     }
 
     @Test
-    void holdingADelistedCompanyIsAConversationPiece() {
-        Exchange exchange = fundedWithoutHistory(1000);
-        exchange.buy(ALICE, "PAGE", 2);
-        exchange.account(ALICE).takeAchievements();
-        exchange.syncCompanies(without("PAGE"), true);
-        assertTrue(exchange.account(ALICE).takeAchievements().contains(Achievements.CONVERSATION_PIECE));
-        assertEarned(exchange, BOB);
+    void streetTalkTradingMilestonesAreEarned() {
+        Exchange exchange = fundedWithoutHistory(50_000);
+        // Penny Stock: 500+ shares of a stock under 1 emerald.
+        Market.Stock crop = exchange.market().stock("CROP");
+        crop.logPrice = Math.log(50);
+        crop.logFair = Math.log(50);
+        assertEquals(Exchange.Result.OK, exchange.buy(ALICE, "CROP", 499));
+        assertFalse(exchange.account(ALICE).takeAchievements().contains(Achievements.PENNY_STOCK));
+        assertEquals(Exchange.Result.OK, exchange.buy(ALICE, "CROP", 500));
+        assertTrue(exchange.account(ALICE).takeAchievements().contains(Achievements.PENNY_STOCK));
+
+        // To the Moon: selling a long position for at least double its cost.
+        Market.Stock iron = exchange.market().stock("IRON");
+        assertEquals(Exchange.Result.OK, exchange.buy(BOB, "IRON", 4));
+        exchange.account(BOB).takeAchievements();
+        iron.logPrice += Math.log(2.5);
+        assertEquals(Exchange.Result.OK, exchange.sell(BOB, "IRON", 4));
+        assertTrue(exchange.account(BOB).takeAchievements().contains(Achievements.TO_THE_MOON));
+
+        // Splits: 5-for-1 earns To the Moon; 1-for-5 reverse split earns Bagholder.
+        Market.Stock wool = exchange.market().stock("WOOL");
+        assertEquals(Exchange.Result.OK, exchange.buy(BOB, "WOOL", 5));
+        exchange.account(BOB).takeAchievements();
+        wool.logPrice = Math.log(wool.company().startCents() * 6.0);
+        wool.logFair = wool.logPrice;
+        TestCompanies.days(exchange, 1);
+        assertTrue(exchange.account(BOB).takeAchievements().contains(Achievements.TO_THE_MOON));
+
+        wool.logPrice = Math.log(wool.company().startCents() / 6.0);
+        wool.logFair = wool.logPrice;
+        TestCompanies.days(exchange, 1);
+        assertTrue(exchange.account(BOB).takeAchievements().contains(Achievements.BAGHOLDER));
+
+        // Churn: paying 500 emeralds in trading fees.
+        Account churner = exchange.account(ALICE);
+        churner.takeAchievements();
+        churner.addFees(Achievements.CHURN_FEES_CENTS - 1 - churner.feesPaid());
+        assertFalse(churner.takeAchievements().contains(Achievements.CHURN));
+        churner.addFees(1);
+        assertTrue(churner.takeAchievements().contains(Achievements.CHURN));
     }
 
     /** They might be offline for all of this, so what they've earned has to survive a restart until they return. */
@@ -1677,7 +1727,7 @@ class ExchangeTest {
         assertTrue(reloaded.account(ALICE).takeAchievements().contains(Achievements.VISIONARY));
         reloaded.market().stock("IRON").logPrice = iron.logPrice + 3;
         assertEquals(Exchange.Result.OK, reloaded.sell(ALICE, "IRON", 4));
-        assertEarned(reloaded, ALICE, Achievements.DIAMOND_HANDS);
+        assertEarned(reloaded, ALICE, Achievements.DIAMOND_HANDS, Achievements.TO_THE_MOON);
     }
 
     @Test
@@ -1856,7 +1906,12 @@ class ExchangeTest {
                 case 5 -> exchange.sell(player, ticker, Math.max(1, exchange.account(player).shares(ticker)));
                 case 6 -> exchange.sellShort(player, ticker, shares);
                 case 7 -> exchange.buy(player, ticker, Math.max(1, -exchange.account(player).shares(ticker)));
-                case 8 -> exchange.placeOrder(player, PendingOrder.Type.LIMIT_BUY, ticker, shares, exchange.market().stock(ticker).midCents());
+                case 8 -> {
+                    Market.Stock stock = exchange.market().stock(ticker);
+                    if (stock != null) {
+                        exchange.placeOrder(player, PendingOrder.Type.LIMIT_BUY, ticker, shares, stock.midCents());
+                    }
+                }
                 case 9 -> exchange.market().trigger(events.get(random.nextInt(events.size())));
                 case 10 -> exchange.buyLuxury(player, luxury.id(), exchange.luxuryPrice(luxury));
                 case 11 -> exchange.setLuxuryRenewing(player, luxury.id(), random.nextBoolean());
@@ -2549,6 +2604,7 @@ class ExchangeTest {
                 + stmt.line(Ledger.Line.DIVIDENDS_PAID) - stmt.line(Ledger.Line.DIVIDENDS_OWED)
                 - stmt.line(Ledger.Line.INTEREST)
                 + stmt.line(Ledger.Line.DELISTING_GAINS) - stmt.line(Ledger.Line.DELISTING_LOSSES)
+                + stmt.line(Ledger.Line.BANKRUPTCY_GAINS) - stmt.line(Ledger.Line.BANKRUPTCY_LOSSES)
                 + stmt.line(Ledger.Line.SPLIT_GAINS) - stmt.line(Ledger.Line.SPLIT_LOSSES)
                 + stmt.line(Ledger.Line.EARLIER_PROFIT)
                 + stmt.companyNet() + stmt.governmentNet()
@@ -2569,5 +2625,171 @@ class ExchangeTest {
     void pendingActivityReturnsZeroForUnknownTicker() {
         Exchange exchange = TestCompanies.exchange(1);
         assertEquals(0.0, exchange.market().pendingActivity("NOPE"));
+    }
+
+    /** Advances to the next midnight and returns the news published on that step. */
+    private static List<News> stepToMidnight(Exchange exchange) {
+        long steps = Market.STEPS_PER_DAY - Math.floorMod(exchange.market().currentStep(), Market.STEPS_PER_DAY);
+        List<News> news = List.of();
+        for (int i = 0; i < steps; i++) {
+            news = exchange.step(false);
+        }
+        return news;
+    }
+
+    @Test
+    void aCompanyWhoseFairValueFallsFarEnoughFilesForBankruptcyAndRelistsFresh() {
+        Exchange exchange = funded(5_000);
+        exchange.deposit(BOB, 5_000);
+        assertEquals(Exchange.Result.OK, exchange.buy(ALICE, "ENDR", 5));
+        assertEquals(Exchange.Result.OK, exchange.sellShort(BOB, "ENDR", 5));
+        assertEquals(Exchange.Result.OK, exchange.placeOrder(ALICE, PendingOrder.Type.LIMIT_BUY, "ENDR", 5, 1000));
+        assertEquals(Exchange.Result.OK, exchange.setFavourite(ALICE, "ENDR", true));
+        assertEquals(Exchange.Result.OK, exchange.setAlert(ALICE, "ENDR", 5000));
+        double originalDepth = exchange.market().stock("ENDR").company().depthShares();
+
+        // Crash cumulative fair value past 1/25 (-2 * SPLIT_LOG) and price alongside it.
+        Market.Stock endr = exchange.market().stock("ENDR");
+        endr.logFair = Math.log(endr.company().startCents()) + Market.BANKRUPTCY_LOG - 0.3;
+        endr.logPrice = Math.log(endr.company().startCents()) + Market.BANKRUPTCY_LOG - 0.2;
+        long aliceBefore = exchange.account(ALICE).balance();
+        long bobBefore = exchange.account(BOB).balance();
+
+        List<News> news = stepToMidnight(exchange);
+        assertTrue(news.stream().anyMatch(item -> item.id().equals("bankrupt") && item.args().equals(List.of("ENDR"))), news.toString());
+        assertNull(exchange.market().stock("ENDR"), "bankrupt stock should leave the board");
+        assertTrue(exchange.market().isRestructuring("ENDR"));
+        assertEquals(0, exchange.account(ALICE).shares("ENDR"));
+        assertEquals(0, exchange.account(BOB).shares("ENDR"));
+        assertTrue(exchange.account(ALICE).orders().isEmpty(), "pending orders cancelled on bankruptcy");
+        assertFalse(exchange.account(ALICE).favourites().contains("ENDR"));
+        assertTrue(exchange.account(ALICE).alerts().isEmpty());
+        assertTrue(exchange.account(ALICE).balance() > aliceBefore, "long receives liquidation value");
+        assertTrue(exchange.account(BOB).balance() < bobBefore, "short pays liquidation value to close");
+        assertTrue(exchange.account(ALICE).takeNotices().stream().anyMatch(n -> n.key().equals("bankrupt_paid")));
+        assertTrue(exchange.account(BOB).takeNotices().stream().anyMatch(n -> n.key().equals("bankrupt_owed")));
+        assertTrue(exchange.ledger().total(Ledger.Line.BANKRUPTCY_LOSSES) > 0, "Alice's bankruptcy loss recorded");
+        assertTrue(exchange.ledger().total(Ledger.Line.BANKRUPTCY_GAINS) > 0, "Bob's bankruptcy gain recorded");
+        assertEquals(0, exchange.ledgerMismatch());
+
+        // Stays off the board for RESTRUCTURING_DAYS - 1 days, then relists fresh on day RESTRUCTURING_DAYS.
+        for (int day = 1; day < Market.RESTRUCTURING_DAYS; day++) {
+            stepToMidnight(exchange);
+            assertNull(exchange.market().stock("ENDR"), "still restructuring on day " + day);
+        }
+        List<News> relistNews = stepToMidnight(exchange);
+        assertTrue(relistNews.stream().anyMatch(item -> item.id().equals("relisted") && item.args().equals(List.of("ENDR"))), relistNews.toString());
+        Market.Stock fresh = exchange.market().stock("ENDR");
+        assertNotNull(fresh, "company should relist after restructuring cooldown");
+        assertFalse(exchange.market().isRestructuring("ENDR"));
+        assertEquals(0, fresh.company().splits());
+        assertFalse(fresh.distressed());
+        assertEquals(fresh.company().startCents(), fresh.midCents());
+        assertEquals(originalDepth, fresh.company().depthShares(), 1e-6);
+        assertEquals(0, exchange.ledgerMismatch());
+    }
+
+    @Test
+    void pushingAPriceDownDoesNotForceBankruptcyAndPumpingDoesNotStopIt() {
+        Exchange exchange = funded(10_000);
+        Market.Stock page = exchange.market().stock("PAGE");
+        // Price way below 1/25, but fair value still healthy at start: must NOT go bankrupt.
+        page.logPrice = Math.log(page.company().startCents()) + Market.BANKRUPTCY_LOG - 0.5;
+        stepToMidnight(exchange);
+        assertNotNull(exchange.market().stock("PAGE"), "low price alone must not trigger bankruptcy");
+
+        // Now fair value collapses below 1/25 while price is pumped above start: MUST go bankrupt.
+        page = exchange.market().stock("PAGE");
+        page.logFair = Math.log(page.company().startCents()) - page.company().splits() * Market.SPLIT_LOG + Market.BANKRUPTCY_LOG - 0.5;
+        page.logPrice = Math.log(page.company().startCents()) + 0.5;
+        stepToMidnight(exchange);
+        assertNull(exchange.market().stock("PAGE"), "pumping price must not stop bankruptcy when fair value collapsed");
+        assertTrue(exchange.market().isRestructuring("PAGE"));
+    }
+
+    @Test
+    void distressWatchFollowsVisiblePriceOnlyAndClearsOnRecovery() {
+        Exchange exchange = TestCompanies.exchange(1);
+        Market.Stock deep = exchange.market().stock("DEEP");
+        double startLog = Math.log(deep.company().startCents());
+
+        // Fair value below 1/10 (but above 1/25) while visible price is near start: must NOT show distressed.
+        deep.logFair = startLog + Market.DISTRESS_LOG - 0.2;
+        deep.logPrice = startLog;
+        List<News> news = stepToMidnight(exchange);
+        assertFalse(exchange.market().stock("DEEP").distressed(), "distress must not leak hidden fair value");
+        assertTrue(news.stream().noneMatch(item -> item.id().equals("distressed")));
+
+        // Visible price drops to 1/12 (below 1/10, above 1/25): reverse-splits and enters distress once.
+        deep.logFair = startLog + Market.DISTRESS_LOG - 0.2;
+        deep.logPrice = startLog - Math.log(12);
+        news = stepToMidnight(exchange);
+        assertTrue(exchange.market().stock("DEEP").distressed());
+        assertEquals(1, news.stream().filter(item -> item.id().equals("distressed") && item.args().equals(List.of("DEEP"))).count());
+
+        // Staying distressed on the next midnight must not spam headlines.
+        news = stepToMidnight(exchange);
+        assertTrue(exchange.market().stock("DEEP").distressed());
+        assertTrue(news.stream().noneMatch(item -> item.id().equals("distressed")));
+
+        // Recovering above 1/5 clears distress.
+        deep = exchange.market().stock("DEEP");
+        deep.logFair = startLog - deep.company().splits() * Market.SPLIT_LOG;
+        deep.logPrice = startLog - deep.company().splits() * Market.SPLIT_LOG;
+        stepToMidnight(exchange);
+        assertFalse(exchange.market().stock("DEEP").distressed(), "recovery above 1/5 should clear creditor watch");
+    }
+
+    @Test
+    void restructuringSurvivesSaveLoadAndDatapackSync() {
+        Exchange exchange = funded(2_000);
+        Market.Stock endr = exchange.market().stock("ENDR");
+        endr.logFair = Math.log(endr.company().startCents()) + Market.BANKRUPTCY_LOG - 0.5;
+        stepToMidnight(exchange);
+        assertTrue(exchange.market().isRestructuring("ENDR"));
+
+        // Save, reload, and sync with all companies: ENDR must stay in restructuring, not resurrect early.
+        JsonObject json = Exchange.CODEC.encodeStart(JsonOps.INSTANCE, exchange).getOrThrow().getAsJsonObject();
+        Exchange loaded = TestCompanies.synced(Exchange.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow());
+        assertNull(loaded.market().stock("ENDR"));
+        assertTrue(loaded.market().isRestructuring("ENDR"));
+
+        // Removing ENDR from datapacks while restructuring drops it cleanly.
+        List<Company> withoutEndr = TestCompanies.ALL.stream().filter(c -> !c.ticker().equals("ENDR")).toList();
+        loaded.syncCompanies(withoutEndr, true);
+        assertFalse(loaded.market().isRestructuring("ENDR"));
+        assertNull(loaded.market().stock("ENDR"));
+
+        // Old save without "restructuring" or "distressed" fields still loads cleanly.
+        json.getAsJsonObject("market").remove("restructuring");
+        for (JsonElement stock : json.getAsJsonObject("market").getAsJsonArray("stocks")) {
+            stock.getAsJsonObject().remove("distressed");
+        }
+        Exchange old = TestCompanies.synced(Exchange.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow());
+        assertNotNull(old.market().stock("ENDR"));
+        assertFalse(old.market().stock("ENDR").distressed());
+    }
+
+    @Test
+    void companyStartPriceBoundsKeepDepthTradable() {
+        JsonObject low = new JsonObject();
+        low.addProperty("ticker", "TINY");
+        low.addProperty("name", "Tiny");
+        low.addProperty("start_price", 0.10);
+        low.addProperty("volatility", 0.01);
+        low.addProperty("beta", 1.0);
+        low.addProperty("activity_target", 8.0);
+        assertTrue(Company.CODEC.parse(JsonOps.INSTANCE, low).isError(), "start_price below 0.25E should fail validation");
+
+        JsonObject high = low.deepCopy();
+        high.addProperty("ticker", "HUGE");
+        high.addProperty("start_price", 1000.0);
+        assertTrue(Company.CODEC.parse(JsonOps.INSTANCE, high).isError(), "start_price above 500E should fail validation");
+
+        JsonObject ok = low.deepCopy();
+        ok.addProperty("ticker", "FINE");
+        ok.addProperty("start_price", 500.0);
+        Company parsed = Company.CODEC.parse(JsonOps.INSTANCE, ok).getOrThrow();
+        assertTrue(parsed.withSplits(-2).depthShares() > 1.0, "even at 1/25 depth stays above 1 share");
     }
 }

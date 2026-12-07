@@ -150,10 +150,13 @@ class LongRunReview {
                         while (!open(exchange.market().currentStep()) || exchange.market().currentStep() % DAY > 2) {
                             exchange.step(open(exchange.market().currentStep()));
                         }
-                        for (UUID id : group) {
-                            long shares = (long) (exchange.account(id).balance() * 0.9 / exchange.market().stock(ticker).priceCents());
-                            while (shares > 0 && exchange.buy(id, ticker, Math.min(shares, Exchange.MAX_ORDER_SHARES)) != Exchange.Result.OK) {
-                                shares /= 2;
+                        Market.Stock targetStock = exchange.market().stock(ticker);
+                        if (targetStock != null) {
+                            for (UUID id : group) {
+                                long shares = (long) (exchange.account(id).balance() * 0.9 / targetStock.priceCents());
+                                while (shares > 0 && exchange.buy(id, ticker, Math.min(shares, Exchange.MAX_ORDER_SHARES)) != Exchange.Result.OK) {
+                                    shares /= 2;
+                                }
                             }
                         }
                         for (int h = 0; h < holdHours; h++) {
@@ -834,8 +837,11 @@ class LongRunReview {
         }
         long each = exchange.account(player).balance() * 9 / 10 / TestCompanies.ALL.size();
         for (Company company : TestCompanies.ALL) {
-            long shares = each / exchange.market().stock(company.ticker()).midCents();
-            RegimeTiming.buyWhatFits(exchange, player, company.ticker(), shares);
+            Market.Stock stock = exchange.market().stock(company.ticker());
+            if (stock != null) {
+                long shares = each / stock.midCents();
+                RegimeTiming.buyWhatFits(exchange, player, company.ticker(), shares);
+            }
         }
     }
 

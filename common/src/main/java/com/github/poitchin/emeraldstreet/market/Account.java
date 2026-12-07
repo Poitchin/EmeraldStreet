@@ -902,6 +902,9 @@ public final class Account {
 
     void addFees(long cents) {
         feesPaid += cents;
+        if (feesPaid >= Achievements.CHURN_FEES_CENTS) {
+            addAchievement(Achievements.CHURN);
+        }
     }
 
     void recordMarginCallLoss(long cents) {
@@ -985,6 +988,9 @@ public final class Account {
             addAchievement(Achievements.DIAMOND_HANDS);
         } else if (closedBasis > 0 && received <= Achievements.HEAVY_LOSS * closedBasis) {
             addAchievement(Achievements.BUY_HIGH_SELL_LOW);
+        }
+        if (closedBasis > 0 && (double) received >= Achievements.TO_THE_MOON_MULTIPLE * closedBasis) {
+            addAchievement(Achievements.TO_THE_MOON);
         }
         if (shares(ticker) == 0) {
             underwater.remove(ticker);

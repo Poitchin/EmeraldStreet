@@ -88,6 +88,10 @@ public final class Staff {
     public static final int REFERENCE_LOYALTY_NOTES = 4;
     /** Days between internal role transfers for the same employee. */
     public static final int TRANSFER_COOLDOWN_DAYS = 14;
+    /** Days of daily pay a one-off retention bonus costs from the vault. */
+    public static final int BONUS_DAYS = 7;
+    /** Company-clock days before the same employee can be paid another bonus. */
+    public static final int BONUS_COOLDOWN_DAYS = 28;
 
     /** Mood-cause bitmask flags reported alongside any non-content mood. */
     public static final int CAUSE_UNDERPAID = 1 << 0;
@@ -364,6 +368,26 @@ public final class Staff {
     /** A day's pay. */
     public long payCents() {
         return payCents;
+    }
+
+    /** What a one-off bonus costs from the vault: {@link #BONUS_DAYS} days of their current pay. */
+    public long bonusCents() {
+        return Math.multiplyExact(payCents, BONUS_DAYS);
+    }
+
+    /** The last company-clock day they received a bonus, or {@code -BONUS_COOLDOWN_DAYS} if never. */
+    public long bonusDay() {
+        return spirits.bonusDay;
+    }
+
+    /** Days remaining on the bonus cooldown, or 0 if eligible now. */
+    public int bonusCooldownDays(long day) {
+        return hiredDay < 0 ? BONUS_COOLDOWN_DAYS : (int) Math.max(0, BONUS_COOLDOWN_DAYS - (day - spirits.bonusDay));
+    }
+
+    /** Whether they can be paid a one-off bonus on this company-clock day. */
+    public boolean canBonus(long day) {
+        return hiredDay >= 0 && day - spirits.bonusDay >= BONUS_COOLDOWN_DAYS;
     }
 
     /** The day they started, or -1 for an applicant. */
@@ -784,6 +808,7 @@ public final class Staff {
     private static final double WINDFALL_HIT = 0.2;
     private static final double MISSED_HIT = 0.3;
     private static final double REFUSED_HIT = 0.1;
+    private static final double BONUS_LIFT = 0.15;
     private static final double PROMOTION_LIFT = 0.08;
     private static final double DEMOTION_HIT = 0.15;
     /** They ask for a raise only when paid less than this share of what they want. */
@@ -828,8 +853,9 @@ public final class Staff {
                 Codec.LONG.optionalFieldOf("refused_day", (long) -REFUSAL_MEMORY).forGetter(s -> s.refusedDay),
                 Codec.INT.optionalFieldOf("leaving_paydays", 0).forGetter(s -> s.leavingPaydays),
                 Codec.INT.optionalFieldOf("mood", NO_MOOD).forGetter(s -> s.mood),
-                Codec.LONG.optionalFieldOf("weeks_seen", -1L).forGetter(s -> s.weeksSeen)
-        ).apply(i, (morale, baseline, expected, request, answer, refused, leaving, mood, seen) -> {
+                Codec.LONG.optionalFieldOf("weeks_seen", -1L).forGetter(s -> s.weeksSeen),
+                Codec.LONG.optionalFieldOf("bonus_day", (long) -BONUS_COOLDOWN_DAYS).forGetter(s -> s.bonusDay)
+        ).apply(i, (morale, baseline, expected, request, answer, refused, leaving, mood, seen, bonusDay) -> {
             Spirits spirits = new Spirits();
             spirits.morale = morale < 0 ? -1 : Math.min(1, morale);
             spirits.baseline = baseline;
@@ -840,6 +866,7 @@ public final class Staff {
             spirits.leavingPaydays = Math.max(0, leaving);
             spirits.mood = mood >= 0 && mood < MOOD_TIERS ? mood : NO_MOOD;
             spirits.weeksSeen = seen;
+            spirits.bonusDay = bonusDay;
             return spirits;
         }));
 
@@ -858,6 +885,8 @@ public final class Staff {
         int mood = NO_MOOD;
         /** How many weeks of their trading record they've already reacted to. */
         long weeksSeen = -1;
+        /** The last company-clock day they received a one-off bonus. */
+        long bonusDay = -BONUS_COOLDOWN_DAYS;
     }
 
     /** Their mood in the latest review, from 0 (content) to {@link #LEAVING}, or {@link #NO_MOOD} before the first. */
@@ -998,10 +1027,31 @@ public final class Staff {
         return Math.max(payCents + 1, Math.round(wanted(outlook) * (1 + GREEDY_ASK * outlook.greed())));
     }
 
+    /** A one-off bonus lifts morale temporarily without raising daily pay, and improves a reviewed mood right away if it crosses a tier. */
+    void giveBonus(long day) {
+        spirits.morale = Math.min(1, morale() + BONUS_LIFT);
+        spirits.bonusDay = day;
+        if (spirits.mood != NO_MOOD) {
+            int mood = moodFor(spirits.morale);
+            if (mood < spirits.mood) {
+                spirits.mood = mood;
+                if (mood < LEAVING) {
+                    spirits.leavingPaydays = 0;
+                }
+                if (mood == 0) {
+                    reviewState.moodCauses = 0;
+                }
+            }
+        }
+    }
+
+    private static int moodFor(double morale) {
+        return morale >= 0.6 ? 0 : morale >= 0.45 ? 1 : morale >= 0.3 ? 2 : LEAVING;
+    }
+
     /** Puts their mood into words for the review, and returns whether they've just started looking for the door. */
     boolean writeMood() {
-        double morale = morale();
-        int mood = morale >= 0.6 ? 0 : morale >= 0.45 ? 1 : morale >= 0.3 ? 2 : LEAVING;
+        int mood = moodFor(morale());
         boolean started = mood == LEAVING && spirits.mood != LEAVING;
         spirits.mood = mood;
         spirits.leavingPaydays = mood == LEAVING ? spirits.leavingPaydays + 1 : 0;

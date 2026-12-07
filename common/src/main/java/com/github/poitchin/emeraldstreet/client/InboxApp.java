@@ -146,7 +146,7 @@ final class InboxApp extends TerminalApp {
             return new Place(TerminalScreen.App.BANK, BankApp.CARD);
         }
         if (key.startsWith("dividends_") || key.equals("company_dividend") || key.equals("taken_private_paid")
-                || key.startsWith("delisted_")) {
+                || key.startsWith("delisted_") || key.startsWith("bankrupt_")) {
             return new Place(TerminalScreen.App.BANK, BankApp.ACCOUNT);
         }
         if (key.startsWith("price_alert_") || key.endsWith("_filled") || key.startsWith("order_")

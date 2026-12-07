@@ -7,6 +7,7 @@ import com.github.poitchin.emeraldstreet.content.EstateDeedItem;
 import com.github.poitchin.emeraldstreet.content.ClubMark;
 import com.github.poitchin.emeraldstreet.network.ClubMembers;
 import com.github.poitchin.emeraldstreet.network.MerchantShop;
+import com.github.poitchin.emeraldstreet.content.HandbookItem;
 import com.github.poitchin.emeraldstreet.content.NewspaperItem;
 import com.github.poitchin.emeraldstreet.network.TerminalActivity;
 import com.github.poitchin.emeraldstreet.network.TerminalClosed;
@@ -89,9 +90,10 @@ public final class TerminalClient {
         }
     }
 
-    /** Sets up what the client does for common code: opening a paper's page, holding up a club card. Called from each loader's client entrypoint. */
+    /** Sets up what the client does for common code: opening a paper's page and the handbook, holding up a club card. Called from each loader's client entrypoint. */
     public static void init() {
         NewspaperItem.reader = NewspaperScreen::open;
+        HandbookItem.reader = HandbookScreen::open;
         ClubCardItem.viewer = ClubCardScreen::open;
         BankCardItem.viewer = BankCardScreen::open;
         CertificateItem.viewer = CertificateScreen::open;

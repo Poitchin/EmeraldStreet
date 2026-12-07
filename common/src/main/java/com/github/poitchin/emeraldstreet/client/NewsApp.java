@@ -315,12 +315,12 @@ final class NewsApp extends TerminalApp {
                 .gap(6);
         if (figures.valued()) {
             column.text(Component.translatable("emeraldstreet.statement.conjured", Money.format(figures.conjured()), signedArrow(figures.conjuredChange())),
-                    figures.conjured() > 0 ? downColor() : upColor()).help(help("conjured"));
+                    figures.conjured() > 0 ? downColor() : upColor()).help(Glossary.CONJURED.help());
         } else {
             column.text(Component.translatable("emeraldstreet.statement.unvalued"), mutedColor());
         }
         column.gap(2).text(Component.translatable("emeraldstreet.statement.net_created_line", signedArrow(figures.netCreated())), costColor())
-                .help(help("net_created"));
+                .help(Glossary.NET_CREATED.help());
         statementScroller.end(graphics, column.y() + 2);
     }
 
@@ -341,6 +341,7 @@ final class NewsApp extends TerminalApp {
         leftY = statementRow(graphics, leftTable, leftY, "trades_won", figures.line(Ledger.Line.TRADES_WON), textColor());
         leftY = statementRow(graphics, leftTable, leftY, "dividends_paid", figures.line(Ledger.Line.DIVIDENDS_PAID), textColor());
         leftY = statementRow(graphics, leftTable, leftY, "delisting", figures.line(Ledger.Line.DELISTING_GAINS) - figures.line(Ledger.Line.DELISTING_LOSSES)
+                + figures.line(Ledger.Line.BANKRUPTCY_GAINS) - figures.line(Ledger.Line.BANKRUPTCY_LOSSES)
                 + figures.line(Ledger.Line.SPLIT_GAINS) - figures.line(Ledger.Line.SPLIT_LOSSES), textColor());
         leftY = statementRow(graphics, leftTable, leftY, "companies", figures.companyNet(), textColor());
         if (figures.governmentNet() != 0) {
@@ -355,12 +356,12 @@ final class NewsApp extends TerminalApp {
         rightY = statementRow(graphics, rightTable, rightY, "fees", figures.line(Ledger.Line.FEES), mutedColor());
         rightY = statementRow(graphics, rightTable, rightY, "interest", -figures.line(Ledger.Line.INTEREST), textColor());
         rightY = statementRow(graphics, rightTable, rightY, "dividends_owed", -figures.line(Ledger.Line.DIVIDENDS_OWED), textColor());
-        rightY = statementRow(graphics, rightTable, rightY, "net_created", figures.netCreated(), costColor(), help("net_created"));
+        rightY = statementRow(graphics, rightTable, rightY, "net_created", figures.netCreated(), costColor(), Glossary.NET_CREATED.help());
         rightY = statementRow(graphics, rightTable, rightY, "cash", figures.cash(), textColor());
         if (figures.valued()) {
             rightY = statementRow(graphics, rightTable, rightY, "positions", figures.positions(), textColor());
             rightY = statementRow(graphics, rightTable, rightY, "debts", figures.debts(), textColor());
-            rightY = statementRow(graphics, rightTable, rightY, "promises", figures.promises(), costColor(), help("promises"));
+            rightY = statementRow(graphics, rightTable, rightY, "promises", figures.promises(), costColor(), Glossary.PROMISES.help());
         }
         return Math.max(leftY, rightY);
     }

@@ -76,4 +76,30 @@ class TerminalServiceTest {
         exchange.deposit(visitor, 10);
         assertEquals(exchange.account(visitor), TerminalService.opened(exchange, visitor));
     }
+
+    @Test
+    void payBonusActionUsesShownIdAndRejectsRawId() {
+        var exchange = com.github.poitchin.emeraldstreet.market.TestCompanies.exchange(11);
+        java.util.UUID owner = new java.util.UUID(62, 1);
+        exchange.deposit(owner, 20_000);
+        assertEquals(com.github.poitchin.emeraldstreet.market.Exchange.Result.OK,
+                com.github.poitchin.emeraldstreet.market.TestCompanies.foundCompany(exchange, owner, "quarry", "Bonus Co"));
+        var applicant = exchange.applicants().getFirst();
+        assertEquals(com.github.poitchin.emeraldstreet.market.Exchange.Result.OK,
+                exchange.hire(owner, applicant.id(), com.github.poitchin.emeraldstreet.market.Staff.Role.WORKER));
+        var staff = exchange.company(owner).orElseThrow().employee(applicant.id());
+
+        // Raw person ID must be refused.
+        var raw = TerminalService.companyAction(exchange, owner, new TerminalAction.PayBonus(applicant.id()));
+        assertEquals("no_such_person", raw.status());
+
+        // Stand-in shownId pays the bonus and starts the cooldown.
+        java.util.UUID shown = exchange.shownId(applicant.id());
+        var paid = TerminalService.companyAction(exchange, owner, new TerminalAction.PayBonus(shown));
+        assertEquals("bonus_paid", paid.status());
+        assertEquals(java.util.List.of(staff.name(), com.github.poitchin.emeraldstreet.market.Money.format(staff.bonusCents())), paid.args());
+
+        var repeat = TerminalService.companyAction(exchange, owner, new TerminalAction.PayBonus(shown));
+        assertEquals("bonus_cooldown", repeat.status());
+    }
 }

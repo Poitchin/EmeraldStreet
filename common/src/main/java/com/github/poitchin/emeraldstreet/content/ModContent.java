@@ -56,6 +56,7 @@ public final class ModContent {
     private static final int BANKER_LEVELS = 5;
 
     public static final Identifier NEWSPAPER_ID = Constants.id("newspaper");
+    public static final Identifier HANDBOOK_ID = Constants.id("traders_handbook");
     public static final Identifier PAPER_STACK_ID = Constants.id("paper_stack");
     /** The processor that makes a vanilla market stall the news stall ({@link NewsStallProcessor}). */
     public static final Identifier NEWS_STALL_ID = Constants.id("news_stall");
@@ -154,6 +155,15 @@ public final class ModContent {
 
     public static Item newspaper() {
         return NEWSPAPER.get();
+    }
+
+    private static final Supplier<Item> HANDBOOK = Suppliers.memoize(() -> new HandbookItem(new Item.Properties()
+            .setId(ResourceKey.create(Registries.ITEM, HANDBOOK_ID))
+            .stacksTo(1)));
+
+    /** The Trader's Handbook. */
+    public static Item handbook() {
+        return HANDBOOK.get();
     }
 
     private static final Supplier<Block> PAPER_STACK = Suppliers.memoize(() -> new PaperStackBlock(BlockBehaviour.Properties.of()
@@ -675,13 +685,14 @@ public final class ModContent {
     }
 
     /**
-     * What goes in the mod's creative tab, in order: the Exchange's blocks and its paper, then what a player keeps (the keepsakes, the
-     * wallet and a blank card in every look), then the Shop's luxuries in the Shop's order. The first nine fill the top row.
+     * What goes in the mod's creative tab, in order: the Exchange's blocks, its paper and the handbook, then what a player keeps (the
+     * keepsakes, the wallet and a blank card in every look), then the Shop's luxuries in the Shop's order. The first nine fill the top
+     * row, so the wallet starts the second.
      */
     public static java.util.List<ItemStack> tabItems() {
         java.util.List<ItemStack> stacks = new java.util.ArrayList<>();
-        for (Item item : java.util.List.of(terminalItem(), tapeItem(), bellItem(), paperStackItem(), newspaper(), shareCertificate(),
-                foundersCertificate(), trophyItem(), wallet())) {
+        for (Item item : java.util.List.of(terminalItem(), tapeItem(), bellItem(), paperStackItem(), newspaper(), handbook(),
+                shareCertificate(), foundersCertificate(), trophyItem(), wallet())) {
             stacks.add(new ItemStack(item));
         }
         CardDesign.ALL.forEach(design -> stacks.add(blankCardStack(design)));
@@ -734,6 +745,7 @@ public final class ModContent {
         registrar.register(Registries.ITEM, TERMINAL_ID, ModContent::terminalItem);
         registrar.register(Registries.ITEM, PAPER_STACK_ID, ModContent::paperStackItem);
         registrar.register(Registries.ITEM, NEWSPAPER_ID, ModContent::newspaper);
+        registrar.register(Registries.ITEM, HANDBOOK_ID, ModContent::handbook);
         registrar.register(Registries.ITEM, TAPE_ID, ModContent::tapeItem);
         registrar.register(Registries.ITEM, BELL_ID, ModContent::bellItem);
         registrar.register(Registries.ITEM, SHARE_CERTIFICATE_ID, ModContent::shareCertificate);

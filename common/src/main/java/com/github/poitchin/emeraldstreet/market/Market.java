@@ -45,6 +45,14 @@ public final class Market {
 
     /** A price this far from the starting price in log terms splits back toward it. */
     static final double SPLIT_LOG = Math.log(Company.SPLIT_RATIO);
+    /** Cumulative fair-value drop from launch (1/25, down 96%) at which a non-player company files for bankruptcy at midnight. */
+    static final double BANKRUPTCY_LOG = -2 * SPLIT_LOG;
+    /** Cumulative visible-price drop from launch (1/10, down 90%) that puts a company on creditor watch at midnight. */
+    static final double DISTRESS_LOG = -Math.log(10);
+    /** Cumulative visible-price level (1/5, down 80%) above which creditor watch clears, providing hysteresis. */
+    static final double RECOVERY_LOG = -SPLIT_LOG;
+    /** Game days a bankrupt company stays off the board restructuring before relisting fresh at its starting price. */
+    public static final int RESTRUCTURING_DAYS = 7;
     /** Fraction of the gap to fair value closed per step. */
     static final double REVERSION = 0.02;
     /** Standard deviation of the fair value's hourly wander. */
@@ -171,6 +179,8 @@ public final class Market {
         double heldActivity;
         /** The step of its last split, negative for a reverse split, or 0 if it has never split. */
         long lastSplit;
+        /** Whether this company is currently on creditor watch, driven by visible price alone. */
+        boolean distressed;
         /** The step its next report is due, or -1 before it has a date. */
         long nextReport = -1;
         double fairAtReport;
@@ -214,6 +224,45 @@ public final class Market {
         /** Each day's closing price for the last two months, oldest first. */
         public List<Long> daily() {
             return daily;
+        }
+
+        /** Cumulative log price relative to the starting price, undoing past splits and merges. */
+        double cumulativeLogPrice() {
+            return logPrice + company.splits() * SPLIT_LOG - Math.log(company.startCents());
+        }
+
+        /** Cumulative log fair value relative to the starting price, undoing past splits and merges. */
+        double cumulativeLogFair() {
+            return logFair + company.splits() * SPLIT_LOG - Math.log(company.startCents());
+        }
+
+        /** Whether this non-player company's cumulative fair value has fallen far enough to file for bankruptcy. */
+        boolean bankruptDue() {
+            return !company.player() && cumulativeLogFair() <= BANKRUPTCY_LOG;
+        }
+
+        /** Whether this company is on creditor watch, based on visible price alone. */
+        public boolean distressed() {
+            return distressed;
+        }
+
+        /**
+         * Updates creditor-watch status from visible price alone. Returns true only when it newly enters distress,
+         * so a headline is published once rather than repeated each midnight.
+         */
+        boolean updateDistress() {
+            if (company.player()) {
+                return false;
+            }
+            double fromStart = cumulativeLogPrice();
+            if (!distressed && fromStart <= DISTRESS_LOG) {
+                distressed = true;
+                return true;
+            }
+            if (distressed && fromStart >= RECOVERY_LOG) {
+                distressed = false;
+            }
+            return false;
         }
 
         /** +1 if its price has risen far enough above its starting price to split, -1 if far enough below to reverse split, else 0. */
@@ -279,7 +328,7 @@ public final class Market {
     }
 
     private record SavedStock(String ticker, double logPrice, double logFair, List<Long> history, List<Long> daily, long nextReport, double fairAtReport,
-                              int splits, long lastSplit, double usualBoost, double heldActivity) {
+                              int splits, long lastSplit, double usualBoost, double heldActivity, boolean distressed) {
         static final Codec<SavedStock> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.STRING.fieldOf("ticker").forGetter(SavedStock::ticker),
                 Codec.DOUBLE.fieldOf("log_price").forGetter(SavedStock::logPrice),
@@ -291,8 +340,17 @@ public final class Market {
                 Codec.INT.optionalFieldOf("splits", 0).forGetter(SavedStock::splits),
                 Codec.LONG.optionalFieldOf("last_split", 0L).forGetter(SavedStock::lastSplit),
                 Codec.DOUBLE.optionalFieldOf("usual_boost", 0.0).forGetter(SavedStock::usualBoost),
-                Codec.DOUBLE.optionalFieldOf("held_activity", 0.0).forGetter(SavedStock::heldActivity)
+                Codec.DOUBLE.optionalFieldOf("held_activity", 0.0).forGetter(SavedStock::heldActivity),
+                Codec.BOOL.optionalFieldOf("distressed", false).forGetter(SavedStock::distressed)
         ).apply(i, SavedStock::new));
+    }
+
+    /** A bankrupt company sitting off the board until its restructuring cooldown ends. */
+    public record Restructuring(String ticker, long relistStep) {
+        static final Codec<Restructuring> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Codec.STRING.fieldOf("ticker").forGetter(Restructuring::ticker),
+                Codec.LONG.fieldOf("relist_step").forGetter(Restructuring::relistStep)
+        ).apply(i, Restructuring::new));
     }
 
     /**
@@ -320,7 +378,8 @@ public final class Market {
             Codec.LONG.optionalFieldOf("regime_news_at", -1L).forGetter(m -> m.regimeNewsAt),
             News.CODEC.listOf().optionalFieldOf("news", List.of()).forGetter(Market::news),
             CompanyReport.CODEC.listOf().optionalFieldOf("reports", List.of()).forGetter(Market::reports),
-            OpenStory.CODEC.listOf().optionalFieldOf("stories", List.of()).forGetter(Market::openStories)
+            OpenStory.CODEC.listOf().optionalFieldOf("stories", List.of()).forGetter(Market::openStories),
+            Restructuring.CODEC.listOf().optionalFieldOf("restructuring", List.of()).forGetter(Market::restructuring)
     ).apply(i, Market::new));
 
     private final long seed;
@@ -328,6 +387,10 @@ public final class Market {
     private final Map<String, Stock> stocks = new LinkedHashMap<>();
     /** Saved stocks no company file has claimed. Until {@link #sync} says otherwise they may only be temporarily missing. */
     private final Map<String, SavedStock> unresolved = new LinkedHashMap<>();
+    /** Bankrupt companies waiting out their restructuring cooldown before relisting fresh. */
+    private final Map<String, Restructuring> restructuring = new LinkedHashMap<>();
+    /** Base non-player company definitions from the latest {@link #sync}, used to relist after restructuring. */
+    private final Map<String, Company> catalog = new HashMap<>();
     private Regime regime;
     private long regimeUntil;
     private long regimeNewsAt;
@@ -351,11 +414,11 @@ public final class Market {
     private final List<OpenStory> open;
 
     public Market(long seed) {
-        this(seed, 0, List.of(), Regime.NEUTRAL.name(), -1, -1, List.of(), List.of(), List.of());
+        this(seed, 0, List.of(), Regime.NEUTRAL.name(), -1, -1, List.of(), List.of(), List.of(), List.of());
     }
 
     private Market(long seed, long step, List<SavedStock> saved, String regime, long regimeUntil, long regimeNewsAt, List<News> news, List<CompanyReport> reports,
-                   List<OpenStory> open) {
+                   List<OpenStory> open, List<Restructuring> restructuring) {
         this.seed = seed;
         this.step = step;
         this.regime = Regime.parse(regime);
@@ -365,12 +428,23 @@ public final class Market {
         this.reports = new ArrayList<>(reports);
         this.open = new ArrayList<>(open);
         saved.forEach(stock -> unresolved.put(stock.ticker(), stock));
+        restructuring.forEach(entry -> this.restructuring.put(entry.ticker(), entry));
+    }
+
+    /** Bankrupt companies currently waiting to relist. */
+    public List<Restructuring> restructuring() {
+        return List.copyOf(restructuring.values());
+    }
+
+    /** Whether this ticker is currently off the board in restructuring. */
+    public boolean isRestructuring(String ticker) {
+        return restructuring.containsKey(ticker);
     }
 
     private List<SavedStock> saveStocks() {
         List<SavedStock> saved = new ArrayList<>(unresolved.values());
         stocks.values().forEach(s -> saved.add(new SavedStock(s.company.ticker(), s.logPrice, s.logFair, List.copyOf(s.history), List.copyOf(s.daily), s.nextReport, s.fairAtReport,
-                s.company.splits(), s.lastSplit, s.usualBoost, s.heldActivity)));
+                s.company.splits(), s.lastSplit, s.usualBoost, s.heldActivity, s.distressed)));
         return saved;
     }
 
@@ -384,7 +458,16 @@ public final class Market {
      */
     List<Delisted> sync(List<Company> companies, boolean complete) {
         Map<String, Stock> listed = new LinkedHashMap<>();
+        java.util.Set<String> present = new java.util.HashSet<>();
         companies.stream().sorted(Comparator.comparingLong(Company::startCents).thenComparing(Company::ticker)).forEach(company -> {
+            present.add(company.ticker());
+            if (!company.player()) {
+                catalog.put(company.ticker(), company.withSplits(0));
+            }
+            if (restructuring.containsKey(company.ticker())) {
+                unresolved.remove(company.ticker());
+                return;
+            }
             Stock stock = stocks.get(company.ticker());
             SavedStock saved = unresolved.remove(company.ticker());
             double start = Math.log(company.startCents());
@@ -397,6 +480,7 @@ public final class Market {
                 stock.fairAtReport = saved.fairAtReport();
                 stock.usualBoost = saved.usualBoost();
                 stock.heldActivity = saved.heldActivity();
+                stock.distressed = saved.distressed();
             } else {
                 stock = new Stock(company, start, start, List.of(company.startCents()), List.of(company.startCents()));
             }
@@ -406,7 +490,7 @@ public final class Market {
         List<Delisted> delisted = new ArrayList<>();
         for (Stock stock : stocks.values()) {
             String ticker = stock.company.ticker();
-            if (!listed.containsKey(ticker)) {
+            if (!listed.containsKey(ticker) && !restructuring.containsKey(ticker)) {
                 if (complete) {
                     delisted.add(Delisted.of(ticker, stock.logPrice, stock.logFair));
                 } else {
@@ -417,6 +501,8 @@ public final class Market {
         if (complete) {
             unresolved.values().forEach(saved -> delisted.add(Delisted.of(saved.ticker(), saved.logPrice(), saved.logFair())));
             unresolved.clear();
+            restructuring.keySet().removeIf(ticker -> !present.contains(ticker));
+            catalog.keySet().removeIf(ticker -> !present.contains(ticker));
         }
         stocks.clear();
         stocks.putAll(listed);
@@ -547,7 +633,8 @@ public final class Market {
             ticker = event.ticker();
         } else if (id.startsWith("activity_")) {
             ticker = id.substring("activity_".length()).toUpperCase(Locale.ROOT);
-        } else if ((id.equals("split") || id.equals("reverse_split")) && !item.args().isEmpty()) {
+        } else if ((id.equals("split") || id.equals("reverse_split") || id.equals("bankrupt")
+                || id.equals("relisted") || id.equals("distressed")) && !item.args().isEmpty()) {
             ticker = item.args().getFirst();
         } else if ((id.equals("company_listed") || id.equals("company_delisted") || id.equals("company_taken_private")
                 || id.equals("company_dividend_cut") || id.equals("company_receivership") || id.equals("company_auto_delisted")
@@ -607,9 +694,64 @@ public final class Market {
         return true;
     }
 
-    /** Whether a company is listed under this ticker, or a saved stock, a news event or a story uses it. */
+    /** Whether a company is listed under this ticker, restructuring, or a saved stock, a news event or a story uses it. */
     boolean tickerTaken(String ticker) {
-        return stocks.containsKey(ticker) || unresolved.containsKey(ticker) || eventsByTicker.containsKey(ticker) || storiesByTicker.containsKey(ticker);
+        return stocks.containsKey(ticker) || unresolved.containsKey(ticker) || restructuring.containsKey(ticker)
+                || eventsByTicker.containsKey(ticker) || storiesByTicker.containsKey(ticker);
+    }
+
+    /**
+     * Takes off the board every non-player stock whose cumulative fair value has fallen to {@link #BANKRUPTCY_LOG},
+     * placing it into restructuring for {@link #RESTRUCTURING_DAYS} days. Returns the liquidation prices for settlement.
+     */
+    List<Delisted> bankruptDue() {
+        List<Delisted> bankrupt = new ArrayList<>();
+        for (Stock stock : List.copyOf(stocks.values())) {
+            if (!stock.bankruptDue()) {
+                continue;
+            }
+            String ticker = stock.company.ticker();
+            stocks.remove(ticker);
+            catalog.putIfAbsent(ticker, stock.company.withSplits(0));
+            restructuring.put(ticker, new Restructuring(ticker, step + (long) RESTRUCTURING_DAYS * STEPS_PER_DAY));
+            bankrupt.add(Delisted.of(ticker, stock.logPrice, stock.logFair));
+        }
+        if (!bankrupt.isEmpty()) {
+            open.removeIf(story -> {
+                Story known = stories.get(story.story());
+                return known != null && !applies(known.openingEvent());
+            });
+        }
+        return bankrupt;
+    }
+
+    /**
+     * Relists every restructuring company whose cooldown has elapsed, starting fresh at {@code startCents} with full depth.
+     * Returns the relisted tickers.
+     */
+    List<String> relistDue() {
+        List<String> relisted = new ArrayList<>();
+        for (Restructuring entry : List.copyOf(restructuring.values())) {
+            if (step < entry.relistStep()) {
+                continue;
+            }
+            Company company = catalog.get(entry.ticker());
+            if (company == null || stocks.containsKey(entry.ticker())) {
+                continue;
+            }
+            restructuring.remove(entry.ticker());
+            double start = Math.log(company.startCents());
+            stocks.put(entry.ticker(), new Stock(company, start, start, List.of(company.startCents()), List.of(company.startCents())));
+            relisted.add(entry.ticker());
+        }
+        if (!relisted.isEmpty()) {
+            List<Stock> sorted = new ArrayList<>(stocks.values());
+            sorted.sort(Comparator.comparingLong((Stock s) -> s.company.startCents()).thenComparing(s -> s.company.ticker()));
+            stocks.clear();
+            sorted.forEach(s -> stocks.put(s.company.ticker(), s));
+            scheduleReports();
+        }
+        return relisted;
     }
 
     /** Lists a player company that went public, at its book value per share. */

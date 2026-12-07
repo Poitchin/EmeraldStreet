@@ -43,8 +43,8 @@ public record MarketEvent(String id, String ticker, double magnitude, String hea
      * The starts of every other headline's ID. An event's headline shares their IDs, and traders read any headline whose ID is an
      * event's as that event, so an event mustn't be named like one of them.
      */
-    private static final List<String> RESERVED = List.of("activity_", "company_", "cover_up_", "delisted", "dividends", "minister_", "policy_",
-            "quarry_", "regime_", "reverse_split", "split", Story.PREFIX, "strike_", "tax_scandal_", "trader_");
+    private static final List<String> RESERVED = List.of("activity_", "bankrupt", "company_", "cover_up_", "delisted", "distressed", "dividends",
+            "minister_", "policy_", "quarry_", "regime_", "relisted", "reverse_split", "split", Story.PREFIX, "strike_", "tax_scandal_", "trader_");
     /** A little above the largest shipped event, ENDR's. At the fixed depth, a much larger one would make a single headline a fortune. */
     static final double MAX_MAGNITUDE = 0.6;
     /**

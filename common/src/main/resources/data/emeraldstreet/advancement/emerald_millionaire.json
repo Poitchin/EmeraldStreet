@@ -2,7 +2,7 @@
   "parent": "emeraldstreet:visionary",
   "display": {
     "icon": {
-      "id": "minecraft:emerald_block"
+      "id": "minecraft:emerald"
     },
     "title": {
       "translate": "advancements.emeraldstreet.emerald_millionaire.title"
@@ -10,7 +10,7 @@
     "description": {
       "translate": "advancements.emeraldstreet.emerald_millionaire.description"
     },
-    "frame": "challenge"
+    "frame": "goal"
   },
   "criteria": {
     "achieved": {

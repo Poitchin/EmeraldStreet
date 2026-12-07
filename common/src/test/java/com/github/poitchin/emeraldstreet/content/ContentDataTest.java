@@ -422,6 +422,12 @@ class ContentDataTest {
 
                 assertItemExists(wantsId, knownModIds, tradePath);
                 assertItemExists(givesId, knownModIds, tradePath);
+                // A second cost, as the handbook's book: it only makes a trade dearer, so the loop check below can leave it out.
+                if (tradeJson.has("additional_wants")) {
+                    JsonObject also = tradeJson.getAsJsonObject("additional_wants");
+                    assertItemExists(also.get("id").getAsString(), knownModIds, tradePath);
+                    assertTrue(!also.has("count") || also.get("count").getAsInt() > 0, tradePath);
+                }
                 assertTrue(wantsCount > 0 && givesCount > 0 && maxUses > 0 && discount >= 0.0, tradePath);
                 allTrades.add(new Trade(tradePath, wantsId, wantsCount, givesId, givesCount, discount));
             }

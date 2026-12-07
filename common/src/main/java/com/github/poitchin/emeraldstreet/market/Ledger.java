@@ -44,6 +44,9 @@ public final class Ledger {
         INTEREST("interest", -1),
         DELISTING_GAINS("delisting_gains", 1),
         DELISTING_LOSSES("delisting_losses", -1),
+        /** What settling positions in a company that went bankrupt made or lost, against what they cost. */
+        BANKRUPTCY_GAINS("bankruptcy_gains", 1),
+        BANKRUPTCY_LOSSES("bankruptcy_losses", -1),
         /** What settling the shares a reverse split couldn't keep whole made or lost, against what they cost. */
         SPLIT_GAINS("split_gains", 1),
         SPLIT_LOSSES("split_losses", -1),
@@ -269,6 +272,10 @@ public final class Ledger {
 
     void recordDelisting(Before before, Account account) {
         record(before, account, Line.DELISTING_GAINS, Line.DELISTING_LOSSES);
+    }
+
+    void recordBankruptcy(Before before, Account account) {
+        record(before, account, Line.BANKRUPTCY_GAINS, Line.BANKRUPTCY_LOSSES);
     }
 
     void recordSplit(Before before, Account account) {

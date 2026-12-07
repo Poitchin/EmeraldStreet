@@ -21,11 +21,7 @@ Install Emerald Street on **both the server and every client**.
 
 Craft a **Trading Terminal** to open the exchange:
 
-```
-I G I     I = iron ingot, G = glass pane
-E R E     E = emerald, R = redstone
-I I I
-```
+<p align="center"><img src=".github/assets/trading_terminal_recipe.png" alt="Trading Terminal recipe. Top row: gold ingot, glass pane, gold ingot. Middle row: emerald, redstone dust, emerald. Bottom row: three planks." width="516"><br><em>Any planks will do.</em></p>
 
 Your first Terminal opens with a short in-game Prospectus covering the basics. Deposit emeralds from your inventory in the **Bank** app, pick a stock in **Market**, and try not to get margin-called before dusk.
 

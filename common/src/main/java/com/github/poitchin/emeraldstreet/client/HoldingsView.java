@@ -53,7 +53,7 @@ final class HoldingsView extends TerminalApp {
         for (int i = 0; i < MAX_PRINT_KEYS; i++) {
             int row = i;
             printKeys.add(add(button(print, b -> print(row)).bounds(x + rows.inner() - printWidth, rowsTop, printWidth, ROW_HEIGHT - 1)
-                    .help(help("certificate")).build()));
+                    .help(Glossary.CERTIFICATE.help()).build()));
         }
         placePrintKeys(false);
     }
@@ -169,7 +169,7 @@ final class HoldingsView extends TerminalApp {
             int level = BankApp.marginLevel(state());
             column.line(Component.translatable("emeraldstreet.holdings.margin", level, BankApp.MARGIN_CALL_PERCENT),
                             level < BankApp.MARGIN_WARNING_PERCENT ? downColor() : mutedColor())
-                    .help(Component.translatable("emeraldstreet.help.holdings_margin"));
+                    .help(Glossary.HOLDINGS_MARGIN.help());
         }
     }
 }

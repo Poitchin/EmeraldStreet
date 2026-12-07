@@ -17,7 +17,7 @@ class MarketViewTest {
         for (int i = 0; i < Market.STEPS_PER_DAY; i++) {
             history.add(mid);
         }
-        TerminalUpdate.Profile profile = new TerminalUpdate.Profile("", "", dividend, List.of(), -1, 0, -1, 0, 0, 0);
+        TerminalUpdate.Profile profile = new TerminalUpdate.Profile("", "", dividend, List.of(), -1, 0, -1, 0, 0, 0, false);
         return new TerminalUpdate.Quote(ticker, name, 500, mid, owned, 0, history, List.of(), 0, 0, profile, TerminalUpdate.Listed.NONE);
     }
 

@@ -1,0 +1,21 @@
+{
+  "parent": "emeraldstreet:new_money",
+  "display": {
+    "icon": {
+      "id": "emeraldstreet:empty_nether_fizz"
+    },
+    "title": {
+      "translate": "advancements.emeraldstreet.liquidated.title"
+    },
+    "description": {
+      "translate": "advancements.emeraldstreet.liquidated.description"
+    },
+    "frame": "task",
+    "hidden": true
+  },
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

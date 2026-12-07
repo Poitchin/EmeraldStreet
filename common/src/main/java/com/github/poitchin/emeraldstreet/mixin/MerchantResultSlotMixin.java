@@ -1,8 +1,11 @@
 package com.github.poitchin.emeraldstreet.mixin;
 
+import com.github.poitchin.emeraldstreet.market.Achievements;
 import com.github.poitchin.emeraldstreet.server.CardPayments;
+import com.github.poitchin.emeraldstreet.server.TerminalService;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MerchantResultSlot;
 import net.minecraft.world.item.ItemStack;
@@ -58,6 +61,9 @@ abstract class MerchantResultSlotMixin {
 
     @Inject(method = "onTake", at = @At("RETURN"))
     private void emeraldstreet$clearRedeemedCoupon(Player player, ItemStack stack, CallbackInfo ci) {
+        if (CardPayments.justRedeemedCoupon() && player instanceof ServerPlayer serverPlayer) {
+            TerminalService.award(serverPlayer, Achievements.CLIPPED);
+        }
         CardPayments.clearJustRedeemed();
     }
 }

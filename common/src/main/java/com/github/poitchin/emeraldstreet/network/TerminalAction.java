@@ -94,18 +94,24 @@ public sealed interface TerminalAction extends CustomPacketPayload {
     record FoundCompany(String name, String business, boolean borrow) implements TerminalAction {
     }
 
+    /** {@code person} is the stand-in ID clients know them by ({@code Exchange.shownId}), never their own ID. */
     record Hire(UUID person, Staff.Role role) implements TerminalAction {
     }
 
+    /** {@code person} is the stand-in ID clients know them by ({@code Exchange.shownId}), never their own ID. */
     record Fire(UUID person) implements TerminalAction {
     }
 
-    /** Pays from the company vault to check a candidate's or rival employee's references. */
+    /** Pays from the company vault to check a candidate's or rival employee's references. {@code person} is their stand-in ID ({@code Exchange.shownId}). */
     record CheckReference(UUID person) implements TerminalAction {
     }
 
-    /** Reassigns an existing employee to an open slot in another role. */
+    /** Reassigns an existing employee to an open slot in another role. {@code person} is their stand-in ID ({@code Exchange.shownId}). */
     record TransferRole(UUID person, Staff.Role role) implements TerminalAction {
+    }
+
+    /** Pays a one-off retention bonus from the company vault to lift an employee's morale. {@code person} is their stand-in ID ({@code Exchange.shownId}). */
+    record PayBonus(UUID person) implements TerminalAction {
     }
 
     record FundCompany(long emeralds) implements TerminalAction {
@@ -140,7 +146,7 @@ public sealed interface TerminalAction extends CustomPacketPayload {
     record Pivot(boolean pivot) implements TerminalAction {
     }
 
-    /** {@code requestCents} is the pay they asked for, as the client saw it. */
+    /** {@code person} is their stand-in ID ({@code Exchange.shownId}), and {@code requestCents} is the pay they asked for, as the client saw it. */
     record AnswerRaise(UUID person, boolean grant, long requestCents) implements TerminalAction {
     }
 
@@ -186,11 +192,11 @@ public sealed interface TerminalAction extends CustomPacketPayload {
     record Expand(long emeralds) implements TerminalAction {
     }
 
-    /** Offers a job to someone at a rival's company, for a day's pay in cents. */
+    /** Offers a job to someone at a rival's company, for a day's pay in cents. {@code person} is their stand-in ID ({@code Exchange.shownId}). */
     record Poach(UUID person, Staff.Role role, long payCents) implements TerminalAction {
     }
 
-    /** Matches a rival's offer or lets them go. {@code offerCents} is the offer as the client saw it. */
+    /** Matches a rival's offer or lets them go. {@code person} is their stand-in ID ({@code Exchange.shownId}), and {@code offerCents} is the offer as the client saw it. */
     record AnswerPoach(UUID person, boolean match, long offerCents) implements TerminalAction {
     }
 
@@ -300,6 +306,8 @@ public sealed interface TerminalAction extends CustomPacketPayload {
                             StreamCodec.composite(UUIDUtil.STREAM_CODEC, CheckReference::person, CheckReference::new)),
                     new Kind<>("transfer_role", TransferRole.class,
                             StreamCodec.composite(UUIDUtil.STREAM_CODEC, TransferRole::person, enumOf(Staff.Role.class), TransferRole::role, TransferRole::new)),
+                    new Kind<>("pay_bonus", PayBonus.class,
+                            StreamCodec.composite(UUIDUtil.STREAM_CODEC, PayBonus::person, PayBonus::new)),
                     new Kind<>("fund_company", FundCompany.class, StreamCodec.composite(ByteBufCodecs.VAR_LONG, FundCompany::emeralds, FundCompany::new)),
                     unit("take_profit", TakeProfit.class, new TakeProfit()),
                     unit("close_company", CloseCompany.class, new CloseCompany()),

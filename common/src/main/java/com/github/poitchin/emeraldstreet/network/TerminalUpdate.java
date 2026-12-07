@@ -627,10 +627,11 @@ public record TerminalUpdate(Opens opens, boolean marketOpen, long balance, long
      * @param shorted        shares sold short, or -1 if too few are short to say
      * @param lastSplit      +1 if the last split was a split, -1 for a reverse split, 0 if never
      * @param splitHoursAgo  hours since that split
+     * @param distressed     whether this company is currently on creditor watch (from visible price alone)
      */
     public record Profile(String swing, String beta, float dividend, List<Activity> activity, long held, int holders, long shorted,
-                          int shorters, int lastSplit, long splitHoursAgo) {
-        public static final Profile NONE = new Profile("", "", 0, List.of(), -1, 0, -1, 0, 0, 0);
+                          int shorters, int lastSplit, long splitHoursAgo, boolean distressed) {
+        public static final Profile NONE = new Profile("", "", 0, List.of(), -1, 0, -1, 0, 0, 0, false);
         static final StreamCodec<ByteBuf, Profile> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.stringUtf8(TextLimits.WORD), Profile::swing,
                 ByteBufCodecs.stringUtf8(TextLimits.WORD), Profile::beta,
@@ -642,6 +643,7 @@ public record TerminalUpdate(Opens opens, boolean marketOpen, long balance, long
                 ByteBufCodecs.VAR_INT, Profile::shorters,
                 ByteBufCodecs.VAR_INT, Profile::lastSplit,
                 ByteBufCodecs.VAR_LONG, Profile::splitHoursAgo,
+                ByteBufCodecs.BOOL, Profile::distressed,
                 Profile::new);
     }
 

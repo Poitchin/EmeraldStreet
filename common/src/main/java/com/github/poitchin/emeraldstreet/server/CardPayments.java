@@ -6,10 +6,12 @@ import com.github.poitchin.emeraldstreet.content.GiftCard;
 import com.github.poitchin.emeraldstreet.content.ModContent;
 import com.github.poitchin.emeraldstreet.content.WalletContents;
 import com.github.poitchin.emeraldstreet.content.WalletItem;
+import com.github.poitchin.emeraldstreet.market.Achievements;
 import com.github.poitchin.emeraldstreet.market.Exchange;
 import com.github.poitchin.emeraldstreet.network.MerchantShop;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.wanderingtrader.WanderingTrader;
 import net.minecraft.world.entity.player.Player;
@@ -202,6 +204,11 @@ public final class CardPayments {
         int base = offer.getCostA().getCount();
         Coupon coupon = couponFor(buyB, offer, shop);
         return coupon != null ? coupon.discount(base) : base;
+    }
+
+    /** Whether this stack carries a bank card (directly or inside a wallet), as opposed to a gift card alone. */
+    public static boolean hasBankCard(ItemStack stack) {
+        return card(stack) != null;
     }
 
     /**
@@ -405,6 +412,12 @@ public final class CardPayments {
                 == Exchange.Result.OK;
         if (paid) {
             ExchangeData.get(server).setDirty();
+            if (holder instanceof ServerPlayer serverPlayer) {
+                TerminalService.award(serverPlayer, Achievements.CONTACTLESS);
+                if (!data.owner().equals(holder.getUUID())) {
+                    TerminalService.award(serverPlayer, Achievements.COMPANY_CARD);
+                }
+            }
         }
         return paid;
     }

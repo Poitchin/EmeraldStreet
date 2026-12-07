@@ -244,7 +244,7 @@ public final class TerminalUpdates {
         long lastSplit = stock.lastSplit();
         return new TerminalUpdate.Profile(company.swingWord(), company.betaWord(), (float) company.dividend(), activity,
                 interest.held(), interest.holders(), interest.shorted(), interest.shorters(), Long.signum(lastSplit),
-                lastSplit == 0 ? 0 : Math.max(1, exchange.market().currentStep() - Math.abs(lastSplit)));
+                lastSplit == 0 ? 0 : Math.max(1, exchange.market().currentStep() - Math.abs(lastSplit)), stock.distressed());
     }
 
 }

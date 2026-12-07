@@ -87,7 +87,11 @@ class BalanceTest {
     }
 
     private static long affordable(Exchange exchange, String ticker) {
-        long shares = exchange.account(TRADER).balance() / exchange.market().stock(ticker).midCents();
+        Market.Stock stock = exchange.market().stock(ticker);
+        if (stock == null) {
+            return 0;
+        }
+        long shares = exchange.account(TRADER).balance() / stock.midCents();
         // Leave room for the spread, fee and slippage.
         return shares * 9 / 10;
     }
@@ -457,7 +461,7 @@ class BalanceTest {
             for (News news : market.news()) {
                 MarketEvent event = TestCompanies.headline(news.id());
                 if (event != null && event.ticker() != null && news.direction() < 0 && market.currentStep() - news.step() < newsAge
-                        && !shortedAt.containsKey(event.ticker())) {
+                        && !shortedAt.containsKey(event.ticker()) && market.stock(event.ticker()) != null) {
                     long shares = exchange.account(TRADER).balance() / 3 / market.stock(event.ticker()).midCents();
                     if (shares > 0 && exchange.sellShort(TRADER, event.ticker(), shares) == Exchange.Result.OK) {
                         shortedAt.put(event.ticker(), step);
@@ -473,6 +477,9 @@ class BalanceTest {
     void aWhaleCannotDoubleItsMoneyByTradingALot() {
         SimResult result = simulate(100_000, (exchange, step) -> {
             Market.Stock stock = exchange.market().stock("CROP");
+            if (stock == null) {
+                return;
+            }
             double average = stock.history().stream().mapToLong(Long::longValue).average().orElseThrow();
             long held = exchange.account(TRADER).shares("CROP");
             if (stock.midCents() < average * 0.93 && held == 0) {
@@ -517,6 +524,9 @@ class BalanceTest {
             for (CompanyReport report : market.reports()) {
                 if (report.step() == market.currentStep() && holding[0] == null && prices.containsKey(report.ticker())) {
                     Market.Stock stock = market.stock(report.ticker());
+                    if (stock == null) {
+                        continue;
+                    }
                     long shares = affordable(exchange, report.ticker());
                     if (Math.log(stock.midCents() / (double) prices.get(report.ticker())) > 0.06 && shares > 0
                             && exchange.buy(TRADER, report.ticker(), shares) == Exchange.Result.OK) {
@@ -644,6 +654,9 @@ class BalanceTest {
                 if (farmed) {
                     for (int i = 0; i < ids.length; i++) {
                         Market.Stock stock = exchange.market().stock(tickers.get(i));
+                        if (stock == null) {
+                            continue;
+                        }
                         if (stock.nextReport() != lastDue[i]) {
                             reported[i]++;
                             lastDue[i] = stock.nextReport();
@@ -671,6 +684,9 @@ class BalanceTest {
                         continue;
                     }
                     Market.Stock stock = market.stock(ticker);
+                    if (stock == null) {
+                        continue;
+                    }
                     long until = stock.nextReport() - market.currentStep();
                     long shares = exchange.account(ids[i]).balance() / stock.midCents() * 9 / 10;
                     // Within the last open stretch before the report: two hours missed every report due at the first hour of a day.

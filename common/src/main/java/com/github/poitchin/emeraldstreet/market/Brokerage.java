@@ -238,6 +238,7 @@ final class Brokerage {
         if (held + shares > Exchange.MAX_HOLDING) {
             return Result.LIMIT_REACHED;
         }
+        boolean penny = stock.priceCents() < Achievements.PENNY_STOCK_CENTS && shares >= Achievements.PENNY_STOCK_SHARES;
         Pricing.Fill fill = Pricing.buy(company, stock.priceCents(), shares);
         if (held >= 0 && !borrow && fill.total() > account.balance()) {
             return Result.INSUFFICIENT_FUNDS;
@@ -250,7 +251,7 @@ final class Brokerage {
             });
             if (result == Result.OK) {
                 noteOrder(account, fill);
-                noteBuy(account);
+                noteBuy(account, penny);
             }
             return result;
         }
@@ -260,15 +261,22 @@ final class Brokerage {
         stock.move(fill.impact());
         noteOrder(account, fill);
         if (held >= 0) {
-            noteBuy(account);
+            noteBuy(account, penny);
         }
         return Result.OK;
     }
 
     static void noteBuy(Account account) {
+        noteBuy(account, false);
+    }
+
+    static void noteBuy(Account account, boolean penny) {
         account.addAchievement(Achievements.VISIONARY);
         if (account.companiesHeld() >= Achievements.DIVERSIFIED_COMPANIES) {
             account.addAchievement(Achievements.DIVERSIFIED);
+        }
+        if (penny) {
+            account.addAchievement(Achievements.PENNY_STOCK);
         }
     }
 

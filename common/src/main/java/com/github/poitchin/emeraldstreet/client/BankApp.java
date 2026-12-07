@@ -62,7 +62,7 @@ final class BankApp extends TerminalApp {
         holdings = new HoldingsView(screen, screen::showCompany);
     }
 
-    /** What closing everything would leave, as a share of what's borrowed, in percent: 0 with nothing borrowed against. */
+    /** What closing everything would leave, as a share of the size of every position, shorts included, in percent: 0 with none. */
     static int marginLevel(TerminalUpdate state) {
         return state.exposure() > 0 ? (int) (state.marginValue() * 100 / state.exposure()) : 0;
     }
@@ -378,7 +378,7 @@ final class BankApp extends TerminalApp {
         int width = Math.min(pageWidth(), large() ? 240 : 220);
         int y = column.y();
         y = figure(graphics, x, width, 0, y, Component.translatable("emeraldstreet.bank.worth"), Money.format(state.balance() + stocks),
-                textColor(), textColor(), Component.translatable("emeraldstreet.help.net_worth"));
+                textColor(), textColor(), Glossary.NET_WORTH.help());
         y = figure(graphics, x, width, 6, y, Component.translatable("emeraldstreet.bank.cash"), Money.format(cash),
                 mutedColor(), mutedColor(), null);
         y = figure(graphics, x, width, 6, y, Component.translatable("emeraldstreet.bank.stocks"), Money.format(stocks),
@@ -389,10 +389,10 @@ final class BankApp extends TerminalApp {
         }
         y = figureRule(graphics, x, width, y);
         y = figure(graphics, x, width, 0, y, Component.translatable("emeraldstreet.bank.can_spend"), Money.format(free),
-                textColor(), textColor(), Component.translatable("emeraldstreet.help.free_to_withdraw"));
+                textColor(), textColor(), Glossary.FREE_TO_WITHDRAW.help());
         if (heldBack > 0) {
             y = figure(graphics, x, width, 6, y, Component.translatable("emeraldstreet.bank.held_back_line"), Money.format(heldBack),
-                    mutedColor(), mutedColor(), Component.translatable("emeraldstreet.help.held_back"));
+                    mutedColor(), mutedColor(), Glossary.HELD_BACK.help());
             if (taxSetAside > 0) {
                 y = figure(graphics, x, width, 12, y, Component.translatable("emeraldstreet.bank.tax_set_aside_line"), Money.format(taxSetAside),
                         mutedColor(), mutedColor(), null);
@@ -400,7 +400,7 @@ final class BankApp extends TerminalApp {
         }
         y = figureRule(graphics, x, width, y);
         y = figure(graphics, x, width, 0, y, Component.translatable("emeraldstreet.bank.realized_line"), signedArrow(state.realized()),
-                mutedColor(), changeColor(state.realized()), help("realized"));
+                mutedColor(), changeColor(state.realized()), Glossary.REALIZED.help());
         if (state.tax().arrears() > 0) {
             column.gap(y - column.y() + 4).line(Component.translatable("emeraldstreet.bank.arrears"), downColor());
         }
@@ -470,7 +470,7 @@ final class BankApp extends TerminalApp {
         column.line(Component.translatable("emeraldstreet.bank.card.spends", Money.format(
                         Math.min(owing.withdrawable(), use.perDay() == 0 ? Long.MAX_VALUE
                                 : Math.max(0, use.perDay() - use.spentToday()) * com.github.poitchin.emeraldstreet.market.Money.CENTS_PER_EMERALD))), textColor())
-                .help(Component.translatable("emeraldstreet.help.card_spends"));
+                .help(Glossary.CARD_SPENDS.help());
         column.line(use.perDay() == 0 ? Component.translatable("emeraldstreet.bank.card.no_limit")
                 : Component.translatable("emeraldstreet.bank.card.limit", use.perDay(), use.spentToday()), mutedColor());
         column.line(use.hoursAgo() < 0 ? Component.translatable("emeraldstreet.bank.card.never_used")
@@ -493,9 +493,9 @@ final class BankApp extends TerminalApp {
         y = figure(graphics, x, width, 0, y, Component.translatable("emeraldstreet.bank.borrowed"),
                 Component.translatable("emeraldstreet.bank.of_limit", Money.format(state.borrowed()),
                         Money.format(state.tax().owing().trusted())).getString(),
-                textColor(), textColor(), trustHelp("borrowed"));
+                textColor(), textColor(), trustHelp(Glossary.BORROWED));
         y = figure(graphics, x, width, 0, y, Component.translatable("emeraldstreet.bank.margin_line"), level + "%",
-                textColor(), level < MARGIN_WARNING_PERCENT ? downColor() : textColor(), help("margin_level"));
+                textColor(), level < MARGIN_WARNING_PERCENT ? downColor() : textColor(), Glossary.MARGIN_LEVEL.help());
         y = figure(graphics, x, width, 0, y, Component.translatable("emeraldstreet.bank.margin_call_line"), MARGIN_CALL_PERCENT + "%",
                 mutedColor(), mutedColor(), null);
         graphics.horizontalLine(x, x + width - 1, y + 1, gridColor());

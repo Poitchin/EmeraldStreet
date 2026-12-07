@@ -2,6 +2,7 @@ package com.github.poitchin.emeraldstreet.market;
 
 import com.github.poitchin.emeraldstreet.market.Exchange.Employed;
 import com.github.poitchin.emeraldstreet.market.Exchange.Result;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -9,6 +10,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -19,6 +21,7 @@ import java.util.UUID;
  */
 final class Companies {
     private final Exchange exchange;
+    private final Map<UUID, UUID> shownIds = new HashMap<>();
 
     Companies(Exchange exchange) {
         this.exchange = exchange;
@@ -154,6 +157,7 @@ final class Companies {
         // The former staff have moved into the company. A startup took the idea, and any other type leaves it for later. Cover-ups
         // stay with the owner.
         keepLegacy(owner, legacy.takenOverBy(type));
+        account.addAchievement(Achievements.UNDER_NEW_MANAGEMENT);
         return Result.OK;
     }
 
@@ -182,6 +186,23 @@ final class Companies {
         return trader == null || exchange.desk.retired(trader) ? null : trader.person();
     }
 
+    /**
+     * The ID clients know this person by. Their own never leaves the server, because everything hidden about them is drawn from it
+     * by code anyone can read. This one is mixed with the market's seed, which never leaves the server either.
+     */
+    UUID shownId(UUID personId) {
+        Objects.requireNonNull(personId);
+        return shownIds.computeIfAbsent(personId,
+                id -> UUID.nameUUIDFromBytes((exchange.market.seed() + "/shown/" + id).getBytes(StandardCharsets.UTF_8)));
+    }
+
+    /** The own ID of whoever clients know by {@code shown}: someone in the pool or on a company's books, or empty for anyone else. */
+    Optional<UUID> personShownAs(UUID shown) {
+        Set<UUID> known = employed();
+        exchange.pool.people().forEach(person -> known.add(person.id()));
+        return known.stream().filter(id -> shownId(id).equals(shown)).findFirst();
+    }
+
     /** Server-side employment history for this person. */
     public Pool.Career career(UUID id) {
         Pool.Member member = exchange.pool.member(id);
@@ -205,6 +226,7 @@ final class Companies {
         Set<UUID> active = new HashSet<>(employed);
         exchange.pool.free(Set.of()).forEach(person -> active.add(person.id()));
         exchange.companies.values().forEach(company -> company.pruneCheckedReferences(active));
+        shownIds.keySet().retainAll(active);
     }
 
     /** What this person's CV and asking pay would be for this owner's company, or null if either doesn't exist. */
@@ -247,7 +269,9 @@ final class Companies {
             if (person == null) {
                 return Result.NO_SUCH_PERSON;
             }
-            if (company.vaultCents() - company.wagesDueCents() < company.severanceFor(person)) {
+            boolean executive = person.role() == Staff.Role.MANAGER || person.role() == Staff.Role.ACCOUNTANT;
+            long severance = company.severanceFor(person);
+            if (company.vaultCents() - company.wagesDueCents() < severance) {
                 return Result.VAULT_TOO_LOW;
             }
             double bookBefore = company.bookPerShare();
@@ -255,6 +279,9 @@ final class Companies {
             exchange.pool.noteLeft(personId, company.name(), false);
             noteListingCost(company, bookBefore);
             exchange.listings.refreshBook(company);
+            if (executive && severance > 0) {
+                exchange.account(owner).addAchievement(Achievements.GOLDEN_PARACHUTE);
+            }
             return Result.OK;
         });
     }
@@ -298,6 +325,7 @@ final class Companies {
             noteListingCost(company, bookBefore);
             exchange.listings.refreshBook(company);
             company.markReferenceChecked(personId);
+            exchange.account(owner).addAchievement(Achievements.DUE_DILIGENCE);
             return Result.OK;
         });
     }
@@ -344,6 +372,42 @@ final class Companies {
                 return Result.TRANSFER_COOLDOWN;
             }
             company.transfer(staff, newRole);
+            return Result.OK;
+        });
+    }
+
+    /**
+     * Pays a one-off bonus of {@link Staff#BONUS_DAYS} days of their pay from the vault, lifting morale and adding to their
+     * savings, once every {@link Staff#BONUS_COOLDOWN_DAYS} company-clock days.
+     */
+    public Result payBonus(UUID owner, UUID personId) {
+        return exchange.withCompany(owner, company -> {
+            if (!exchange.companiesEnabled) {
+                return Result.COMPANIES_DISABLED;
+            }
+            if (company.listing().map(Listing::receivership).orElse(false)) {
+                return Result.IN_RECEIVERSHIP;
+            }
+            Staff staff = company.employee(personId);
+            if (staff == null) {
+                return Result.NO_SUCH_PERSON;
+            }
+            if (company.strike().map(strike -> strike.striking(personId)).orElse(false)) {
+                return Result.CANNOT_BONUS;
+            }
+            if (!staff.canBonus(company.clock())) {
+                return Result.BONUS_COOLDOWN;
+            }
+            long bonus = staff.bonusCents();
+            if (company.vaultCents() - company.wagesDueCents() < bonus) {
+                return Result.VAULT_TOO_LOW;
+            }
+            double bookBefore = company.bookPerShare();
+            company.payFromVault(bonus);
+            payStaff(company, personId, bonus);
+            staff.giveBonus(company.clock());
+            noteListingCost(company, bookBefore);
+            exchange.listings.refreshBook(company);
             return Result.OK;
         });
     }
@@ -551,6 +615,7 @@ final class Companies {
             case STRIKE_STARTED -> {
                 account.addNotice("strike_started", Integer.toString(staffNews.line()), company.name(),
                         Money.format(staffNews.cents()));
+                account.addAchievement(Achievements.INDUSTRIAL_RELATIONS);
                 notifyShareholders(company, "shareholder_strike");
                 news.add(exchange.market.report("strike_started", -1, company.name()));
             }
@@ -586,6 +651,7 @@ final class Companies {
             kept.add(company.coverUp(settled, exchange.today()));
             keepLegacy(owner, exchange.legacies.getOrDefault(owner, PlayerCompany.Legacy.NONE).withCoverUps(kept));
             account.addNotice("scandal_covered_up", company.name(), Money.format(paid), Long.toString(Scandal.HIDDEN_DAYS));
+            account.addAchievement(Achievements.WINDOW_DRESSING);
         } else {
             account.addNotice("scandal_disclosed", company.name(), Money.format(paid));
             notifyShareholders(company, "shareholder_scandal");
@@ -663,6 +729,7 @@ final class Companies {
         // Whatever took the balance below 0 is arrears, as unpaid tax is, so a cost the owner can't pay stays a debt and is never forgiven.
         account.noteLateArrears(Math.max(0, charged) + fine, fine);
         account.addNotice("scandal_exposed", coverUp.company(), Money.format(fromVault + charged), Money.format(fine));
+        account.addAchievement(Achievements.NO_COMMENT);
         String name = account.name().isEmpty() ? "?" : account.name();
         int line = (int) Math.floorMod(coverUp.seed(), (long) Scandal.EXPOSED_LINES);
         news.add(exchange.market.report("cover_up_exposed_" + line, -1, coverUp.company(), name));
@@ -766,6 +833,7 @@ final class Companies {
             rival.hire(Staff.poached(who, type, offer.role(), offer.payCents(), rival.clock()));
             exchange.pool.noteHired(offer.trader());
             poacher.addNotice("poach_joined", person.name(), rival.name());
+            poacher.addAchievement(Achievements.TALENT_ACQUISITION);
             boss.addNotice("poach_left", person.name(), rival.name());
             news.add(exchange.market.report("company_poached", 0, person.name(), rival.name(), employer.name()));
         }
@@ -949,6 +1017,7 @@ final class Companies {
         Account account = exchange.account(owner);
         String idea = company.decision(Venture.class).map(Venture::ideaArg).orElse("");
         account.addNotice("venture_acquired", company.name(), Money.format(price), idea);
+        account.addAchievement(Achievements.EXIT_STRATEGY);
         news.add(exchange.market.report("company_acquired", 1, company.name(), idea));
         windUp(owner, company, news);
         forgetIdea(owner);
@@ -1036,6 +1105,7 @@ final class Companies {
             if (milestone > 0) {
                 notifyShareholders(company, "shareholder_milestone", Integer.toString(milestone));
             }
+            exchange.account(owner).addAchievement(Achievements.SCALING_UP);
             return Result.OK;
         });
     }
@@ -1100,6 +1170,7 @@ final class Companies {
             exchange.ledger.add(Ledger.Line.LOANS_WRITTEN_OFF, lost);
             exchange.treasury.recordDefault(owner, exchange.today());
             exchange.account(owner).addNotice("loan_default", company.name(), Money.format(lost), Long.toString(Treasury.LOAN_BAN_DAYS));
+            exchange.account(owner).addAchievement(Achievements.HAIRCUT);
         }
     }
 
@@ -1268,6 +1339,7 @@ final class Companies {
                     repayToTreasury(company.repayLoan());
                     if (company.loanCents() == 0) {
                         account.addNotice("loan_repaid", company.name());
+                        account.addAchievement(Achievements.GOOD_CREDIT);
                     }
                 }
             }

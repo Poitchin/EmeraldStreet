@@ -1,0 +1,20 @@
+{
+  "parent": "emeraldstreet:going_public",
+  "display": {
+    "icon": {
+      "id": "minecraft:gold_ingot"
+    },
+    "title": {
+      "translate": "advancements.emeraldstreet.greater_fool.title"
+    },
+    "description": {
+      "translate": "advancements.emeraldstreet.greater_fool.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

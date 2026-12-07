@@ -304,6 +304,51 @@ class TerminalThemeTest {
         }
     }
 
+    /** The handbook's sprites, under {@code textures/gui/sprites/handbook/}. */
+    private static final String[] HANDBOOK_SPRITES = {"cover", "page", "spine", "rule"};
+
+    @Test
+    void theHandbookHasEverySprite() throws IOException {
+        for (String sprite : HANDBOOK_SPRITES) {
+            assertNotNull(handbookImage(sprite), "the handbook has no " + sprite);
+        }
+    }
+
+    /**
+     * The handbook is ink on cream whatever the theme, so its inks are measured once: on the page, and on a link inked behind under the mouse
+     * (the screen's {@code FIELD}).
+     */
+    @Test
+    void theHandbookIsReadableWhateverTheTheme() throws IOException {
+        int page = middleOf(handbookImage("page"), "the handbook's page");
+        assertClose(HandbookScreen.PAGE, page, "the handbook's PAGE and its page sprite");
+        String[] names = {"ink", "grey ink", "link ink"};
+        int[] inks = {HandbookScreen.INK, HandbookScreen.GREY_INK, HandbookScreen.LINK_INK};
+        List<Pair> pairs = new ArrayList<>();
+        for (int i = 0; i < inks.length; i++) {
+            pairs.add(new Pair(names[i], inks[i], "page", page));
+            pairs.add(new Pair(names[i], inks[i], "a link under the mouse", HandbookScreen.FIELD));
+        }
+        List<String> failures = new ArrayList<>();
+        System.out.println("\nhandbook: ink on the page, contrast ratio (WCAG, " + MINIMUM + " needed)");
+        for (Pair pair : pairs) {
+            double ratio = pair.ratio();
+            System.out.printf(Locale.ROOT, "  %-26s on %-24s #%06X on #%06X  %5.2f%s%n", pair.text(), pair.background(), pair.color() & 0xFFFFFF,
+                    pair.under() & 0xFFFFFF, ratio, ratio < MINIMUM ? "  TOO LOW" : "");
+            if (ratio < MINIMUM) {
+                failures.add("handbook: " + pair.text() + " on " + pair.background() + " is " + String.format(Locale.ROOT, "%.2f", ratio));
+            }
+        }
+        assertTrue(failures.isEmpty(), String.join("\n", failures));
+    }
+
+    private static BufferedImage handbookImage(String sprite) throws IOException {
+        String path = "/assets/emeraldstreet/textures/gui/sprites/handbook/" + sprite + ".png";
+        try (InputStream in = TerminalThemeTest.class.getResourceAsStream(path)) {
+            return in == null ? null : ImageIO.read(in);
+        }
+    }
+
     @Test
     void everyCardDesignHasAPreviewSprite() throws IOException {
         for (String design : CardDesign.ALL) {

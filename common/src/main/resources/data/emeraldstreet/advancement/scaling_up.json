@@ -1,0 +1,20 @@
+{
+  "parent": "emeraldstreet:under_new_management",
+  "display": {
+    "icon": {
+      "id": "emeraldstreet:office_chair"
+    },
+    "title": {
+      "translate": "advancements.emeraldstreet.scaling_up.title"
+    },
+    "description": {
+      "translate": "advancements.emeraldstreet.scaling_up.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

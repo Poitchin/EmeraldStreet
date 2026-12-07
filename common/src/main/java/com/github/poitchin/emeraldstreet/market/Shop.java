@@ -114,6 +114,9 @@ final class Shop {
         if (id.equals(Achievements.SUIT)) {
             account.addAchievement(Achievements.DRESSED_FOR_SUCCESS);
         }
+        if (id.equals(Achievements.EMERALD_CLUB)) {
+            account.addAchievement(Achievements.MEMBERS_ONLY);
+        }
         if (id.equals(Achievements.NETHER_ESTATE)) {
             account.addAchievement(Achievements.LANDED_GENTRY);
         }
@@ -210,6 +213,7 @@ final class Shop {
         }
         if (!exclusion.isEmpty()) {
             account.addNotice("claim_excluded_" + exclusion);
+            account.addAchievement(Achievements.READ_THE_FINE_PRINT);
             return Claim.EXCLUDED;
         }
         if (paid.isEmpty()) {
@@ -231,6 +235,7 @@ final class Shop {
         } else {
             account.addNotice("claim_settled", lost, paid);
         }
+        account.addAchievement(Achievements.LIKE_FOR_LIKE);
         return Claim.SETTLED;
     }
 

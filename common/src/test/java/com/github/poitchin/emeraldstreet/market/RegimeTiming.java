@@ -109,7 +109,10 @@ final class RegimeTiming {
     private static void buyEverything(Exchange exchange, UUID player, int slicesLeft) {
         long each = exchange.account(player).balance() / slicesLeft * 9 / 10 / TestCompanies.ALL.size();
         for (Company company : TestCompanies.ALL) {
-            buyWhatFits(exchange, player, company.ticker(), each / exchange.market().stock(company.ticker()).midCents());
+            Market.Stock stock = exchange.market().stock(company.ticker());
+            if (stock != null) {
+                buyWhatFits(exchange, player, company.ticker(), each / stock.midCents());
+            }
         }
     }
 

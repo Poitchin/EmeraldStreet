@@ -39,7 +39,7 @@ public final class Exchange {
     public static final double INITIAL_MARGIN = 0.5;
     /** Below this, the exchange starts closing positions. */
     public static final double MAINTENANCE_MARGIN = 0.25;
-    static final double WARNING_MARGIN = 0.35;
+    public static final double WARNING_MARGIN = 0.35;
     /** What every account may borrow before it has paid anything: see {@link Brokerage#borrowLimit}. */
     public static final long BORROW_BASE_CENTS = 500 * Money.CENTS_PER_EMERALD;
     /** Charged each day on loans and on the value of shorts. */
@@ -100,6 +100,10 @@ public final class Exchange {
         TRANSFER_COOLDOWN,
         /** That employee is on strike or considering a rival's offer and cannot be transferred now. */
         CANNOT_TRANSFER,
+        /** That employee received a bonus recently and must wait out the cooldown. */
+        BONUS_COOLDOWN,
+        /** That employee is currently on strike and cannot be given a bonus instead of answering the strike. */
+        CANNOT_BONUS,
         /** The account has no card that's honoured, so there's nothing to cancel. */
         NO_CARD,
         /** A card is already paid for and waits to be handed over: room in the inventory first, then another. */
@@ -282,74 +286,112 @@ public final class Exchange {
     }
 
     private void settle(Account account, Market.Delisted delisted) {
+        settle(account, delisted, false);
+    }
+
+    private void settle(Account account, Market.Delisted delisted, boolean bankrupt) {
         String ticker = delisted.ticker();
         account.forgetStock(ticker);
+        String orderNotice = bankrupt ? "order_bankrupt" : "order_delisted";
         for (PendingOrder order : account.orders()) {
             if (order.ticker().equals(ticker)) {
                 account.removeOrder(order.id());
-                account.addNotice("order_delisted", Long.toString(order.shares()), ticker);
+                account.addNotice(orderNotice, Long.toString(order.shares()), ticker);
             }
         }
         long held = account.shares(ticker);
         Ledger.Before before = Ledger.Before.of(account);
+        String activity = bankrupt ? "bankrupt" : "delist";
         if (held > 0) {
             long received = held * delisted.lowCents();
-            account.addAchievement(Achievements.CONVERSATION_PIECE);
             account.recordSell(ticker, held, received);
-            account.recordActivity(today(), "delist", received, ticker);
-            account.addNotice("delisted_paid", Long.toString(held), ticker, Money.format(received));
+            account.recordActivity(today(), activity, received, ticker);
+            account.addNotice(bankrupt ? "bankrupt_paid" : "delisted_paid", Long.toString(held), ticker, Money.format(received));
         } else if (held < 0) {
             long paid = -held * delisted.highCents();
             account.recordBuy(ticker, -held, paid);
-            account.recordActivity(today(), "delist", -paid, ticker);
-            account.addNotice("delisted_owed", Long.toString(-held), ticker, Money.format(paid));
+            account.recordActivity(today(), activity, -paid, ticker);
+            account.addNotice(bankrupt ? "bankrupt_owed" : "delisted_owed", Long.toString(-held), ticker, Money.format(paid));
         }
-        ledgerOf(account).recordDelisting(before, account);
+        if (bankrupt) {
+            ledgerOf(account).recordBankruptcy(before, account);
+        } else {
+            ledgerOf(account).recordDelisting(before, account);
+        }
+    }
+
+    /**
+     * Liquidates any non-player company whose cumulative fair value has fallen to {@link Market#BANKRUPTCY_LOG} and
+     * relists any company whose restructuring cooldown has ended. Runs at midnight, before splits.
+     */
+    private List<News> restructure() {
+        List<News> news = new ArrayList<>();
+        List<Market.Delisted> bankrupt = market.bankruptDue();
+        if (!bankrupt.isEmpty()) {
+            List<Account> everyone = accounts.entrySet().stream().sorted(Map.Entry.comparingByKey()).map(Map.Entry::getValue).toList();
+            for (Market.Delisted delisted : bankrupt) {
+                everyone.forEach(account -> settle(account, delisted, true));
+                desk.forget(delisted.ticker());
+                news.add(market.report("bankrupt", -1, delisted.ticker()));
+            }
+        }
+        for (String ticker : market.relistDue()) {
+            news.add(market.report("relisted", 1, ticker));
+        }
+        return news;
     }
 
     /**
      * Splits each stock that has risen to {@link Company#SPLIT_RATIO} times its starting price, and reverse splits each that has
      * fallen to one over it, so that a share stays something a player can buy and a price can still move by a cent. A split
      * changes no position's value. Shares a reverse split can't keep whole are settled like a delisting, between price and fair
-     * value, so pushing a price toward a split pays nothing. Runs at midnight, when the market is closed.
+     * value, so pushing a price toward a split pays nothing. Also updates visible-price creditor watch. Runs at midnight.
      */
     private List<News> splitShares() {
         List<News> news = new ArrayList<>();
         List<Account> everyone = accounts.entrySet().stream().sorted(Map.Entry.comparingByKey()).map(Map.Entry::getValue).toList();
         for (Market.Stock stock : market.stocks()) {
-            int direction = stock.splitDue();
-            if (direction == 0) {
-                continue;
-            }
-            String ticker = stock.company().ticker();
-            int ratio = Company.SPLIT_RATIO;
-            double price = stock.priceCents();
-            double fair = Math.exp(stock.logFair);
-            for (Account account : everyone) {
-                for (PendingOrder order : account.orders()) {
-                    if (order.ticker().equals(ticker)) {
-                        account.removeOrder(order.id());
-                        account.addNotice("order_split", Long.toString(order.shares()), ticker);
+            for (int round = 0; round < 4; round++) {
+                int direction = stock.splitDue();
+                if (direction == 0) {
+                    break;
+                }
+                String ticker = stock.company().ticker();
+                int ratio = Company.SPLIT_RATIO;
+                double price = stock.priceCents();
+                double fair = Math.exp(stock.logFair);
+                for (Account account : everyone) {
+                    for (PendingOrder order : account.orders()) {
+                        if (order.ticker().equals(ticker)) {
+                            account.removeOrder(order.id());
+                            account.addNotice("order_split", Long.toString(order.shares()), ticker);
+                        }
+                    }
+                    long held = account.shares(ticker);
+                    long left = direction < 0 ? held % ratio : 0;
+                    if (left != 0) {
+                        Ledger.Before before = Ledger.Before.of(account);
+                        long count = Math.abs(left);
+                        long cents = left > 0 ? (long) Math.floor(count * Math.min(price, fair)) : (long) Math.ceil(count * Math.max(price, fair));
+                        account.settleFraction(ticker, count, cents);
+                        ledgerOf(account).recordSplit(before, account);
+                        account.addNotice(left > 0 ? "split_fraction_paid" : "split_fraction_owed", Long.toString(count), ticker, Money.format(cents));
+                    }
+                    account.splitShares(ticker, direction, ratio);
+                    if (held > 0) {
+                        account.addAchievement(direction > 0 ? Achievements.TO_THE_MOON : Achievements.BAGHOLDER);
+                    }
+                    if (held != 0) {
+                        account.addNotice(direction > 0 ? "split" : "reverse_split", ticker, Long.toString(Math.abs(account.shares(ticker))));
                     }
                 }
-                long held = account.shares(ticker);
-                long left = direction < 0 ? held % ratio : 0;
-                if (left != 0) {
-                    Ledger.Before before = Ledger.Before.of(account);
-                    long count = Math.abs(left);
-                    long cents = left > 0 ? (long) Math.floor(count * Math.min(price, fair)) : (long) Math.ceil(count * Math.max(price, fair));
-                    account.settleFraction(ticker, count, cents);
-                    ledgerOf(account).recordSplit(before, account);
-                    account.addNotice(left > 0 ? "split_fraction_paid" : "split_fraction_owed", Long.toString(count), ticker, Money.format(cents));
-                }
-                account.splitShares(ticker, direction, ratio);
-                if (held != 0) {
-                    account.addNotice(direction > 0 ? "split" : "reverse_split", ticker, Long.toString(Math.abs(account.shares(ticker))));
-                }
+                stock.split(direction, market.currentStep());
+                desk.split(ticker, direction);
+                news.add(market.report(direction > 0 ? "split" : "reverse_split", direction, ticker, Integer.toString(ratio)));
             }
-            stock.split(direction, market.currentStep());
-            desk.split(ticker, direction);
-            news.add(market.report(direction > 0 ? "split" : "reverse_split", direction, ticker, Integer.toString(ratio)));
+            if (stock.updateDistress()) {
+                news.add(market.report("distressed", -1, stock.company().ticker()));
+            }
         }
         return news;
     }
@@ -562,6 +604,7 @@ public final class Exchange {
      */
     static final List<Phase> PHASES = List.of(
             new Phase("prices", ALWAYS, (exchange, hour) -> hour.news.addAll(exchange.market.step())),
+            new Phase("restructuring", MIDNIGHT, (exchange, hour) -> hour.news.addAll(exchange.restructure())),
             new Phase("splits", MIDNIGHT, (exchange, hour) -> hour.news.addAll(exchange.splitShares())),
             new Phase("reports", OPEN, (exchange, hour) -> exchange.market.publishReports()),
             // A story's verdict waits for the open, as a report does, so nobody misses one overnight.
@@ -928,6 +971,16 @@ public final class Exchange {
         return firms.person(id);
     }
 
+    /** The ID clients know this person by, which tells them nothing. Every packet that names someone sends this, never their own. */
+    public UUID shownId(UUID personId) {
+        return firms.shownId(personId);
+    }
+
+    /** The own ID of whoever clients know by {@code shown}, if there is such a person. */
+    public Optional<UUID> personShownAs(UUID shown) {
+        return firms.personShownAs(shown);
+    }
+
     /** Server-side employment history for this person. */
     public Pool.Career career(UUID id) {
         return firms.career(id);
@@ -960,6 +1013,10 @@ public final class Exchange {
 
     public Result transferRole(UUID owner, UUID personId, Staff.Role newRole) {
         return firms.transferRole(owner, personId, newRole);
+    }
+
+    public Result payBonus(UUID owner, UUID personId) {
+        return firms.payBonus(owner, personId);
     }
 
     public Result answerRaise(UUID owner, UUID personId, boolean grant, long cents) {

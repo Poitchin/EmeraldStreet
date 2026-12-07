@@ -291,4 +291,144 @@ class MoraleTest {
         assertEquals(old.target(true, false, Staff.Outlook.USUAL), old.morale(), 1e-9, "someone from before morale starts at their target");
         assertTrue(Trader.Record.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"weeks_traded\": 4}")).getOrThrow().jobsQuit() == 0);
     }
+
+    @Test
+    void aOneOffBonusLiftsMoraleAndSavingsWithoutRaisingPayAndRespectsCooldown() {
+        Exchange exchange = founded(3, QUARRY);
+        PlayerCompany company = exchange.company(OWNER).orElseThrow();
+        Staff worker = company.staff().stream().filter(s -> s.role() == Staff.Role.WORKER).findFirst().orElseThrow();
+        long payBefore = worker.payCents();
+        long bonus = worker.bonusCents();
+        assertEquals(Staff.BONUS_DAYS * payBefore, bonus);
+
+        // Drive morale down into LEAVING with a prior review so we can verify mood, moodCauses, and leavingPaydays recover.
+        worker.spirits.morale = 0.25;
+        worker.spirits.mood = Staff.LEAVING;
+        worker.spirits.leavingPaydays = 2;
+        worker.reviewState.moodCauses = Staff.CAUSE_BAD_WEEK | Staff.CAUSE_LOW_SAVINGS;
+
+        long vaultBefore = company.vaultCents();
+        long wagesBefore = exchange.ledger().total(Ledger.Line.COMPANY_WAGES);
+        long hiredBefore = exchange.traderBook().total(Ledger.Line.HIRED_WAGES);
+        long savingsBefore = exchange.pool().member(worker.person()).savingsCents;
+
+        assertEquals(Exchange.Result.OK, exchange.payBonus(OWNER, worker.person()));
+        assertEquals(payBefore, worker.payCents(), "a one-off bonus must not raise daily pay");
+        assertEquals(vaultBefore - bonus, company.vaultCents());
+        assertEquals(wagesBefore + bonus, exchange.ledger().total(Ledger.Line.COMPANY_WAGES));
+        assertEquals(hiredBefore + bonus, exchange.traderBook().total(Ledger.Line.HIRED_WAGES));
+        assertEquals(savingsBefore + bonus, exchange.pool().member(worker.person()).savingsCents, "bonus tops up pool savings");
+        assertEquals(0.40, worker.morale(), 1e-9);
+        assertEquals(2, worker.mood(), "crossing 0.30 improves reviewed mood from LEAVING to Disgruntled right away");
+        assertEquals(0, worker.spirits.leavingPaydays, "leaving streak resets when mood rises out of LEAVING");
+        assertEquals(0, exchange.ledgerMismatch());
+        assertEquals(0, exchange.wagesMismatch());
+
+        // Immediate repeat is blocked by cooldown, and cooldown survives save/load.
+        assertEquals(Exchange.Result.BONUS_COOLDOWN, exchange.payBonus(OWNER, worker.person()));
+        assertEquals(Staff.BONUS_COOLDOWN_DAYS, worker.bonusCooldownDays(company.clock()));
+        var packet = com.github.poitchin.emeraldstreet.network.TerminalCompany.of(exchange, company, OWNER);
+        var staffView = packet.staff().stream().filter(p -> p.name().equals(worker.name())).findFirst().orElseThrow();
+        assertEquals(Staff.BONUS_COOLDOWN_DAYS, staffView.reviewView().bonusStatus());
+        assertFalse(staffView.reviewView().canBonus());
+
+        Exchange loaded = TestCompanies.synced(Exchange.CODEC.parse(JsonOps.INSTANCE,
+                Exchange.CODEC.encodeStart(JsonOps.INSTANCE, exchange).getOrThrow()).getOrThrow());
+        assertEquals(Exchange.Result.BONUS_COOLDOWN, loaded.payBonus(OWNER, worker.person()));
+
+        // Advance the full cooldown and confirm it unlocks and clears moodCauses when reaching Content.
+        for (int d = 0; d < Staff.BONUS_COOLDOWN_DAYS; d++) {
+            day(loaded);
+            TestCompanies.grantRaises(loaded, OWNER);
+        }
+        PlayerCompany reloadedCompany = loaded.company(OWNER).orElseThrow();
+        Staff reloadedWorker = reloadedCompany.employee(worker.person());
+        assertTrue(reloadedWorker.canBonus(reloadedCompany.clock()));
+        reloadedWorker.spirits.morale = 0.50;
+        reloadedWorker.spirits.mood = 1;
+        reloadedWorker.reviewState.moodCauses = Staff.CAUSE_BAD_WEEK;
+        assertEquals(Exchange.Result.OK, loaded.payBonus(OWNER, worker.person()));
+        assertEquals(0, reloadedWorker.mood(), "crossing 0.60 immediately reaches Content");
+        assertEquals(0, reloadedWorker.moodCauses(), "reaching Content clears mood causes");
+        assertEquals(0, loaded.ledgerMismatch());
+        assertEquals(0, loaded.wagesMismatch());
+    }
+
+    @Test
+    void bonusGuardsEnforceStrikeVaultReceivershipAndListedBook() {
+        Exchange exchange = founded(4, QUARRY);
+        PlayerCompany company = exchange.company(OWNER).orElseThrow();
+        Staff worker = company.staff().stream().filter(s -> s.role() == Staff.Role.WORKER).findFirst().orElseThrow();
+
+        // Missing person & disabled companies.
+        assertEquals(Exchange.Result.NO_SUCH_PERSON, exchange.payBonus(OWNER, new UUID(9, 9)));
+        exchange.setCompaniesEnabled(false);
+        assertEquals(Exchange.Result.COMPANIES_DISABLED, exchange.payBonus(OWNER, worker.person()));
+        exchange.setCompaniesEnabled(true);
+
+        // Striking employee cannot be given a bonus instead of answering the strike.
+        for (int d = 0; d < PlayerCompany.PAYDAY_INTERVAL; d++) {
+            day(exchange);
+            TestCompanies.grantRaises(exchange, OWNER);
+        }
+        assertEquals(Exchange.Result.OK, exchange.forceStrike(OWNER));
+        assertEquals(Exchange.Result.CANNOT_BONUS, exchange.payBonus(OWNER, worker.person()));
+        var strikePacket = com.github.poitchin.emeraldstreet.network.TerminalCompany.of(exchange, company, OWNER);
+        var strikingView = strikePacket.staff().stream().filter(p -> p.name().equals(worker.name())).findFirst().orElseThrow();
+        assertEquals(com.github.poitchin.emeraldstreet.network.TerminalCompany.ReviewView.BONUS_BLOCKED,
+                strikingView.reviewView().bonusStatus());
+        assertEquals(Exchange.Result.OK, exchange.answerStrike(OWNER, true));
+        for (int d = 0; d < PlayerCompany.PAYDAY_INTERVAL; d++) {
+            day(exchange);
+        }
+
+        // Vault must keep wages owed intact.
+        company.payFromVault(company.vaultCents() - company.wagesDueCents() - worker.bonusCents() + 1);
+        assertEquals(Exchange.Result.VAULT_TOO_LOW, exchange.payBonus(OWNER, worker.person()));
+
+        // Listed company refreshes book value on bonus payout and records no ledger mismatch.
+        Exchange listedEx = founded(5, QUARRY);
+        for (int d = 0; d < Listing.MIN_DAYS; d++) {
+            day(listedEx);
+            TestCompanies.grantRaises(listedEx, OWNER);
+        }
+        assertEquals(Exchange.Result.OK, listedEx.goPublic(OWNER, "BNUS", 0, 10, 0));
+        PlayerCompany listedCo = listedEx.company(OWNER).orElseThrow();
+        Staff listedWorker = listedCo.staff().getFirst();
+        long priceBefore = listedEx.market().stock("BNUS").midCents();
+        double bookBefore = listedCo.bookPerShare();
+        assertEquals(Exchange.Result.OK, listedEx.payBonus(OWNER, listedWorker.person()));
+        assertTrue(listedCo.bookPerShare() < bookBefore, "paying a bonus lowers book value per share");
+        assertEquals(Math.round(listedCo.bookPerShare()), listedEx.market().stock("BNUS").midCents(),
+                "listed stock price refreshes to new book value");
+        assertTrue(listedEx.market().stock("BNUS").midCents() <= priceBefore);
+        assertEquals(0, listedEx.ledgerMismatch());
+        assertEquals(0, listedEx.wagesMismatch());
+    }
+
+    @Test
+    void bonusFollowsCompanyClockDuringDormancyAndOldSavesAreEligible() {
+        Exchange exchange = founded(6, QUARRY);
+        exchange.setDormancyEnabled(true);
+        exchange.markSeen(OWNER);
+        PlayerCompany company = exchange.company(OWNER).orElseThrow();
+        Staff worker = company.staff().getFirst();
+        assertEquals(Exchange.Result.OK, exchange.payBonus(OWNER, worker.person()));
+
+        // Finish the day the owner was seen, then go offline: calendar days pass without ticking down the bonus cooldown.
+        day(exchange);
+        int cooldownAtLeave = worker.bonusCooldownDays(company.clock());
+        assertEquals(Staff.BONUS_COOLDOWN_DAYS - 1, cooldownAtLeave);
+        for (int d = 0; d < Staff.BONUS_COOLDOWN_DAYS; d++) {
+            day(exchange);
+        }
+        assertEquals(cooldownAtLeave, worker.bonusCooldownDays(company.clock()));
+        assertEquals(Exchange.Result.BONUS_COOLDOWN, exchange.payBonus(OWNER, worker.person()));
+
+        // Old saves without bonus_day load as eligible.
+        var json = Staff.CODEC.encodeStart(JsonOps.INSTANCE, worker).getOrThrow().getAsJsonObject();
+        json.getAsJsonObject("spirits").remove("bonus_day");
+        Staff old = Staff.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+        assertTrue(old.canBonus(company.clock()));
+    }
 }

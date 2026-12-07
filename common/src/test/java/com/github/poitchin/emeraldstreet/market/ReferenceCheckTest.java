@@ -65,14 +65,14 @@ class ReferenceCheckTest {
         TerminalCompany packet = TerminalCompany.of(exchange, company, owner);
         assertEquals(fee, packet.referenceFee());
         TerminalCompany.PersonView checked = packet.candidates().stream()
-                .filter(p -> p.id().equals(candidate.id().toString())).findFirst().orElseThrow();
+                .filter(p -> p.id().equals(exchange.shownId(candidate.id()).toString())).findFirst().orElseThrow();
         assertTrue(checked.reference().checked());
         assertEquals(ref.temperamentTell(), checked.reference().temperamentTell());
         assertEquals(ref.valueTier(), checked.reference().valueTier());
         assertEquals(ref.loyaltyNote(), checked.reference().loyaltyNote());
 
         TerminalCompany.PersonView unchecked = packet.candidates().stream()
-                .filter(p -> !p.id().equals(candidate.id().toString())).findFirst().orElseThrow();
+                .filter(p -> !p.id().equals(exchange.shownId(candidate.id()).toString())).findFirst().orElseThrow();
         assertFalse(unchecked.reference().checked());
     }
 
@@ -180,7 +180,7 @@ class ReferenceCheckTest {
         assertEquals(Exchange.Result.OK, exchange.hire(owner, first.id(), Staff.Role.WORKER));
         TerminalCompany packet = TerminalCompany.of(exchange, company, owner);
         TerminalCompany.PersonView hiredView = packet.staff().stream()
-                .filter(p -> p.id().equals(first.id().toString())).findFirst().orElseThrow();
+                .filter(p -> p.id().equals(exchange.shownId(first.id()).toString())).findFirst().orElseThrow();
         assertTrue(hiredView.reference().checked());
         assertEquals(ref.temperamentTell(), hiredView.reference().temperamentTell());
         assertEquals(ref.loyaltyNote(), hiredView.reference().loyaltyNote());

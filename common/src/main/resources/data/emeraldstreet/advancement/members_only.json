@@ -1,0 +1,20 @@
+{
+  "parent": "emeraldstreet:new_money",
+  "display": {
+    "icon": {
+      "id": "emeraldstreet:emerald_club_card"
+    },
+    "title": {
+      "translate": "advancements.emeraldstreet.members_only.title"
+    },
+    "description": {
+      "translate": "advancements.emeraldstreet.members_only.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

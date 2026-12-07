@@ -1,0 +1,20 @@
+{
+  "parent": "emeraldstreet:past_performance",
+  "display": {
+    "icon": {
+      "id": "emeraldstreet:newspaper"
+    },
+    "title": {
+      "translate": "advancements.emeraldstreet.extra_extra.title"
+    },
+    "description": {
+      "translate": "advancements.emeraldstreet.extra_extra.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

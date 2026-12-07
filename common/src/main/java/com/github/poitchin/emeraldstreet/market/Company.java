@@ -49,6 +49,10 @@ public record Company(String ticker, String name, long startCents, double volati
      */
     private static final double DEPTH_CENTS = 15000 * Money.CENTS_PER_EMERALD;
     static final Pattern TICKER = Pattern.compile("[A-Z0-9]{1,6}");
+    /** Lowest starting price a company file may set (0.25 emeralds), keeping pre-split prices well above {@link Market#MIN_CENTS}. */
+    static final long MIN_START_CENTS = 25;
+    /** Highest starting price a company file may set (500 emeralds), keeping {@link #depthShares()} above 1 even at bankruptcy. */
+    static final long MAX_START_CENTS = 50_000;
     private static final double MAX_VOLATILITY = 0.2;
     private static final double MAX_BETA = 5;
     /** Above about 3%, buying the day before a dividend and selling the day after would pay for its own fees. */
@@ -105,7 +109,7 @@ public record Company(String ticker, String name, long startCents, double volati
     private DataResult<Company> validate() {
         String problem = !TICKER.matcher(ticker).matches() ? "ticker must be 1 to 6 capital letters or digits: " + ticker
                 : name.isBlank() ? "name is empty"
-                : startCents < Market.MIN_CENTS || startCents > Market.MAX_CENTS ? "start_price is out of range"
+                : startCents < MIN_START_CENTS || startCents > MAX_START_CENTS ? "start_price is out of range"
                 : !(volatility >= 0 && volatility <= MAX_VOLATILITY) ? "volatility must be between 0 and " + MAX_VOLATILITY
                 : !(Math.abs(beta) <= MAX_BETA) ? "beta must be between -" + MAX_BETA + " and " + MAX_BETA
                 : !(activityTarget > 0) ? "activity_target must be above 0"
