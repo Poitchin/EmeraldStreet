@@ -40,15 +40,15 @@ class PlayerCompanyTest {
     @Test
     void aNewWorldHasStaffBeforeItsFirstHourOfTrading() {
         Exchange off = TestCompanies.exchange(5);
-        assertEquals(Pool.BASE, off.applicants().size(), "pool is ready before the first hour, even with traders off");
+        assertEquals(Pool.BASE, TestCompanies.applicants(off).size(), "pool is ready before the first hour, even with traders off");
         Exchange on = new Exchange(5);
         on.syncEvents(TestCompanies.EVENTS);
         on.syncStories(TestCompanies.STORIES, true);
         on.setTraders(true, true);
         on.syncCompanies(TestCompanies.ALL, true);
         on.syncTraders(TestCompanies.TRADERS, true);
-        assertEquals(Pool.BASE, on.applicants().size(), "switching traders on does not add traders to applicants");
-        assertEquals(off.applicants().stream().map(Person::id).toList(), on.applicants().stream().map(Person::id).toList());
+        assertEquals(Pool.BASE, TestCompanies.applicants(on).size(), "switching traders on does not add traders to applicants");
+        assertEquals(TestCompanies.applicants(off).stream().map(Person::id).toList(), TestCompanies.applicants(on).stream().map(Person::id).toList());
     }
 
     /**
@@ -59,7 +59,7 @@ class PlayerCompanyTest {
     void refoundingDoesntBringBackStaffWhoJustLeft() {
         Exchange exchange = funded(30_000);
         assertEquals(Exchange.Result.OK, foundCompany(exchange, ALICE, "quarry", "First Rock"));
-        UUID worker = exchange.applicants().get(0).id();
+        UUID worker = TestCompanies.applicants(exchange).get(0).id();
         assertEquals(Exchange.Result.OK, exchange.hire(ALICE, worker, Staff.Role.WORKER));
         days(exchange, 1);
         assertEquals(Exchange.Result.OK, exchange.closeCompany(ALICE));
@@ -140,7 +140,7 @@ class PlayerCompanyTest {
         Exchange exchange = TestCompanies.exchange(seed);
         exchange.setTraders(true, true);
         exchange.step(true);
-        assertEquals(Pool.BASE, exchange.applicants().size());
+        assertEquals(Pool.BASE, TestCompanies.applicants(exchange).size());
         return exchange;
     }
 
@@ -150,7 +150,7 @@ class PlayerCompanyTest {
      */
     private static void hireTheBest(Exchange exchange, UUID owner) {
         BusinessType type = exchange.company(owner).orElseThrow().type().orElseThrow();
-        List<Person> best = exchange.applicants().stream().sorted(Comparator.comparingDouble(person -> -person.skill())).toList();
+        List<Person> best = TestCompanies.applicants(exchange).stream().sorted(Comparator.comparingDouble(person -> -person.skill())).toList();
         int next = 0;
         if (type.officeStaff()) {
             assertEquals(Exchange.Result.OK, exchange.hire(owner, best.get(next++).id(), Staff.Role.MANAGER));
@@ -163,7 +163,7 @@ class PlayerCompanyTest {
 
     /** The first applicant in the pool. */
     private static Person anyApplicant(Exchange exchange) {
-        return exchange.applicants().getFirst();
+        return TestCompanies.applicants(exchange).getFirst();
     }
 
     private static long richest(Exchange exchange, UUID player) {
@@ -186,7 +186,7 @@ class PlayerCompanyTest {
             assertEquals(QUARRY.capitalCents(), exchange.companyStake(ALICE), "nothing put in is taxed on the way out");
             assertEquals(100, exchange.fundCompany(ALICE, 100));
             assertEquals(before - QUARRY.feeCents(), richest(exchange, ALICE), "moving cash into the vault, taxed: " + taxed);
-            for (Person trader : exchange.applicants().stream().limit(4).toList()) {
+            for (Person trader : TestCompanies.applicants(exchange).stream().limit(4).toList()) {
                 assertEquals(Exchange.Result.OK, exchange.hire(ALICE, trader.id(), Staff.Role.WORKER));
             }
             days(exchange, 14);
@@ -268,7 +268,7 @@ class PlayerCompanyTest {
             assertTrue(coop.staff().size() <= COOP.teamSize());
         }
         assertEquals(COOP.teamSize(), coop.staff().size(), "no more workers than the team size");
-        assertEquals(Pool.target(1) - COOP.teamSize(), exchange.applicants().size(), "someone with a job isn't for hire");
+        assertEquals(Pool.target(1) - COOP.teamSize(), TestCompanies.applicants(exchange).size(), "someone with a job isn't for hire");
 
         foundCompany(exchange, BOB, QUARRY.id(), "Rock Solid");
         UUID taken = coop.staff().getFirst().person();
@@ -278,9 +278,9 @@ class PlayerCompanyTest {
         assertEquals(Exchange.Result.OK, exchange.hire(BOB, anyApplicant(exchange).id(), Staff.Role.ACCOUNTANT));
         assertEquals(Exchange.Result.NO_COMPANY, exchange.hire(new UUID(0, 9), anyApplicant(exchange).id(), Staff.Role.WORKER));
 
-        List<UUID> beforeOff = exchange.applicants().stream().map(Person::id).toList();
+        List<UUID> beforeOff = TestCompanies.applicants(exchange).stream().map(Person::id).toList();
         exchange.setTraders(false, true);
-        assertEquals(beforeOff, exchange.applicants().stream().map(Person::id).toList(), "switching traders off leaves applicants untouched");
+        assertEquals(beforeOff, TestCompanies.applicants(exchange).stream().map(Person::id).toList(), "switching traders off leaves applicants untouched");
         assertEquals(Exchange.Result.OK, exchange.hire(BOB, beforeOff.getFirst(), Staff.Role.WORKER));
         assertEquals(COOP.teamSize(), coop.staff().size(), "nobody already working leaves");
     }
@@ -289,7 +289,7 @@ class PlayerCompanyTest {
     void aCvIsTheSameEachTimeAndPaysMoreForAManager() {
         Exchange exchange = funded(5000);
         foundCompany(exchange, ALICE, QUARRY.id(), "Rock Solid");
-        for (Person trader : exchange.applicants()) {
+        for (Person trader : TestCompanies.applicants(exchange)) {
             Staff once = exchange.applicant(ALICE, trader, Staff.Role.WORKER);
             Staff again = exchange.applicant(ALICE, trader, Staff.Role.WORKER);
             assertEquals(once.claimTier(), again.claimTier(), "asking again doesn't get a better story");
@@ -297,7 +297,7 @@ class PlayerCompanyTest {
             assertTrue(exchange.applicant(ALICE, trader, Staff.Role.MANAGER).payCents() > once.payCents());
             assertEquals(trader.name(), once.name());
         }
-        assertNotEquals(1, exchange.applicants().stream().mapToDouble(trader -> trader.skill()).distinct().count(), "traders differ");
+        assertNotEquals(1, TestCompanies.applicants(exchange).stream().mapToDouble(trader -> trader.skill()).distinct().count(), "traders differ");
     }
 
     @Test
@@ -318,7 +318,7 @@ class PlayerCompanyTest {
         assertEquals(vault - paid, company.vaultCents());
         assertEquals(earned + paid, exchange.traderBook().total(Ledger.Line.HIRED_WAGES), "the worker got it all");
         assertEquals(Exchange.Result.NO_SUCH_PERSON, exchange.fire(ALICE, applicant.id()));
-        assertTrue(exchange.applicants().contains(applicant), "free to work again");
+        assertTrue(TestCompanies.applicants(exchange).contains(applicant), "free to work again");
         assertEquals("Turnip Trust", exchange.career(applicant.id()).lastEmployer());
         assertEquals(1, exchange.career(applicant.id()).jobsHeld());
         assertEquals(0, exchange.career(applicant.id()).jobsQuit());
@@ -339,7 +339,7 @@ class PlayerCompanyTest {
         exchange.syncTraders(without, true);
         days(exchange, 1);
         assertTrue(company.staff().isEmpty());
-        assertFalse(exchange.applicants().contains(trader.person()), "a retired trader can't be hired");
+        assertFalse(TestCompanies.applicants(exchange).contains(trader.person()), "a retired trader can't be hired");
         assertTrue(exchange.account(ALICE).takeNotices().stream().anyMatch(notice -> notice.key().equals("company_staff_left")));
         assertTrue(exchange.traderBook().total(Ledger.Line.WAGES_EARNED) > 0);
         assertBooksBalance(exchange, "after a trader retired");
@@ -381,7 +381,7 @@ class PlayerCompanyTest {
         assertTrue(notices.stream().anyMatch(notice -> notice.key().equals("company_missed_payday")));
         assertTrue(notices.stream().anyMatch(notice -> notice.key().equals("company_bankrupt")));
         assertTrue(exchange.market().news().stream().anyMatch(news -> news.id().equals("company_bankrupt")));
-        assertEquals(exchange.pool().size(), exchange.applicants().size(), "the staff are free again, unpaid");
+        assertEquals(exchange.pool().size(), TestCompanies.applicants(exchange).size(), "the staff are free again, unpaid");
         assertTrue(staffIds.stream().allMatch(id -> "Synergy.io".equals(exchange.career(id).lastEmployer())));
         exchange.deposit(ALICE, 1050);
         assertEquals(Exchange.Result.OK, foundCompany(exchange, ALICE, COOP.id(), "Synergy.io"), "a bankrupt founder may try again");
@@ -412,7 +412,7 @@ class PlayerCompanyTest {
         assertEquals(balance + vault - owed, exchange.account(ALICE).balance());
         assertEquals(earned + owed, exchange.traderBook().total(Ledger.Line.WAGES_EARNED) + exchange.traderBook().total(Ledger.Line.HIRED_WAGES),
                 "the staff are paid off");
-        assertEquals(exchange.pool().size(), exchange.applicants().size(), "everyone is free again");
+        assertEquals(exchange.pool().size(), TestCompanies.applicants(exchange).size(), "everyone is free again");
         assertFalse(exchange.company(ALICE).isPresent());
         assertEquals(Exchange.Result.NO_COMPANY, exchange.closeCompany(ALICE));
         assertBooksBalance(exchange, "after closing");
@@ -430,7 +430,7 @@ class PlayerCompanyTest {
             switch (random.nextInt(10)) {
                 case 0 -> foundCompany(exchange, owner, types.get(random.nextInt(types.size())), "Firm " + action);
                 case 1 -> {
-                    List<Person> available = exchange.applicants();
+                    List<Person> available = TestCompanies.applicants(exchange);
                     if (!available.isEmpty()) {
                         exchange.hire(owner, available.get(random.nextInt(available.size())).id(), Staff.Role.values()[random.nextInt(3)]);
                     }
@@ -460,7 +460,7 @@ class PlayerCompanyTest {
                 default -> days(exchange, 1);
             }
             if (company != null && action % 50 == 0) {
-                List<Person> available = exchange.applicants();
+                List<Person> available = TestCompanies.applicants(exchange);
                 if (!available.isEmpty()) {
                     exchange.checkReference(owner, available.getFirst().id());
                 }

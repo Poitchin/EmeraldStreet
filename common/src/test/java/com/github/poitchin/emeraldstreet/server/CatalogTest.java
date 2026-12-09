@@ -220,6 +220,138 @@ class CatalogTest {
         assertEquals(64, capped.luxuries().size());
     }
 
+    @Test
+    void requiresModSkipsMissingModsCleanlyAcrossAllCatalogsAndRejectsMalformedFields() {
+        DynamicOps<JsonElement> ops = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY)
+                .createSerializationContext(JsonOps.INSTANCE);
+        java.util.Set<String> installed = java.util.Set.of("create");
+
+        CompanyCatalog.Loaded filtered = CompanyCatalog.load(resources(Map.of(
+                "emeraldstreet:emeraldstreet/company/base.json", companyJson("BASE", true),
+                "emeraldstreet:emeraldstreet/company/cogs.json", companyJsonWithMod("COGS", "\"create\""),
+                "emeraldstreet:emeraldstreet/company/absent.json", companyJsonWithMod("COGS", "\"other_mod\""),
+                "emeraldstreet:emeraldstreet/company/combo.json", companyJsonWithMod("BOTH", "[\"create\", \"missing_mod\"]"),
+                "emeraldstreet:emeraldstreet/event/cogs_ev.json", "{\"requires_mod\":\"create\",\"ticker\":\"COGS\",\"magnitude\":0.15}",
+                "emeraldstreet:emeraldstreet/event/absent_ev.json", "{\"requires_mod\":\"missing_mod\",\"ticker\":\"COGS\",\"magnitude\":-0.15}",
+                "emeraldstreet:emeraldstreet/story/cogs_arc.json", storyJsonWithMod("COGS", "\"create\""),
+                "emeraldstreet:emeraldstreet/story/absent_arc.json", storyJsonWithMod("COGS", "[\"create\", \"missing_mod\"]")
+        )), installed::contains);
+        assertTrue(filtered.complete(), "unmet requires_mod never marks a load incomplete or collides on ticker");
+        assertEquals(List.of("BASE", "COGS"), filtered.companies().stream().map(c -> c.ticker()).toList());
+        assertEquals(List.of("cogs_ev"), filtered.events().stream().map(e -> e.id()).toList());
+        assertEquals(List.of("cogs_arc"), filtered.stories().stream().map(s -> s.id()).toList());
+
+        // Malformed requires_mod marks load incomplete so typos never silently delist.
+        for (String bad : List.of("123", "\"\"", "[]", "\"BAD_CAPS\"", "[\"create\", \"\"]")) {
+            CompanyCatalog.Loaded malformed = CompanyCatalog.load(resources(Map.of(
+                    "emeraldstreet:emeraldstreet/company/base.json", companyJson("BASE", true),
+                    "emeraldstreet:emeraldstreet/company/bad.json", companyJsonWithMod("BAD", bad)
+            )), installed::contains);
+            assertFalse(malformed.complete(), "malformed requires_mod should fail: " + bad);
+        }
+
+        // Luxury with unmet requires_mod is skipped BEFORE ItemStack.CODEC parses its modded item ID.
+        LuxuryCatalog.Loaded luxuries = LuxuryCatalog.load(resources(Map.of(
+                "emeraldstreet:emeraldstreet/luxury/present.json", """
+                        {
+                          "requires_mod": "create",
+                          "maker": "COGS",
+                          "price": 10,
+                          "items": [ { "id": "minecraft:emerald", "count": 1 } ]
+                        }
+                        """,
+                "emeraldstreet:emeraldstreet/luxury/absent.json", """
+                        {
+                          "requires_mod": "missing_mod",
+                          "maker": "COGS",
+                          "price": 10,
+                          "items": [ { "id": "missing_mod:nonexistent_widget", "count": 1 } ]
+                        }
+                        """
+        )), ops, installed::contains);
+        assertEquals(1, luxuries.luxuries().size());
+        assertEquals("emeraldstreet:present", luxuries.luxuries().getFirst().id());
+
+        // Trader with unmet requires_mod is skipped cleanly.
+        TraderCatalog.Loaded traders = TraderCatalog.load(resources(Map.of(
+                "emeraldstreet:emeraldstreet/trader/present.json",
+                "{\"requires_mod\":\"create\",\"name\":\"Brass Trader\",\"personality\":\"value_investor\"}",
+                "emeraldstreet:emeraldstreet/trader/absent.json",
+                "{\"requires_mod\":\"missing_mod\",\"name\":\"Brass Trader\",\"personality\":\"trend_chaser\"}"
+        )), installed::contains);
+        assertTrue(traders.complete());
+        assertEquals(1, traders.profiles().size());
+    }
+
+    @Test
+    void companyValidationRejectsOversizedNameAndActivities() {
+        String longName = "A".repeat(129);
+        CompanyCatalog.Loaded badName = CompanyCatalog.load(resources(Map.of(
+                "emeraldstreet:emeraldstreet/company/one.json", """
+                        {
+                          "ticker": "LONG", "name": "%s", "start_price": 5.0,
+                          "volatility": 0.01, "beta": 0.5, "activity_target": 8, "activity": []
+                        }
+                        """.formatted(longName))));
+        assertFalse(badName.complete());
+
+        StringBuilder tooMany = new StringBuilder("[");
+        for (int i = 0; i < 17; i++) {
+            if (i > 0) tooMany.append(',');
+            tooMany.append("{\"stat\":\"mined\",\"target\":\"minecraft:stone\",\"weight\":1}");
+        }
+        tooMany.append(']');
+        CompanyCatalog.Loaded badActivities = CompanyCatalog.load(resources(Map.of(
+                "emeraldstreet:emeraldstreet/company/one.json", """
+                        {
+                          "ticker": "MANY", "name": "Too Many", "start_price": 5.0,
+                          "volatility": 0.01, "beta": 0.5, "activity_target": 8, "activity": %s
+                        }
+                        """.formatted(tooMany))));
+        assertFalse(badActivities.complete());
+
+        CompanyCatalog.Loaded badWeight = CompanyCatalog.load(resources(Map.of(
+                "emeraldstreet:emeraldstreet/company/one.json", """
+                        {
+                          "ticker": "ZERO", "name": "Bad Weight", "start_price": 5.0,
+                          "volatility": 0.01, "beta": 0.5, "activity_target": 8,
+                          "activity": [{"stat":"mined","target":"minecraft:stone","weight":0}]
+                        }
+                        """)));
+        assertFalse(badWeight.complete());
+    }
+
+    private static String companyJsonWithMod(String ticker, String requiresModJson) {
+        return """
+                {
+                  "requires_mod": %s,
+                  "ticker": "%s",
+                  "name": "emeraldstreet.company.test",
+                  "start_price": 5.0,
+                  "volatility": 0.01,
+                  "beta": 0.3,
+                  "activity_target": 16,
+                  "dividend": 0.002,
+                  "activity": []
+                }
+                """.formatted(requiresModJson, ticker);
+    }
+
+    private static String storyJsonWithMod(String ticker, String requiresModJson) {
+        return """
+                {
+                  "requires_mod": %s,
+                  "ticker": "%s",
+                  "opening": 0.03,
+                  "days": [2, 4],
+                  "endings": [
+                    { "id": "good", "weight": 1, "magnitude": 0.10 },
+                    { "id": "bad", "weight": 1, "magnitude": -0.10 }
+                  ]
+                }
+                """.formatted(requiresModJson, ticker);
+    }
+
     private static String companyJson(String ticker, boolean enabled) {
         return """
                 {

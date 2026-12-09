@@ -87,10 +87,11 @@ interface Strategy {
                     continue;
                 }
                 double target = news.direction() > 0 ? capital * trader.positionShare : -capital * trader.positionShare / 2;
-                if (event.ticker() != null) {
+                String ticker = market.tickerOf(news);
+                if (!ticker.isEmpty()) {
                     for (Market.Stock stock : tradable) {
-                        if (stock.company().ticker().equals(event.ticker())) {
-                            trader.plans.put(event.ticker(), new Trader.Plan(target, now, stock.logPrice));
+                        if (stock.company().ticker().equals(ticker)) {
+                            trader.plans.put(ticker, new Trader.Plan(target, now, stock.logPrice));
                         }
                     }
                 } else {

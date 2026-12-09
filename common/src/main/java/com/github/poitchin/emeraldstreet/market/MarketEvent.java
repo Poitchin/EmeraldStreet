@@ -21,12 +21,19 @@ import java.util.regex.Pattern;
  *                  the reader's, and the Terminal tags only the company named
  * @param wordings  how many ways its headline is written in the lang file: {@code emeraldstreet.news.<id>} and then
  *                  {@code emeraldstreet.news.<id>.<n>} for each further one. Words only: which one is published changes nothing else
+ * @param template  true for a generic event that can fire for any non-player company with fewer than {@link Market#TARGET_OWN_EVENTS}
+ *                  dedicated events. Cannot name a {@code ticker} or {@code also} links; a datapack {@code headline} must contain
+ *                  {@link #TEMPLATE_PLACEHOLDER}
  *
  * <p>Nothing limits how many events one company has. Depth caps what each headline can pay, not each month, so every event added
  * to a company widens its news edge and its swings: a datapack should give a company about two, as the shipped files do. A link
  * in {@code also} counts the same way, at its share, so the shipped files link about one event in three, at under half size.
  */
-public record MarketEvent(String id, String ticker, double magnitude, String headline, boolean enabled, List<Link> also, int wordings) {
+public record MarketEvent(String id, String ticker, double magnitude, String headline, boolean enabled, List<Link> also, int wordings, boolean template) {
+    /** Placeholder substituted with the company's name in a datapack template event's {@code headline}. */
+    public static final String TEMPLATE_PLACEHOLDER = "%company%";
+    /** Prefix on {@link News#args()}'s first entry marking a published template headline and carrying its target ticker. */
+    public static final String TEMPLATE_ARG = "template:";
     /**
      * Another company an event touches, by {@code share} of its effect. A negative share helps a rival when the news is bad for the
      * company named, and hurts it when the news is good.
@@ -70,7 +77,11 @@ public record MarketEvent(String id, String ticker, double magnitude, String hea
     }
 
     public MarketEvent(String id, String ticker, double magnitude, String headline, boolean enabled, List<Link> also) {
-        this(id, ticker, magnitude, headline, enabled, also, 1);
+        this(id, ticker, magnitude, headline, enabled, also, 1, false);
+    }
+
+    public MarketEvent(String id, String ticker, double magnitude, String headline, boolean enabled, List<Link> also, int wordings) {
+        this(id, ticker, magnitude, headline, enabled, also, wordings, false);
     }
 
     /** Reads an event's file, whose ID is the file's name. */
@@ -81,19 +92,23 @@ public record MarketEvent(String id, String ticker, double magnitude, String hea
                 Codec.STRING.optionalFieldOf("headline").forGetter(event -> Optional.ofNullable(event.headline())),
                 Codec.BOOL.optionalFieldOf("enabled", true).forGetter(MarketEvent::enabled),
                 Link.CODEC.listOf().optionalFieldOf("also", List.of()).forGetter(MarketEvent::also),
-                Codec.INT.optionalFieldOf("wordings", 1).forGetter(MarketEvent::wordings)
-        ).apply(i, (ticker, magnitude, headline, enabled, also, wordings) -> new MarketEvent(id, ticker.orElse(null), magnitude,
-                headline.orElse(null), enabled, also, wordings)))
+                Codec.INT.optionalFieldOf("wordings", 1).forGetter(MarketEvent::wordings),
+                Codec.BOOL.optionalFieldOf("template", false).forGetter(MarketEvent::template)
+        ).apply(i, (ticker, magnitude, headline, enabled, also, wordings, template) -> new MarketEvent(id, ticker.orElse(null), magnitude,
+                headline.orElse(null), enabled, also, wordings, template)))
                 .validate(MarketEvent::validate);
     }
 
     private DataResult<MarketEvent> validate() {
         String problem = !ID.matcher(id).matches() ? "the file's name must be 1 to 64 lowercase letters, digits or underscores: " + id
                 : RESERVED.stream().anyMatch(id::startsWith) ? "the file's name can't start like another kind of headline: " + id
+                : template && ticker != null ? "a template event can't name a ticker: " + ticker
+                : template && !also.isEmpty() ? "a template event can't have also links"
                 : ticker != null && !Company.TICKER.matcher(ticker).matches() ? "ticker must be 1 to 6 capital letters or digits: " + ticker
                 : !(Math.abs(magnitude) <= MAX_MAGNITUDE) ? "magnitude must be between -" + MAX_MAGNITUDE + " and " + MAX_MAGNITUDE
                 : headline != null && headline.isBlank() ? "headline is empty"
                 : headline != null && headline.length() > MAX_HEADLINE_LENGTH ? "headline must be at most " + MAX_HEADLINE_LENGTH + " characters"
+                : template && headline != null && !headline.contains(TEMPLATE_PLACEHOLDER) ? "a template event's headline must contain " + TEMPLATE_PLACEHOLDER
                 : wordings < 1 || wordings > MAX_WORDINGS ? "wordings must be from 1 to " + MAX_WORDINGS
                 : linkProblem(ticker, also);
         return problem == null ? DataResult.success(this) : DataResult.error(() -> problem);
@@ -151,5 +166,12 @@ public record MarketEvent(String id, String ticker, double magnitude, String hea
     /** What its headline carries for a client to show when the lang file has none: the headline, if it has one. */
     List<String> newsArgs() {
         return headline == null ? List.of() : List.of(headline);
+    }
+
+    /** What a published template headline carries: its target ticker, the company's name, and any datapack fallback text. */
+    List<String> templateArgs(Company company) {
+        return headline == null
+                ? List.of(TEMPLATE_ARG + company.ticker(), company.name())
+                : List.of(TEMPLATE_ARG + company.ticker(), company.name(), headline);
     }
 }

@@ -108,6 +108,8 @@ public final class Market {
     private static final long STORY_STREAM = 3000;
     /** Most stories open at once across the market, so that the News app doesn't fill with cliffhangers. */
     static final int MAX_OPEN_STORIES = 3;
+    /** Dedicated events a non-player company is expected to have before template events stop filling the gap. */
+    static final int TARGET_OWN_EVENTS = 2;
 
     /** How often a neutral stretch turns into a bull market rather than a bear market. */
     private static final double BULL_CHANCE = 0.6;
@@ -400,6 +402,8 @@ public final class Market {
     private final Map<String, MarketEvent> events = new LinkedHashMap<>();
     /** The events about each company, and those about everyone under {@code null}, largest first, in the order they're drawn. */
     private final Map<String, List<MarketEvent>> eventsByTicker = new HashMap<>();
+    /** Generic template events, largest first, drawn for non-player companies with fewer than {@link #TARGET_OWN_EVENTS} own events. */
+    private final List<MarketEvent> templates = new ArrayList<>();
     /** Every story in the data, by file name, whether or not its company is listed. Not saved: {@link #syncStories} sets it. */
     private final Map<String, Story> stories = new LinkedHashMap<>();
     /** The stories about each company, and those about everyone under {@code null}, by file name, in the order they're drawn. */
@@ -550,11 +554,16 @@ public final class Market {
     void syncEvents(List<MarketEvent> loaded) {
         events.clear();
         eventsByTicker.clear();
+        templates.clear();
         loaded.stream().filter(MarketEvent::enabled)
                 .sorted(Comparator.comparingDouble(MarketEvent::magnitude).reversed().thenComparing(MarketEvent::id))
                 .forEach(event -> {
                     events.put(event.id(), event);
-                    eventsByTicker.computeIfAbsent(event.ticker(), ticker -> new ArrayList<>()).add(event);
+                    if (event.template()) {
+                        templates.add(event);
+                    } else {
+                        eventsByTicker.computeIfAbsent(event.ticker(), ticker -> new ArrayList<>()).add(event);
+                    }
                 });
     }
 
@@ -626,6 +635,9 @@ public final class Market {
      * It's read only from what the headline already says: its event's company, or a ticker its own text names.
      */
     public String tickerOf(News item) {
+        if (!item.args().isEmpty() && item.args().getFirst().startsWith(MarketEvent.TEMPLATE_ARG)) {
+            return item.args().getFirst().substring(MarketEvent.TEMPLATE_ARG.length());
+        }
         String id = item.id();
         MarketEvent event = event(id);
         String ticker = null;
@@ -660,8 +672,15 @@ public final class Market {
             if (stock.company.player()) {
                 continue;
             }
-            possible.addAll(eventsByTicker.getOrDefault(stock.company.ticker(), List.of()));
-            addPossibleStories(possible, stock.company.ticker());
+            String ticker = stock.company.ticker();
+            List<MarketEvent> own = eventsByTicker.getOrDefault(ticker, List.of());
+            possible.addAll(own);
+            if (!templates.isEmpty() && own.size() < TARGET_OWN_EVENTS) {
+                for (int i = own.size(); i < TARGET_OWN_EVENTS; i++) {
+                    possible.add(new MarketEvent("", ticker, 0, null, true, List.of(), 1, true));
+                }
+            }
+            addPossibleStories(possible, ticker);
         }
         possible.addAll(eventsByTicker.getOrDefault(null, List.of()));
         addPossibleStories(possible, null);
@@ -817,6 +836,14 @@ public final class Market {
                 // A story is never a rumor. Its ending's day is drawn now, and how it ends only when that day comes.
                 long due = step + 1 + marketRandom.nextInt(story.minDays() * STEPS_PER_DAY, story.maxDays() * STEPS_PER_DAY + 1);
                 fresh.add(open(story, scale, step + 1, due));
+            } else if (event != null && event.template()) {
+                Stock target = stocks.get(event.ticker());
+                MarketEvent chosen = templates.get(marketRandom.nextInt(templates.size()));
+                if (target != null) {
+                    applyTo(target, chosen.magnitude() * scale, real);
+                    fresh.add(new News(step + 1, chosen.id(), (int) Math.signum(chosen.magnitude()),
+                            chosen.templateArgs(target.company), wording(chosen)));
+                }
             } else if (event != null) {
                 apply(event, event.magnitude() * scale, real);
                 fresh.add(new News(step + 1, event.id(), (int) Math.signum(event.magnitude()), event.newsArgs(), wording(event)));
@@ -855,11 +882,20 @@ public final class Market {
      * A company still goes anywhere in a long run, but no direction is built in, and it stays right when news changes.
      */
     double expectedDrift(Company company, List<MarketEvent> possible) {
+        double templateMean = templates.isEmpty() ? 0 : templates.stream().mapToDouble(MarketEvent::magnitude).average().orElse(0);
         double news = 0;
         for (MarketEvent event : possible) {
             // A story is never a rumor, and moves its company by its opening and then, on average, its endings by weight.
             Story story = openingOf(event.id());
-            news += story != null ? story.expectedEffectOn(company) : (1 - RUMOR_CHANCE) * event.magnitude() * event.effectOn(company);
+            if (story != null) {
+                news += story.expectedEffectOn(company);
+            } else if (event.template()) {
+                if (company.ticker().equals(event.ticker())) {
+                    news += (1 - RUMOR_CHANCE) * templateMean;
+                }
+            } else {
+                news += (1 - RUMOR_CHANCE) * event.magnitude() * event.effectOn(company);
+            }
         }
         double perEvent = possible.isEmpty() ? 0 : news / possible.size();
         return eventChance(possible.size()) * perEvent + Regime.averageDrift() * company.beta();
@@ -909,10 +945,41 @@ public final class Market {
         }
     }
 
+    private void applyTo(Stock stock, double change, boolean real) {
+        if (real) {
+            stock.logFair += change;
+        }
+        stock.move(change * IMMEDIATE_SHARE);
+    }
+
     /** Makes an event happen now, for real and at full size. For operators. Returns the headline, or null if there is no such event. */
     public News trigger(String id) {
+        return trigger(id, null);
+    }
+
+    /**
+     * Makes an event happen now, for real and at full size. Template events require a non-player {@code ticker}; non-template events
+     * refuse one. Returns the headline, or null if there is no such event or target.
+     */
+    public News trigger(String id, String ticker) {
         MarketEvent event = events.get(id);
-        if (event == null || !applies(event)) {
+        if (event == null) {
+            return null;
+        }
+        if (event.template()) {
+            if (ticker == null) {
+                return null;
+            }
+            Stock target = stocks.get(ticker);
+            if (target == null || target.company.player()) {
+                return null;
+            }
+            applyTo(target, event.magnitude(), true);
+            News headline = new News(step, event.id(), (int) Math.signum(event.magnitude()), event.templateArgs(target.company), wording(event));
+            addNews(List.of(headline));
+            return headline;
+        }
+        if (ticker != null || !applies(event)) {
             return null;
         }
         apply(event, event.magnitude(), true);

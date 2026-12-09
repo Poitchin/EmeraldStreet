@@ -1236,6 +1236,11 @@ public final class Exchange {
         return market.trigger(id);
     }
 
+    /** Makes a template event happen for a specific company now, for operators: {@link Market#trigger(String, String)}. */
+    public News triggerEvent(String id, String ticker) {
+        return market.trigger(id, ticker);
+    }
+
     /** Opens a story now, for operators: {@link Market#startStory}. Returns the headline, or null if it can't open. */
     public News startStory(String id) {
         return market.startStory(id);

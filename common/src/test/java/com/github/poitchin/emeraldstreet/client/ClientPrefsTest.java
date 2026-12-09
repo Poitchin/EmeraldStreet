@@ -1,5 +1,7 @@
 package com.github.poitchin.emeraldstreet.client;
 
+import com.github.poitchin.emeraldstreet.content.ChatLine;
+import net.minecraft.network.chat.Component;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -20,14 +22,14 @@ class ClientPrefsTest {
     }
 
     @Test
-    void urgentOnlyStillPopsUpTheUrgentNotices() {
-        assertTrue(ClientPrefs.showsToast("all", false));
-        assertTrue(ClientPrefs.showsToast("all", true));
-        assertFalse(ClientPrefs.showsToast("urgent", false));
-        assertTrue(ClientPrefs.showsToast("urgent", true));
-        assertFalse(ClientPrefs.showsToast("off", true));
+    void urgentOnlyStillShowsTheUrgentNotices() {
+        assertTrue(ClientPrefs.showsNotice("all", false));
+        assertTrue(ClientPrefs.showsNotice("all", true));
+        assertFalse(ClientPrefs.showsNotice("urgent", false));
+        assertTrue(ClientPrefs.showsNotice("urgent", true));
+        assertFalse(ClientPrefs.showsNotice("off", true));
         // Anything the file doesn't know is the default, every notice.
-        assertTrue(ClientPrefs.showsToast("nonsense", false));
+        assertTrue(ClientPrefs.showsNotice("nonsense", false));
     }
 
     @Test
@@ -41,8 +43,42 @@ class ClientPrefsTest {
     @Test
     void everyChoiceHasItsDefaultFirst() {
         assertEquals("fit", ClientPrefs.PANELS.getFirst());
-        assertEquals("all", ClientPrefs.TOASTS.getFirst());
+        assertEquals("all", ClientPrefs.NOTICES.getFirst());
+        assertEquals("all", ClientPrefs.CHAT.getFirst());
         assertEquals("on", ClientPrefs.SOUNDS.getFirst());
+    }
+
+    @Test
+    void chatLeavesOutOnlyTheModsOwnLines(@TempDir Path tempDir) {
+        ClientPrefs.useFile(tempDir.resolve("emeraldstreet-client.properties"));
+        Component winner = ChatLine.winner(Component.literal("Buyer"), "12");
+        Component welcome = ChatLine.welcome(3, 1);
+        // Players' chat, and a command's answer about the mod, always show.
+        Component theirs = Component.translatable("chat.type.text", "Buyer", winner);
+        Component answer = Component.translatable("emeraldstreet.news.chat", "news");
+        boolean[][] shown = {{true, true}, {false, true}, {false, false}};
+        for (int i = 0; i < ClientPrefs.CHAT.size(); i++) {
+            ClientPrefs.set(ClientPrefs.CHAT_KEY, ClientPrefs.CHAT.get(i));
+            assertEquals(shown[i][0], ClientPrefs.showsChat(winner), ClientPrefs.CHAT.get(i));
+            assertEquals(shown[i][1], ClientPrefs.showsChat(welcome), ClientPrefs.CHAT.get(i));
+            assertTrue(ClientPrefs.showsChat(theirs));
+            assertTrue(ClientPrefs.showsChat(answer));
+        }
+    }
+
+    @Test
+    void everySettingIsInWords() throws IOException {
+        String lang;
+        try (var in = ClientPrefsTest.class.getResourceAsStream("/assets/emeraldstreet/lang/en_us.json")) {
+            lang = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        }
+        for (ClientSetting setting : ClientSetting.ALL) {
+            assertTrue(lang.contains('"' + setting.prefix() + '"'), setting.prefix());
+            assertTrue(lang.contains('"' + setting.prefix() + ".about\""), setting.prefix());
+            for (String choice : setting.choices()) {
+                assertTrue(lang.contains('"' + setting.prefix() + "." + choice + '"'), setting.prefix() + "." + choice);
+            }
+        }
     }
 
     @Test
@@ -57,11 +93,11 @@ class ClientPrefsTest {
         assertEquals(file, ClientPrefs.configFile());
 
         assertEquals("fit", ClientPrefs.panel());
-        assertEquals("all", ClientPrefs.toasts());
+        assertEquals("all", ClientPrefs.notices());
         assertTrue(ClientPrefs.sounds());
 
         ClientPrefs.set(ClientPrefs.PANEL, "compact");
-        ClientPrefs.set(ClientPrefs.TOASTS_KEY, "urgent");
+        ClientPrefs.set(ClientPrefs.NOTICES_KEY, "urgent");
         ClientPrefs.set(ClientPrefs.SOUNDS_KEY, "off");
         ClientPrefs.set(ClientPrefs.THEME, "ledger");
         assertTrue(Files.isRegularFile(file));
@@ -69,7 +105,7 @@ class ClientPrefsTest {
         // Clear memory cache to force reading back from disk.
         ClientPrefs.useFile(file);
         assertEquals("compact", ClientPrefs.panel());
-        assertEquals("urgent", ClientPrefs.toasts());
+        assertEquals("urgent", ClientPrefs.notices());
         assertFalse(ClientPrefs.sounds());
         assertEquals("ledger", ClientPrefs.get(ClientPrefs.THEME, List.of("machine", "ledger")));
 
@@ -77,7 +113,7 @@ class ClientPrefsTest {
         Files.writeString(file, "panel_size=huge\ntoasts=bogus\n");
         ClientPrefs.useFile(file);
         assertEquals("fit", ClientPrefs.panel());
-        assertEquals("all", ClientPrefs.toasts());
+        assertEquals("all", ClientPrefs.notices());
     }
 
     @Test

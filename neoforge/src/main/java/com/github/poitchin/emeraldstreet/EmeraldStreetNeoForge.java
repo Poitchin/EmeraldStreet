@@ -4,6 +4,7 @@ import com.github.poitchin.emeraldstreet.content.ModContent;
 import com.github.poitchin.emeraldstreet.content.VillageExchange;
 import com.github.poitchin.emeraldstreet.network.Payloads;
 import com.github.poitchin.emeraldstreet.server.CoverClaims;
+import com.github.poitchin.emeraldstreet.server.DataFolder;
 import com.github.poitchin.emeraldstreet.server.ModCommands;
 import com.github.poitchin.emeraldstreet.server.ModLoot;
 import com.github.poitchin.emeraldstreet.server.TerminalService;
@@ -17,6 +18,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.village.poi.PoiType;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.LootTableLoadEvent;
@@ -38,6 +40,7 @@ import java.util.stream.Stream;
 public class EmeraldStreetNeoForge {
 
     public EmeraldStreetNeoForge(IEventBus modBus) {
+        DataFolder.modLoaded = id -> ModList.get().isLoaded(id);
         ModContent.tabBuilder = () -> CreativeModeTab.builder().displayItems((parameters, output) -> ModContent.tabItems().forEach(output::accept));
         modBus.addListener(RegisterEvent.class, event -> {
             // Each value is only made during its own registry's event.

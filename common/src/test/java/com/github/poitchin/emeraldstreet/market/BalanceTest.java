@@ -989,21 +989,42 @@ class BalanceTest {
         for (int world = 0; world < worlds; world++) {
             Exchange exchange = TestCompanies.exchange(world * 7919L + 11);
             exchange.setTraders(true, true);
+            // Track cumulative value across bankruptcy/relisting cycles so a 0.04x wipeout isn't erased when the stock relists at 1.0x.
+            Map<String, Double> cycleFactor = new java.util.HashMap<>();
+            Map<String, Double> lastMultiple = new java.util.HashMap<>();
+            java.util.Set<String> wasListed = new java.util.HashSet<>();
+            for (Market.Stock stock : exchange.market().stocks()) {
+                String ticker = stock.company().ticker();
+                cycleFactor.put(ticker, 1.0);
+                lastMultiple.put(ticker, 1.0);
+                wasListed.add(ticker);
+            }
             for (int step = 0; step < days * STEPS_PER_DAY; step++) {
                 exchange.step(step % STEPS_PER_DAY < STEPS_PER_DAY / 2);
-                for (Market.Stock stock : exchange.market().stocks()) {
-                    double shown = stock.priceCents() / stock.company().startCents();
-                    lowest = Math.min(lowest, shown);
-                    highest = Math.max(highest, shown);
+                for (String ticker : cycleFactor.keySet()) {
+                    Market.Stock stock = exchange.market().stock(ticker);
+                    if (stock != null) {
+                        double shown = stock.priceCents() / stock.company().startCents();
+                        lowest = Math.min(lowest, shown);
+                        highest = Math.max(highest, shown);
+                        lastMultiple.put(ticker, stock.priceCents() / stock.company().shareScale() / stock.company().startCents());
+                        wasListed.add(ticker);
+                    } else if (wasListed.remove(ticker) && exchange.market().isRestructuring(ticker)) {
+                        cycleFactor.put(ticker, cycleFactor.get(ticker) * lastMultiple.get(ticker));
+                        lastMultiple.put(ticker, 1.0);
+                    }
                 }
                 int day = (step + 1) / STEPS_PER_DAY;
                 if ((step + 1) % STEPS_PER_DAY == 0 && java.util.Arrays.stream(checkDays).anyMatch(d -> d == day)) {
-                    for (Market.Stock stock : exchange.market().stocks()) {
-                        String ticker = stock.company().ticker();
-                        // What one share bought at the start is worth now.
-                        double value = stock.priceCents() / stock.company().shareScale() / stock.company().startCents();
+                    for (String ticker : cycleFactor.keySet()) {
+                        Market.Stock stock = exchange.market().stock(ticker);
+                        // What one share bought at the start is worth now, carrying bankruptcy settlements forward on relist.
+                        double current = stock == null ? 1.0 : stock.priceCents() / stock.company().shareScale() / stock.company().startCents();
+                        double value = cycleFactor.get(ticker) * current;
                         growth.computeIfAbsent(ticker, k -> new java.util.TreeMap<>()).computeIfAbsent(day, k -> new ArrayList<>()).add(value);
-                        mostSplits.merge(ticker, Math.abs(stock.company().splits()), Math::max);
+                        if (stock != null) {
+                            mostSplits.merge(ticker, Math.abs(stock.company().splits()), Math::max);
+                        }
                     }
                 }
             }

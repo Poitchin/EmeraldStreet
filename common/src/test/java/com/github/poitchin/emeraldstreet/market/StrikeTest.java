@@ -200,7 +200,7 @@ class StrikeTest {
         exchange.step(true);
         exchange.deposit(OWNER, 20_000);
         assertEquals(Exchange.Result.OK, foundCompany(exchange, OWNER, QUARRY.id(), "Strike Co"));
-        List<Person> traders = exchange.applicants();
+        List<Person> traders = TestCompanies.applicants(exchange);
         exchange.hire(OWNER, traders.get(0).id(), Staff.Role.MANAGER);
         exchange.hire(OWNER, traders.get(1).id(), Staff.Role.ACCOUNTANT);
         for (int i = 2; i < 2 + QUARRY.teamSize() && i < traders.size(); i++) {

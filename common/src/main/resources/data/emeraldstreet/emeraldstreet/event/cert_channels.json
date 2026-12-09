@@ -1,0 +1,12 @@
+{
+  "requires_mod": "ae2",
+  "ticker": "CERT",
+  "magnitude": -0.24,
+  "also": [
+    {
+      "ticker": "REDS",
+      "share": -0.3
+    }
+  ],
+  "wordings": 3
+}

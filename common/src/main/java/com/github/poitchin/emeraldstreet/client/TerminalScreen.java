@@ -4,6 +4,7 @@ import com.github.poitchin.emeraldstreet.market.Money;
 import com.github.poitchin.emeraldstreet.network.TerminalAction;
 import com.github.poitchin.emeraldstreet.network.TerminalActivity;
 import com.github.poitchin.emeraldstreet.network.TerminalCompany;
+import com.github.poitchin.emeraldstreet.network.TerminalNotice;
 import com.github.poitchin.emeraldstreet.network.TerminalRankings;
 import com.github.poitchin.emeraldstreet.network.TerminalStatement;
 import com.github.poitchin.emeraldstreet.network.TerminalUpdate;
@@ -61,6 +62,7 @@ public class TerminalScreen extends Screen {
     /** The open app, or null on the desktop. */
     private App view;
     private Component status = Component.empty();
+    private final NoticeStrip notices = NoticeStrip.INSTANCE;
     private boolean statusFilled;
     /** When the answer on the status line came, in the screen's ticks. */
     private int statusAge = -STATUS_TICKS;
@@ -90,8 +92,11 @@ public class TerminalScreen extends Screen {
         market = (MarketApp) apps.get(App.MARKET);
         bank = (BankApp) apps.get(App.BANK);
         firm = (FirmApp) apps.get(App.FIRM);
-        // The first Terminal a player opens starts with the Prospectus. Whether it's been seen is kept on this computer.
-        if (!ClientPrefs.prospectusSeen()) {
+        // A player with no account on this server sees only the account agreement, which opens one when they agree and leads on to the
+        // Prospectus. Otherwise the first Terminal a player opens starts with the Prospectus, which this computer keeps.
+        if (!state.desk().signed()) {
+            view = App.AGREEMENT;
+        } else if (!ClientPrefs.prospectusSeen()) {
             view = App.PROSPECTUS;
             ClientPrefs.markProspectusSeen();
         }
@@ -212,6 +217,11 @@ public class TerminalScreen extends Screen {
         return view != null && (apps.get(view) == app || apps.get(view).showing(app));
     }
 
+    /** Whether the Inbox is on screen, which already shows every incoming notice at the top of its list. */
+    boolean showingInbox() {
+        return view == App.INBOX;
+    }
+
     /** Opens an app on one of its tabs, as a notice in the Inbox does for what it's about: a Firm's tab, the Bank's Holdings or Card. */
     void open(App app, int tab) {
         if (app == App.FIRM) {
@@ -254,7 +264,7 @@ public class TerminalScreen extends Screen {
         // The compact panel closes the icons up a little, so that the longest name ("Boardroom") stays inside its key.
         int gap = large() ? APP_GAP : 3;
         int appWidth = Math.min(64, (pageWidth() - (APP_COLUMNS - 1) * gap) / APP_COLUMNS);
-        int appHeight = large() ? 50 : 44;
+        int appHeight = large() ? 50 : 42;
         int rows = (tiles.size() + APP_COLUMNS - 1) / APP_COLUMNS;
         summaryTop = y + 2 + rows * (appHeight + APP_GAP) + 2;
         for (int i = 0; i < tiles.size(); i++) {
@@ -262,10 +272,10 @@ public class TerminalScreen extends Screen {
             int appX = left() + (panelWidth() - APP_COLUMNS * appWidth - (APP_COLUMNS - 1) * gap) / 2 + i % APP_COLUMNS * (appWidth + gap);
             int appY = y + 2 + i / APP_COLUMNS * (appHeight + APP_GAP);
             // The name is the icon's message for narration and accessibility.
-            // Each icon has the number key that opens it in its corner, and is read with how many things in it wait for an answer.
+            // Each icon has the number key that opens it in its corner, and is read with its badge: how many things in it wait for an answer, or are new.
             appButtons.put(app, addRenderableWidget(button(Component.translatable("emeraldstreet.terminal." + app.label), b -> setView(app))
                     .bounds(appX, appY, appWidth, appHeight).kind(ThemedButton.Kind.TILE).icon("icon/" + app.icon).corner(numberOf(i))
-                    .narrate(() -> app.badge(state.desk()) > 0 ? Component.translatable("emeraldstreet.narration.badge", app.badge(state.desk()))
+                    .narrate(() -> app.badge(state.desk()) > 0 ? Component.translatable(app == App.INBOX ? "emeraldstreet.narration.unread" : "emeraldstreet.narration.badge", app.badge(state.desk()))
                             : Component.empty()).build()));
         }
         Component home = Component.translatable("emeraldstreet.terminal.home");
@@ -291,7 +301,8 @@ public class TerminalScreen extends Screen {
         for (Button app : appButtons.values()) {
             app.visible = view == null;
         }
-        homeButton.visible = view != null;
+        // The agreement is all a player without an account can see, so it has no way back to a desktop.
+        homeButton.visible = view != null && view != App.AGREEMENT;
         settingsButton.visible = view == null;
         apps.forEach((app, screen) -> screen.refresh(app == view));
     }
@@ -299,6 +310,19 @@ public class TerminalScreen extends Screen {
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (super.mouseClicked(event, doubleClick)) {
+            return true;
+        }
+        TerminalNotice notice = notices.shown();
+        if (notice != null && !answering(0) && NoticeStrip.contains(left(), top(), event.x(), event.y())) {
+            // As the Inbox does: where it's answered, or the Inbox itself for one that only tells.
+            InboxApp.Place place = InboxApp.answeredIn(notice.key());
+            notices.dismiss();
+            TerminalApp.send(new TerminalAction.ReadNotice(notice.key(), notice.args()));
+            if (place == null) {
+                setView(App.INBOX);
+            } else {
+                open(place.app(), place.tab());
+            }
             return true;
         }
         return view != null && apps.get(view).click(event.x(), event.y());
@@ -369,6 +393,10 @@ public class TerminalScreen extends Screen {
     @Override
     public void tick() {
         age++;
+        boolean hovered = NoticeStrip.contains(left(), top(), TerminalApp.mouseX(), TerminalApp.mouseY());
+        if (notices.tick(answering(0) || notices.shown() != null && hovered)) {
+            listening = true;
+        }
     }
 
     @Override
@@ -379,6 +407,8 @@ public class TerminalScreen extends Screen {
 
     @Override
     public void removed() {
+        // Put away whatever was already on screen so reopening later doesn't flash a half-faded notice; anything that arrives while closed still queues.
+        notices.dismiss();
         TerminalApp.send(new TerminalAction.Close());
     }
 
@@ -400,7 +430,7 @@ public class TerminalScreen extends Screen {
         } else {
             apps.get(view).extract(graphics, left, top, mouseX, mouseY);
         }
-        extractStatus(graphics, left, top, partialTick);
+        extractStatus(graphics, left, top, mouseX, mouseY, partialTick);
         if (listen) {
             listening = false;
             pageSaid = said(stopSpeaking());
@@ -430,23 +460,32 @@ public class TerminalScreen extends Screen {
         return Component.literal(text.toString());
     }
 
+    private float statusOpacity(float partialTick) {
+        float shown = age - statusAge + partialTick;
+        return status.getString().isEmpty() ? 0 : Math.clamp((STATUS_TICKS - shown) / STATUS_FADE_TICKS, 0, 1);
+    }
+
+    /** Whether an answer is on the status line. Text any fainter would be drawn solid, so it stops a little before nothing. */
+    private boolean answering(float partialTick) {
+        return statusOpacity(partialTick) >= 0.05F;
+    }
+
     /**
      * The answer to the last request, for a few seconds, then fading away, so that an old answer never sits under a page it isn't about.
-     * An answer about money is kept in the Inbox too, by the server.
+     * An answer about money is kept in the Inbox too, by the server. With no answer to show, the line is the notices'.
      */
-    private void extractStatus(GuiGraphicsExtractor graphics, int left, int top, float partialTick) {
-        float shown = age - statusAge + partialTick;
-        float opacity = status.getString().isEmpty() ? 0 : Math.clamp((STATUS_TICKS - shown) / STATUS_FADE_TICKS, 0, 1);
+    private void extractStatus(GuiGraphicsExtractor graphics, int left, int top, int mouseX, int mouseY, float partialTick) {
+        float opacity = statusOpacity(partialTick);
         if (view == App.MARKET) {
-            extractFinePrint(graphics, left, top, 1 - opacity);
+            extractFinePrint(graphics, left, top, 1 - Math.max(opacity, notices.opacity(partialTick)));
         }
-        // Text this faint would be drawn solid, so it stops a little before nothing.
-        if (opacity < 0.05F) {
+        if (!answering(partialTick)) {
+            notices.extract(graphics, font, left, top, mouseX, mouseY, partialTick);
             return;
         }
         int statusWidth = pageWidth();
-        int y = top + panelHeight() - STATUS_HEIGHT + 3;
-        graphics.horizontalLine(left + PADDING, left + panelWidth() - PADDING - 1, y - 3, faded(gridColor(), opacity));
+        int y = top + pageBottom() + STATUS_TEXT;
+        graphics.horizontalLine(left + PADDING, left + panelWidth() - PADDING - 1, y - STATUS_TEXT, faded(gridColor(), opacity));
         if (statusFilled) {
             // A filled order is stamped at the end of the line, in the theme's own way.
             statusWidth -= STAMP_WIDTH + 4;
@@ -488,7 +527,7 @@ public class TerminalScreen extends Screen {
 
     /**
      * The desktop: one icon per app, and a glance at where things stand: net worth and how it moved today, whether the market is open and
-     * when that changes, the next report, the latest headline, and whether anything waits for an answer.
+     * when that changes, the next report, the latest headline, and what's held and ordered. What's new or waits for an answer is the icons' badges.
      */
     private void extractHome(GuiGraphicsExtractor graphics, int left, int top) {
         int x = left + PADDING;
@@ -519,10 +558,7 @@ public class TerminalScreen extends Screen {
                 column.line(line, newsColor(latest));
             }
         }
-        int waiting = state.desk().waiting();
-        column.line(waiting > 0 ? Component.translatable("emeraldstreet.terminal.home_waiting", waiting)
-                : Component.translatable("emeraldstreet.terminal.home_summary", market.positions().size(), state.orders().size()),
-                waiting > 0 ? costColor() : mutedColor());
+        column.line(Component.translatable("emeraldstreet.terminal.home_summary", market.positions().size(), state.orders().size()), mutedColor());
         if (greeting != null) {
             column.line(greeting, mutedColor());
         }
@@ -559,7 +595,9 @@ public class TerminalScreen extends Screen {
         /** Reached from a key on the desktop, not an icon. */
         SETTINGS("tab_settings", "settings", SettingsApp::new, false),
         /** The guide a player is given the first time they open a Terminal, and can read again from Settings. */
-        PROSPECTUS("tab_prospectus", "prospectus", ProspectusApp::new, false);
+        PROSPECTUS("tab_prospectus", "prospectus", ProspectusApp::new, false),
+        /** All a Terminal shows a player with no account on this server, until they agree to it; it leads on to the Prospectus. */
+        AGREEMENT("tab_agreement", "agreement", AgreementApp::new, false);
 
         final String label;
         /** The icon's sprite in the theme's {@code icon} folder, and the app's ID for its badge. */

@@ -50,7 +50,7 @@ class TerminalPacketsTest {
         exchange.account(STARTUP_OWNER).setName("HypeFounder12345");
         exchange.markSeen(STARTUP_OWNER);
         assertEquals(Exchange.Result.OK, TestCompanies.foundCompany(exchange, STARTUP_OWNER, startup.id(), "Hypothetical Ltd"));
-        for (Person person : exchange.applicants()) {
+        for (Person person : TestCompanies.applicants(exchange)) {
             if (exchange.company(STARTUP_OWNER).orElseThrow().staff().size() < startup.teamSize()) {
                 exchange.hire(STARTUP_OWNER, person.id(), Staff.Role.WORKER);
             }

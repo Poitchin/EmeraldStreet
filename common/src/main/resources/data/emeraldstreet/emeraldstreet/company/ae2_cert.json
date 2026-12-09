@@ -1,0 +1,37 @@
+{
+  "requires_mod": "ae2",
+  "ticker": "CERT",
+  "name": "emeraldstreet.company.cert",
+  "start_price": 38.0,
+  "volatility": 0.025,
+  "beta": 1.5,
+  "activity_target": 16,
+  "dividend": 0.0,
+  "activity": [
+    {
+      "stat": "picked_up",
+      "target": "ae2:certus_quartz_crystal",
+      "weight": 1
+    },
+    {
+      "stat": "picked_up",
+      "target": "ae2:fluix_crystal",
+      "weight": 2
+    },
+    {
+      "stat": "crafted",
+      "target": "ae2:item_storage_cell_1k",
+      "weight": 4
+    },
+    {
+      "stat": "crafted",
+      "target": "ae2:item_storage_cell_4k",
+      "weight": 8
+    },
+    {
+      "stat": "crafted",
+      "target": "ae2:controller",
+      "weight": 12
+    }
+  ]
+}

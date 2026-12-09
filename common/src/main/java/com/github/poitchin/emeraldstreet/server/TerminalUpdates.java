@@ -70,7 +70,9 @@ public final class TerminalUpdates {
     public static TerminalUpdate update(Exchange exchange, UUID viewer, Shared shared, TerminalUpdate.Opens opens, long clock,
                                         TerminalUpdate.Answer answer) {
         Market market = exchange.market();
-        Account account = exchange.account(viewer);
+        // Someone who hasn't agreed to the account agreement has no account, and being sent an update mustn't open one.
+        boolean opened = exchange.hasAccount(viewer);
+        Account account = opened ? exchange.account(viewer) : new Account();
         List<TerminalUpdate.Quote> quotes = new ArrayList<>();
         for (Market.Stock stock : market.stocks()) {
             String ticker = stock.company().ticker();
@@ -80,13 +82,15 @@ public final class TerminalUpdates {
                     shared.profiles().getOrDefault(ticker, TerminalUpdate.Profile.NONE),
                     mine(exchange, viewer, ticker, shared.listed().getOrDefault(ticker, TerminalUpdate.Listed.NONE))));
         }
-        Exchange.Margin margin = exchange.margin(viewer);
+        Exchange.Margin margin = opened ? exchange.margin(viewer) : new Exchange.Margin(0, 0, 0);
         List<TerminalUpdate.Order> orders = account.orders().stream()
                 .map(order -> new TerminalUpdate.Order(order.id(), order.type().id(), order.ticker(), order.shares(), order.triggerCents()))
                 .toList();
         return new TerminalUpdate(opens, TerminalService.isMarketOpen(clock), account.balance(), account.realized(),
                 margin.value(), margin.exposure(), margin.borrowed(), quotes, shared.news(), shared.reports(), orders, answer,
-                tax(exchange, viewer), desk(exchange, viewer, clock));
+                opened ? tax(exchange, viewer) : TerminalUpdate.Tax.NONE, opened ? desk(exchange, viewer, clock)
+                : new TerminalUpdate.Desk(List.of(), Map.of(), market.currentStep(), hoursToBell(clock), TerminalUpdate.Shop.NONE,
+                TerminalUpdate.Watch.NONE, false));
     }
 
     /** Game hours, rounded up, until the market next opens or closes. */
@@ -100,7 +104,7 @@ public final class TerminalUpdates {
         Account account = exchange.account(player);
         List<TerminalUpdate.Letter> inbox = account.inbox().reversed().stream()
                 .map(notice -> new TerminalUpdate.Letter(notice.key(), notice.args(),
-                        notice.dated() ? notice.step() / Market.STEPS_PER_DAY : -1, notice.urgent()))
+                        notice.dated() ? notice.step() / Market.STEPS_PER_DAY : -1, notice.urgent(), !notice.read()))
                 .toList();
         Exchange.Waiting waiting = exchange.waiting(player);
         Map<String, Integer> badges = new HashMap<>();
@@ -110,10 +114,13 @@ public final class TerminalUpdates {
         if (waiting.hiring() > 0) {
             badges.put("hiring", waiting.hiring());
         }
+        if (account.unread() > 0) {
+            badges.put("inbox", account.unread());
+        }
         TerminalUpdate.Watch watch = new TerminalUpdate.Watch(List.copyOf(account.favourites()), account.alerts().stream()
                 .map(alert -> new TerminalUpdate.Alert(alert.ticker(), alert.cents(), alert.rising())).toList());
         return new TerminalUpdate.Desk(inbox, badges, exchange.market().currentStep(), hoursToBell(clock),
-                shop(exchange, player), watch);
+                shop(exchange, player), watch, true);
     }
 
     /** What the Shop sells, which every player sees alike, and where this player stands: what they could spend, and their weekly charges. */

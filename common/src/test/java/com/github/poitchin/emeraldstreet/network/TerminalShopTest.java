@@ -58,7 +58,7 @@ class TerminalShopTest {
                 new TerminalUpdate.Shelf("emeraldstreet:emerald_club", "emeraldstreet:emerald_club_card", "", 5_000, 5_000, "ending", 2, -1, false, 1_000, 1_000),
                 new TerminalUpdate.Shelf("other:dragon_head", "minecraft:dragon_head", "", 100_000_000, 0, "none", 0, 3, true, 0, 0),
                 new TerminalUpdate.Shelf("emeraldstreet:superyacht", "minecraft:cherry_boat", "FISH", 600_000, 0, "none", 0, 0, true, 0, 0)));
-        TerminalUpdate.Desk desk = new TerminalUpdate.Desk(List.of(), Map.of("boardroom", 1), 300, 4, shop, TerminalUpdate.Watch.NONE);
+        TerminalUpdate.Desk desk = new TerminalUpdate.Desk(List.of(), Map.of("boardroom", 1), 300, 4, shop, TerminalUpdate.Watch.NONE, true);
         ByteBuf buffer = Unpooled.buffer();
         TerminalUpdate.Desk.STREAM_CODEC.encode(buffer, desk);
         assertEquals(desk, TerminalUpdate.Desk.STREAM_CODEC.decode(buffer));

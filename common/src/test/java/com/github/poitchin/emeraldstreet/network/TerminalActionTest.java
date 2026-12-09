@@ -121,6 +121,9 @@ class TerminalActionTest {
             return first;
         } else if (type == UUID.class) {
             return first ? new UUID(0x1234_5678_9abc_def0L, 0x0fed_cba9_8765_4321L) : new UUID(-1, -1);
+        } else if (type == java.util.List.class) {
+            // Only lists of text so far: a notice's arguments.
+            return first ? java.util.List.of() : java.util.List.of("IRON", "12.50");
         } else if (type.isEnum()) {
             Object[] constants = type.getEnumConstants();
             return first ? constants[0] : constants[constants.length - 1];

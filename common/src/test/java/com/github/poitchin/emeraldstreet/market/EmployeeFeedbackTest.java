@@ -169,7 +169,7 @@ class EmployeeFeedbackTest {
         Exchange exchange = exchangeWithFunds(owner);
         assertEquals(Exchange.Result.OK, exchange.foundCompany(owner, "quarry", "Midweek Co", false));
         PlayerCompany company = exchange.company(owner).orElseThrow();
-        List<Person> applicants = exchange.applicants();
+        List<Person> applicants = TestCompanies.applicants(exchange);
         assertEquals(Exchange.Result.OK, exchange.hire(owner, applicants.get(0).id(), Staff.Role.WORKER));
         assertEquals(Exchange.Result.OK, exchange.hire(owner, applicants.get(1).id(), Staff.Role.WORKER));
         assertEquals(Exchange.Result.OK, exchange.hire(owner, applicants.get(2).id(), Staff.Role.MANAGER));
@@ -253,7 +253,7 @@ class EmployeeFeedbackTest {
         Person mgr = null;
         for (long seed = 1L; seed <= 20L; seed++) {
             Exchange candidate = TestCompanies.exchange(seed);
-            Optional<Person> stoic = candidate.applicants().stream()
+            Optional<Person> stoic = TestCompanies.applicants(candidate).stream()
                     .filter(p -> p.temperament() == Temperament.STOIC)
                     .findFirst();
             if (stoic.isPresent()) {
@@ -295,7 +295,7 @@ class EmployeeFeedbackTest {
         Exchange exchange = exchangeWithFunds(owner);
         assertEquals(Exchange.Result.OK, exchange.foundCompany(owner, "quarry", "Ironworks", false));
         PlayerCompany company = exchange.company(owner).orElseThrow();
-        List<Person> applicants = exchange.applicants();
+        List<Person> applicants = TestCompanies.applicants(exchange);
         // Hire 2 workers (< 4 MANAGER_FULL_TEAM), 1 Manager, 1 Accountant.
         assertEquals(Exchange.Result.OK, exchange.hire(owner, applicants.get(0).id(), Staff.Role.WORKER));
         assertEquals(Exchange.Result.OK, exchange.hire(owner, applicants.get(1).id(), Staff.Role.WORKER));
@@ -342,7 +342,7 @@ class EmployeeFeedbackTest {
         company.addToVault(1_000_000);
         assertEquals(Exchange.Result.OK, exchange.expandCompany(owner, 0));
         assertTrue(company.leadPlaces() >= 1);
-        List<Person> applicants = exchange.applicants();
+        List<Person> applicants = TestCompanies.applicants(exchange);
         assertEquals(Exchange.Result.OK, exchange.hire(owner, applicants.get(0).id(), Staff.Role.WORKER));
         assertEquals(Exchange.Result.OK, exchange.hire(owner, applicants.get(1).id(), Staff.Role.LEAD));
         long leadPay = company.employee(applicants.get(1).id()).payCents();
@@ -387,7 +387,7 @@ class EmployeeFeedbackTest {
         Exchange exchange = exchangeWithFunds(owner);
         assertEquals(Exchange.Result.OK, exchange.foundCompany(owner, "quarry", "Deep Dig", false));
         PlayerCompany company = exchange.company(owner).orElseThrow();
-        List<Person> applicants = exchange.applicants();
+        List<Person> applicants = TestCompanies.applicants(exchange);
         UUID firstManager = applicants.get(0).id();
         UUID secondManager = applicants.get(1).id();
         assertEquals(Exchange.Result.OK, exchange.hire(owner, firstManager, Staff.Role.MANAGER));
@@ -547,7 +547,7 @@ class EmployeeFeedbackTest {
         assertEquals(Exchange.Result.OK, exchange.foundCompany(owner, "quarry", "Trail Works", false));
         PlayerCompany company = exchange.company(owner).orElseThrow();
         company.addToVault(2_000_000);
-        List<Person> applicants = exchange.applicants();
+        List<Person> applicants = TestCompanies.applicants(exchange);
         UUID workerA = applicants.get(0).id();
         UUID workerB = applicants.get(1).id();
         UUID accountant = applicants.get(2).id();

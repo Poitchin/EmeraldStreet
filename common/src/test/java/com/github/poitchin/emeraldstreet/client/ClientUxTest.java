@@ -4,12 +4,14 @@ import com.github.poitchin.emeraldstreet.content.ClubMark;
 import com.github.poitchin.emeraldstreet.content.ModSounds;
 import com.github.poitchin.emeraldstreet.network.MerchantShop;
 import com.github.poitchin.emeraldstreet.network.TerminalAction;
+import com.github.poitchin.emeraldstreet.network.TerminalNotice;
 import com.github.poitchin.emeraldstreet.network.TerminalUpdate;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -147,12 +149,17 @@ class ClientUxTest {
         MerchantShop.received(7, "farmer");
         assertEquals("farmer", MerchantShop.clientShop(7));
         TerminalApp.lastSent = new TerminalAction.Buy("CROP", 1);
+        NoticeStrip.INSTANCE.add(new TerminalNotice("dividends_received", List.of("1.00"), false));
+        NoticeStrip.INSTANCE.tick(false);
+        NoticeStrip.INSTANCE.add(new TerminalNotice("margin_warning", List.of(), true));
 
         TerminalClient.disconnected();
 
         assertEquals("", MerchantShop.clientShop(7));
         assertEquals("", MerchantShop.activeClientShop());
         assertNull(TerminalApp.lastSent);
+        assertNull(NoticeStrip.INSTANCE.shown());
+        assertFalse(NoticeStrip.INSTANCE.tick(false));
         ClubMark.clearClient();
         Glance.clear();
         TerminalAmbience.clear();

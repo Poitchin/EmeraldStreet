@@ -280,6 +280,7 @@ public final class Account {
     private long lastSeenDay = NEVER_SEEN;
     /** Notices already handed to the player, newest last, at most {@link #MAX_NOTICES}. */
     private final List<Notice> inbox = new ArrayList<>();
+    /** How many notices have gone into the Inbox since the player last looked at it. */
     /** Recent cash movements on this account, newest last, at most {@link #MAX_ACTIVITY}. */
     private final List<Entry> activity = new ArrayList<>();
     /** Founder's certificates the player hasn't been handed yet, since they were away (or trophies from older saves). */
@@ -1135,12 +1136,12 @@ public final class Account {
     }
 
     /**
-     * Hands over the notices waiting for this player, who has now seen them, and keeps them in the Inbox. Any not dated yet get
+     * Hands over the notices waiting for this player and keeps them in the Inbox, unread until they open it ({@link #readInbox}). Any not dated yet get
      * {@code hour}, which is now.
      */
     public List<Notice> takeNotices(long hour) {
         dateNotices(hour);
-        List<Notice> taken = List.copyOf(notices);
+        List<Notice> taken = notices.stream().map(Notice::unread).toList();
         notices.clear();
         inbox.addAll(taken);
         while (inbox.size() > MAX_NOTICES) {
@@ -1168,6 +1169,37 @@ public final class Account {
         while (inbox.size() > MAX_NOTICES) {
             inbox.removeFirst();
         }
+    }
+
+    /** How many letters in the Inbox the player hasn't read. Receipts the player just saw on the Terminal are read. */
+    public int unread() {
+        return (int) inbox.stream().filter(notice -> !notice.read()).count();
+    }
+
+    /** The player is looking at their Inbox: they've read everything in it. Whether anything was unread. */
+    public boolean readInbox() {
+        boolean any = false;
+        for (int i = 0; i < inbox.size(); i++) {
+            if (!inbox.get(i).read()) {
+                inbox.set(i, inbox.get(i).asRead());
+                any = true;
+            }
+        }
+        return any;
+    }
+
+    /**
+     * The player read a notice where it showed, at the foot of the Terminal's screen: its letter, the newest unread one that says the same,
+     * is read. Whether there was one.
+     */
+    public boolean readNotice(String key, List<String> args) {
+        for (int i = inbox.size() - 1; i >= 0; i--) {
+            if (!inbox.get(i).read() && inbox.get(i).says(key, args)) {
+                inbox.set(i, inbox.get(i).asRead());
+                return true;
+            }
+        }
+        return false;
     }
 
     /** What the player has been told, oldest first. */

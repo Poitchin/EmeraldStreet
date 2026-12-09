@@ -6,41 +6,27 @@ import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Consumer;
-import java.util.function.Supplier;
 
 import static com.github.poitchin.emeraldstreet.client.TerminalStyle.*;
 
 /**
- * Settings, reached from the desktop: this computer's look, the panel's size, which notices pop up and whether the Terminal makes sounds,
- * kept in {@link ClientPrefs} and never sent anywhere. Headlines never go to chat; they're read on the News app and in the paper.
+ * Settings, reached from the desktop: this computer's look, the panel's size, which notices show, what the mod says in chat and whether
+ * the Terminal makes sounds, kept in {@link ClientPrefs} and never sent anywhere. {@link SettingsScreen} has the same choices outside the
+ * Terminal. Headlines never go to chat; they're read on the News app and in the paper.
  */
 final class SettingsApp extends TerminalApp {
     /** Room between a setting's name and its keys. */
     private static final int NAME_GAP = 8;
 
-    private final List<Setting> settings = new ArrayList<>();
+    private final List<Row> settings = new ArrayList<>();
     private Button prospectusButton;
     private Scroller computerNoteScroller;
     private int rowsTop;
     private int rowStep;
     private int nameRoom;
 
-    /**
-     * One of this computer's choices: its name on the left, and a key for each choice on its row, the one made pressed in.
-     *
-     * @param prefix  the lang key its name and choices are under, {@code emeraldstreet.settings.<name>}
-     * @param chosen  the choice in use
-     * @param choose  what picking a choice does
-     */
-    private record Setting(String prefix, List<String> choices, Supplier<String> chosen, Consumer<String> choose, List<Button> keys) {
-        Component name() {
-            return Component.translatable(prefix);
-        }
-
-        Component label(String choice) {
-            return Component.translatable(prefix + "." + choice);
-        }
+    /** One of this computer's choices, with a key for each choice on its row, the one made pressed in. */
+    private record Row(ClientSetting setting, List<Button> keys) {
     }
 
     SettingsApp(TerminalScreen screen) {
@@ -50,23 +36,13 @@ final class SettingsApp extends TerminalApp {
     @Override
     void init(int x, int y) {
         settings.clear();
-        settings.add(new Setting("emeraldstreet.settings.theme", TerminalTheme.ids(), () -> TerminalTheme.current().id(), id -> {
-            TerminalTheme.use(id);
-            ClientPrefs.set(ClientPrefs.THEME, id);
-        }, new ArrayList<>()));
-        settings.add(new Setting("emeraldstreet.settings.panel", ClientPrefs.PANELS, ClientPrefs::panel, choice -> {
-            ClientPrefs.set(ClientPrefs.PANEL, choice);
-            // The pages are laid out from the panel's size, so they're laid out again; the open page stays.
-            screen.relayout();
-        }, new ArrayList<>()));
-        settings.add(new Setting("emeraldstreet.settings.toasts", ClientPrefs.TOASTS, ClientPrefs::toasts,
-                choice -> ClientPrefs.set(ClientPrefs.TOASTS_KEY, choice), new ArrayList<>()));
-        settings.add(new Setting("emeraldstreet.settings.sounds", ClientPrefs.SOUNDS, () -> ClientPrefs.sounds() ? "on" : "off",
-                choice -> ClientPrefs.set(ClientPrefs.SOUNDS_KEY, choice), new ArrayList<>()));
+        for (ClientSetting setting : ClientSetting.ALL) {
+            settings.add(new Row(setting, new ArrayList<>()));
+        }
         // The names in a column of their own, capped so a long translation never crushes the keys beside them.
         int names = 0;
-        for (Setting setting : settings) {
-            names = Math.max(names, font().width(setting.name()));
+        for (Row row : settings) {
+            names = Math.max(names, font().width(row.setting().name()));
         }
         nameRoom = Math.min(names, pageWidth() / 3);
         int keysLeft = x + nameRoom + NAME_GAP;
@@ -74,15 +50,21 @@ final class SettingsApp extends TerminalApp {
         rowsTop = y + 2;
         rowStep = large() ? BAR_HEIGHT + 6 : BAR_HEIGHT + 4;
         for (int row = 0; row < settings.size(); row++) {
-            Setting setting = settings.get(row);
+            ClientSetting setting = settings.get(row).setting();
+            List<Button> keys = settings.get(row).keys();
             int[] wanted = setting.choices().stream().mapToInt(choice -> fit(40, setting.label(choice))).toArray();
             int[] keyWidths = spread(room, KEY_GAP, wanted);
             int at = keysLeft;
             for (int i = 0; i < setting.choices().size(); i++) {
                 String choice = setting.choices().get(i);
-                setting.keys().add(add(button(setting.label(choice), b -> {
+                keys.add(add(button(setting.label(choice), b -> {
                     setting.choose().accept(choice);
-                    refreshWidgets();
+                    if (setting == ClientSetting.PANEL) {
+                        // The pages are laid out from the panel's size, so they're laid out again; the open page stays.
+                        screen.relayout();
+                    } else {
+                        refreshWidgets();
+                    }
                 }).bounds(at, rowsTop + row * rowStep, keyWidths[i], BAR_HEIGHT).choice().build()));
                 at += keyWidths[i] + KEY_GAP;
             }
@@ -100,11 +82,11 @@ final class SettingsApp extends TerminalApp {
 
     @Override
     void refresh(boolean shown) {
-        for (Setting setting : settings) {
-            String made = setting.chosen().get();
-            for (int i = 0; i < setting.keys().size(); i++) {
-                setting.keys().get(i).visible = shown;
-                setting.keys().get(i).active = !setting.choices().get(i).equals(made);
+        for (Row row : settings) {
+            String made = row.setting().chosen().get();
+            for (int i = 0; i < row.keys().size(); i++) {
+                row.keys().get(i).visible = shown;
+                row.keys().get(i).active = !row.setting().choices().get(i).equals(made);
             }
         }
         prospectusButton.visible = shown;
@@ -142,7 +124,7 @@ final class SettingsApp extends TerminalApp {
     private void extractComputer(GuiGraphicsExtractor graphics, int x) {
         for (int row = 0; row < settings.size(); row++) {
             int y = rowsTop + row * rowStep + (BAR_HEIGHT - 8) / 2;
-            Component name = settings.get(row).name();
+            Component name = settings.get(row).setting().name();
             ThemedButton.slide(graphics, font(), name, x, y, Math.max(1, nameRoom), textColor());
             speak(name);
         }

@@ -1,0 +1,12 @@
+{
+  "requires_mod": "farmersdelight",
+  "ticker": "DELI",
+  "magnitude": 0.18,
+  "also": [
+    {
+      "ticker": "CROP",
+      "share": 0.4
+    }
+  ],
+  "wordings": 3
+}

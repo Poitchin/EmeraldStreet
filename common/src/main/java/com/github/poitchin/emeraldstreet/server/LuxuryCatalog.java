@@ -73,13 +73,17 @@ public final class LuxuryCatalog {
     }
 
     static Loaded load(ResourceManager manager, DynamicOps<JsonElement> ops) {
+        return load(manager, ops, DataFolder.modLoaded);
+    }
+
+    static Loaded load(ResourceManager manager, DynamicOps<JsonElement> ops, java.util.function.Predicate<String> modCheck) {
         Codec<List<ItemStack>> stacks = ItemStack.CODEC.listOf(1, MAX_STACKS);
         List<Luxury> luxuries = new ArrayList<>();
         Map<String, List<ItemStack>> read = new LinkedHashMap<>();
         Map<String, String> named = new LinkedHashMap<>();
         Map<String, CoverClaims.Cover> covers = new LinkedHashMap<>();
         // A bad file is left out and the rest still sell, so whether the load was complete doesn't matter here.
-        DataFolder.read(manager, FOLDER, DataFolder.Naming.NAMESPACED, "luxury", (file, id, json) -> {
+        DataFolder.read(manager, FOLDER, DataFolder.Naming.NAMESPACED, "luxury", modCheck, (file, id, json) -> {
             if (luxuries.size() == MAX_LUXURIES) {
                 Constants.LOG.error("More luxury files than the limit of {}, so {} isn't sold", MAX_LUXURIES, file);
                 return true;

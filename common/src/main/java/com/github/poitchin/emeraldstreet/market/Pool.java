@@ -32,6 +32,12 @@ public final class Pool {
     /** What they live on each day, in work or out of it. A co-op worker's usual pay, so only better jobs build savings. */
     static final long SPEND_CENTS = Money.CENTS_PER_EMERALD;
     private static final long POOL_STREAM = 5000;
+    /** Names have their own stream, so redrawing one, or changing the lists, leaves everyone's temperament and savings as they were. */
+    private static final long NAME_STREAM = 5001;
+    /** Draws tried for a name whose first name and surname are both new to the pool, before any name nobody has will do. */
+    private static final int FRESH_NAME_TRIES = 24;
+    /** Draws tried for a name nobody has, before a shared one has to do. */
+    private static final int NAME_TRIES = 64;
     /** Shares of each temperament: 2 momentum, 2 maverick, 3 methodical, 1 stoic. */
     private static final int[] MIX = {2, 2, 3, 1};
 
@@ -121,12 +127,7 @@ public final class Pool {
     static Member draw(long seed, int index, Set<String> takenNames) {
         UUID id = UUID.nameUUIDFromBytes((seed + POOL_STREAM + "/pool/" + index).getBytes(StandardCharsets.UTF_8));
         SplittableRandom random = new SplittableRandom(id.getMostSignificantBits() ^ id.getLeastSignificantBits() ^ POOL_STREAM);
-        String name;
-        int tries = 0;
-        do {
-            name = Person.FIRST_NAMES.get(random.nextInt(Person.FIRST_NAMES.size())) + " " + Person.SURNAMES.get(random.nextInt(Person.SURNAMES.size()));
-            // A name is how a manager's advice knows who judged, so nobody shares one while there's another left.
-        } while (takenNames.contains(name) && ++tries < 64);
+        String name = drawName(id, takenNames);
         int share = random.nextInt(MIX[0] + MIX[1] + MIX[2] + MIX[3]);
         Temperament temperament = Temperament.values()[0];
         for (int kind = 0; kind < MIX.length; kind++) {
@@ -138,6 +139,32 @@ public final class Pool {
         }
         long savings = Math.round(COMFORTABLE_CENTS * (0.3 + 1.2 * random.nextDouble()));
         return new Member(index, Person.drawn(id, name, temperament, null), savings);
+    }
+
+    /**
+     * A name for the person with this ID. Nobody shares a whole name while there's another left, since a name is how a manager's
+     * advice knows who judged; and while it can, the pool also avoids a first name or a surname someone already has.
+     */
+    private static String drawName(UUID id, Set<String> takenNames) {
+        Set<String> firsts = new java.util.HashSet<>();
+        Set<String> lasts = new java.util.HashSet<>();
+        for (String taken : takenNames) {
+            int space = taken.indexOf(' ');
+            firsts.add(space < 0 ? taken : taken.substring(0, space));
+            lasts.add(space < 0 ? taken : taken.substring(space + 1));
+        }
+        SplittableRandom random = new SplittableRandom(id.getMostSignificantBits() ^ id.getLeastSignificantBits() ^ NAME_STREAM);
+        String drawn = "";
+        for (int tries = 0; tries < NAME_TRIES; tries++) {
+            String first = Person.FIRST_NAMES.get(random.nextInt(Person.FIRST_NAMES.size()));
+            String last = Person.SURNAMES.get(random.nextInt(Person.SURNAMES.size()));
+            drawn = first + " " + last;
+            boolean fresh = !firsts.contains(first) && !lasts.contains(last);
+            if (!takenNames.contains(drawn) && (fresh || tries >= FRESH_NAME_TRIES)) {
+                return drawn;
+            }
+        }
+        return drawn;
     }
 
     /**

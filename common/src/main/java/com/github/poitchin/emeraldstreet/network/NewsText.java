@@ -1,5 +1,6 @@
 package com.github.poitchin.emeraldstreet.network;
 
+import com.github.poitchin.emeraldstreet.market.MarketEvent;
 import com.github.poitchin.emeraldstreet.market.Venture;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -27,13 +28,30 @@ public final class NewsText {
     /**
      * A headline in one of its event's wordings: 0 is the first, {@code emeraldstreet.news.<id>}, and {@code n} is
      * {@code emeraldstreet.news.<id>.<n>}. A datapack event's own text, carried in its arguments, has only the one wording.
+     * Template events carry {@code template:<ticker>} and the company's name (plus any datapack fallback headline).
      */
     public static Component of(String id, List<String> args, int wording) {
+        if (!args.isEmpty() && args.getFirst().startsWith(MarketEvent.TEMPLATE_ARG) && args.size() >= 2) {
+            Component company = Component.translatableWithFallback(args.get(1), args.get(1));
+            if (args.size() >= 3) {
+                return Component.translatableWithFallback("emeraldstreet.news." + id, escapeTemplateFallback(args.get(2)), company);
+            }
+            String key = wording <= 0 ? "emeraldstreet.news." + id : "emeraldstreet.news." + id + "." + wording;
+            return Component.translatable(key, company);
+        }
         return wording <= 0 || !args.isEmpty() ? of(id, args) : Component.translatable("emeraldstreet.news." + id + "." + wording);
+    }
+
+    /** Turns a datapack template headline into a {@code TranslatableContents} fallback pattern, escaping stray {@code %}. */
+    private static String escapeTemplateFallback(String raw) {
+        return raw.replace("%", "%%").replace("%%company%%", "%s");
     }
 
     /** @param args what the text fills in, such as a trader's name */
     public static Component of(String id, List<String> args) {
+        if (!args.isEmpty() && args.getFirst().startsWith(MarketEvent.TEMPLATE_ARG) && args.size() >= 2) {
+            return of(id, args, 0);
+        }
         // An event from a datapack carries its own headline, shown when the lang file has none.
         return args.isEmpty() ? of(id) : Component.translatableWithFallback("emeraldstreet.news." + id, "%s", ideas(args));
     }
@@ -116,6 +134,9 @@ public final class NewsText {
             for (int i = 0; i < filled.length; i++) {
                 filled[i] = item(args.get(i));
             }
+        }
+        if (key.equals("card_used") && args.size() == 3 && args.get(2).equals("1")) {
+            return Component.translatable("emeraldstreet.notice.card_used_one", filled);
         }
         return Component.translatable("emeraldstreet.notice." + key, filled);
     }

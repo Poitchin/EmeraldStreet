@@ -190,7 +190,7 @@ class PerformanceMeasure {
     private static void hire(Exchange exchange, UUID owner) {
         PlayerCompany company = exchange.company(owner).orElseThrow();
         BusinessType type = company.type().orElseThrow();
-        for (Person person : exchange.applicants()) {
+        for (Person person : TestCompanies.applicants(exchange)) {
             Staff.Role role = company.hasRoomFor(Staff.Role.MANAGER, type) ? Staff.Role.MANAGER
                     : company.hasRoomFor(Staff.Role.ACCOUNTANT, type) ? Staff.Role.ACCOUNTANT
                     : company.hasRoomFor(Staff.Role.WORKER, type) ? Staff.Role.WORKER

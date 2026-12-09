@@ -151,7 +151,7 @@ class LoanTest {
         Exchange exchange = exchange();
         exchange.deposit(BOB, needed(QUARRY) / E);
         assertEquals(Exchange.Result.OK, exchange.foundCompany(BOB, QUARRY.id(), "Bottomless", true));
-        assertEquals(Exchange.Result.OK, exchange.hire(BOB, exchange.applicants().getFirst().id(), Staff.Role.WORKER));
+        assertEquals(Exchange.Result.OK, exchange.hire(BOB, TestCompanies.applicants(exchange).getFirst().id(), Staff.Role.WORKER));
         exchange.setPolicies(List.of(DRAIN));
         for (int day = 0; day < 5 * PlayerCompany.PAYDAY_INTERVAL && exchange.company(BOB).isPresent(); day++) {
             days(exchange, 1);
@@ -183,7 +183,7 @@ class LoanTest {
         assertBooksBalance(exchange, "after growing a repaid company");
 
         // Levies on the growth fee and the earnings that take the whole vault, so that the grown company can't pay anyone.
-        exchange.hire(ALICE, exchange.applicants().getFirst().id(), Staff.Role.WORKER);
+        exchange.hire(ALICE, TestCompanies.applicants(exchange).getFirst().id(), Staff.Role.WORKER);
         exchange.fundCompany(ALICE, 1_000);
         exchange.setPolicies(List.of((flow, type, cents) ->
                 flow == Policy.Flow.GROWTH_FEE || flow == Policy.Flow.COMPANY_EARNINGS ? -Long.MAX_VALUE / 4 : 0));
@@ -258,7 +258,7 @@ class LoanTest {
                         if (day == 0) {
                             assertEquals(Exchange.Result.OK, founded, type.id() + " in world " + world + " on day 0");
                         }
-                        for (Person trader : exchange.applicants()) {
+                        for (Person trader : TestCompanies.applicants(exchange)) {
                             exchange.hire(owner, trader.id(), Staff.Role.WORKER);
                         }
                     }

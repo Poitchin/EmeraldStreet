@@ -181,7 +181,7 @@ class SavedCodecsTest {
 
         Exchange loaded = TestCompanies.synced(read(Exchange.CODEC, root));
         assertTrue(loaded.companiesEnabled());
-        assertFalse(loaded.applicants().isEmpty(), "a save without a pool tops one up on load");
+        assertFalse(TestCompanies.applicants(loaded).isEmpty(), "a save without a pool tops one up on load");
         assertEquals(1, loaded.accounts.size(), "non-UUID account keys are dropped on load");
         assertEquals(0L, loaded.ledgerMismatch());
         assertEquals(0L, loaded.wagesMismatch());

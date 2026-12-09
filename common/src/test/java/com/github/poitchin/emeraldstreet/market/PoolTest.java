@@ -36,11 +36,11 @@ class PoolTest {
     /** Fills every place the company has, from whoever applies first. */
     private static void staffFully(Exchange exchange, UUID owner, BusinessType type) {
         if (type.officeStaff()) {
-            assertEquals(Exchange.Result.OK, exchange.hire(owner, exchange.applicants().getFirst().id(), Staff.Role.MANAGER));
-            assertEquals(Exchange.Result.OK, exchange.hire(owner, exchange.applicants().getFirst().id(), Staff.Role.ACCOUNTANT));
+            assertEquals(Exchange.Result.OK, exchange.hire(owner, TestCompanies.applicants(exchange).getFirst().id(), Staff.Role.MANAGER));
+            assertEquals(Exchange.Result.OK, exchange.hire(owner, TestCompanies.applicants(exchange).getFirst().id(), Staff.Role.ACCOUNTANT));
         }
         for (int i = 0; i < type.teamSize(); i++) {
-            assertEquals(Exchange.Result.OK, exchange.hire(owner, exchange.applicants().getFirst().id(), Staff.Role.WORKER));
+            assertEquals(Exchange.Result.OK, exchange.hire(owner, TestCompanies.applicants(exchange).getFirst().id(), Staff.Role.WORKER));
         }
     }
 
@@ -52,18 +52,47 @@ class PoolTest {
         for (Exchange exchange : List.of(one, two, other)) {
             assertEquals(Exchange.Result.OK, foundCompany(exchange, BOSS, QUARRY.id(), "Quarry"));
         }
-        List<UUID> ids = one.applicants().stream().map(Person::id).toList();
-        assertEquals(ids, two.applicants().stream().map(Person::id).toList());
-        assertEquals(one.applicants().stream().map(Person::name).toList(), two.applicants().stream().map(Person::name).toList());
+        List<UUID> ids = TestCompanies.applicants(one).stream().map(Person::id).toList();
+        assertEquals(ids, TestCompanies.applicants(two).stream().map(Person::id).toList());
+        assertEquals(TestCompanies.applicants(one).stream().map(Person::name).toList(), TestCompanies.applicants(two).stream().map(Person::name).toList());
         for (int i = 0; i < ids.size(); i++) {
-            Person a = one.applicants().get(i);
-            Person b = two.applicants().get(i);
+            Person a = TestCompanies.applicants(one).get(i);
+            Person b = TestCompanies.applicants(two).get(i);
             assertEquals(a.skill(), b.skill());
             assertEquals(a.greed(), b.greed());
             assertEquals(a.temperament(), b.temperament());
         }
-        assertNotEquals(ids, other.applicants().stream().map(Person::id).toList(), "another world draws other people");
-        assertEquals(ids.size(), Set.copyOf(one.applicants().stream().map(Person::name).toList()).size(), "nobody shares a name");
+        assertNotEquals(ids, TestCompanies.applicants(other).stream().map(Person::id).toList(), "another world draws other people");
+        assertEquals(ids.size(), Set.copyOf(TestCompanies.applicants(one).stream().map(Person::name).toList()).size(), "nobody shares a name");
+        List<String> listed = one.applicants().stream().map(Person::name).toList();
+        assertEquals(listed.stream().sorted().toList(), listed, "applicants are listed in name order for the Terminal");
+    }
+
+    @Test
+    void redrawingACollidingNameLeavesTemperamentAndSavingsAlone() {
+        Pool.Member fresh = Pool.draw(41, 0, Set.of());
+        Pool.Member redrawn = Pool.draw(41, 0, Set.of(fresh.person.name()));
+        assertNotEquals(fresh.person.name(), redrawn.person.name());
+        assertEquals(fresh.person.id(), redrawn.person.id());
+        assertEquals(fresh.person.temperament(), redrawn.person.temperament());
+        assertEquals(fresh.person.skill(), redrawn.person.skill());
+        assertEquals(fresh.person.greed(), redrawn.person.greed());
+        assertEquals(fresh.person.loyalty(), redrawn.person.loyalty());
+        assertEquals(fresh.savingsCents, redrawn.savingsCents);
+    }
+
+    @Test
+    void aPoolOfFourCompaniesRepeatsNoFirstNameOrSurname() {
+        for (long seed = 1; seed <= 40; seed++) {
+            Pool pool = new Pool();
+            pool.topUp(seed, Pool.target(4), Set.of(), Set.of());
+            List<String> names = pool.free(Set.of()).stream().map(Person::name).toList();
+            assertEquals(Pool.target(4), names.size());
+            assertEquals(names.size(), Set.copyOf(names.stream().map(name -> name.split(" ")[0]).toList()).size(),
+                    "seed " + seed + " repeats a first name: " + names);
+            assertEquals(names.size(), Set.copyOf(names.stream().map(name -> name.split(" ")[1]).toList()).size(),
+                    "seed " + seed + " repeats a surname: " + names);
+        }
     }
 
     @Test
@@ -88,7 +117,7 @@ class PoolTest {
         Exchange exchange = open(44, true);
         assertEquals(Exchange.Result.OK, foundCompany(exchange, BOSS, QUARRY.id(), "Boss Quarry"));
         // Everyone the boss hires is from the pool.
-        List<Person> pool = exchange.applicants();
+        List<Person> pool = TestCompanies.applicants(exchange);
         exchange.hire(BOSS, pool.get(0).id(), Staff.Role.MANAGER);
         exchange.hire(BOSS, pool.get(1).id(), Staff.Role.ACCOUNTANT);
         for (int i = 0; i < QUARRY.teamSize(); i++) {
@@ -112,7 +141,7 @@ class PoolTest {
                 exchange.deposit(BOSS, 1_000_000);
                 assertEquals(Exchange.Result.OK, foundCompany(exchange, BOSS, type.id(), "Solo"), type.id());
                 staffFully(exchange, BOSS, type);
-                assertFalse(exchange.applicants().isEmpty(), "there's still a choice left at " + type.id());
+                assertFalse(TestCompanies.applicants(exchange).isEmpty(), "there's still a choice left at " + type.id());
             }
         }
     }
@@ -157,7 +186,7 @@ class PoolTest {
         List<UUID> staff = loaded.company(BOSS).orElseThrow().staff().stream().map(Staff::person).toList();
         assertEquals(Set.of(traders.get(0).id(), traders.get(1).id()), Set.copyOf(staff), "staff saved as traders are still on the books");
         assertEquals(Pool.target(1), loaded.pool().size(), "an old world gets its pool on loading");
-        assertTrue(loaded.applicants().stream().allMatch(person -> loaded.pool().contains(person.id())), "applicants come purely from the pool");
+        assertTrue(TestCompanies.applicants(loaded).stream().allMatch(person -> loaded.pool().contains(person.id())), "applicants come purely from the pool");
         checkedDays(loaded, 8, List.of(BOSS, RIVAL));
         assertEquals(0, loaded.ledgerMismatch());
         assertEquals(0, loaded.wagesMismatch());
@@ -168,7 +197,7 @@ class PoolTest {
     void careerRecordsTrackPostsWeeksAndEmployerAcrossSaves() {
         Exchange exchange = open(48, false);
         assertEquals(Exchange.Result.OK, foundCompany(exchange, BOSS, QUARRY.id(), "Boss Quarry"));
-        Person worker = exchange.applicants().getFirst();
+        Person worker = TestCompanies.applicants(exchange).getFirst();
         assertEquals(Pool.Career.NONE, exchange.career(worker.id()));
         assertEquals(Exchange.Result.OK, exchange.hire(BOSS, worker.id(), Staff.Role.WORKER));
         assertEquals(1, exchange.career(worker.id()).jobsHeld());

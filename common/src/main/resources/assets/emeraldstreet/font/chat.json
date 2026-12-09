@@ -1,0 +1,11 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "emeraldstreet:font/chat.png",
+      "height": 8,
+      "ascent": 7,
+      "chars": ["\ue010\ue011"]
+    }
+  ]
+}

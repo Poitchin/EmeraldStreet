@@ -314,7 +314,7 @@ class LongRunReview {
     private static void hireEveryone(Exchange exchange, UUID owner) {
         PlayerCompany company = exchange.company(owner).orElseThrow();
         BusinessType type = company.type().orElseThrow();
-        for (Person trader : exchange.applicants()) {
+        for (Person trader : TestCompanies.applicants(exchange)) {
             Staff.Role role = company.hasRoomFor(Staff.Role.MANAGER, type) ? Staff.Role.MANAGER
                     : company.hasRoomFor(Staff.Role.ACCOUNTANT, type) ? Staff.Role.ACCOUNTANT
                     : company.hasRoomFor(Staff.Role.WORKER, type) ? Staff.Role.WORKER
@@ -670,7 +670,7 @@ class LongRunReview {
                 if (foundCompany(exchange, owner, type.id(), "Runway Co") != Exchange.Result.OK) {
                     throw new IllegalStateException("couldn't found " + type.id());
                 }
-                for (Person trader : exchange.applicants()) {
+                for (Person trader : TestCompanies.applicants(exchange)) {
                     exchange.hire(owner, trader.id(), Staff.Role.WORKER);
                 }
                 long capital = exchange.company(owner).orElseThrow().capitalCents();
@@ -1502,7 +1502,7 @@ class LongRunReview {
                     foundCompany(exchange, owner, type.id(), "Books " + day);
                 }
                 exchange.company(owner).ifPresent(company -> {
-                    for (Person person : exchange.applicants()) {
+                    for (Person person : TestCompanies.applicants(exchange)) {
                         Staff.Role role = company.hasRoomFor(Staff.Role.ACCOUNTANT, type) ? Staff.Role.ACCOUNTANT
                                 : company.hasRoomFor(Staff.Role.WORKER, type) ? Staff.Role.WORKER : null;
                         if (role == null) {
@@ -1597,7 +1597,7 @@ class LongRunReview {
                         }
                         if (day % 7 == 0) {
                             exchange.company(owner).ifPresent(company -> {
-                                for (Person person : exchange.applicants()) {
+                                for (Person person : TestCompanies.applicants(exchange)) {
                                     Staff.Role role = company.hasRoomFor(Staff.Role.WORKER, type) ? Staff.Role.WORKER
                                             : company.hasRoomFor(Staff.Role.LEAD, type) ? Staff.Role.LEAD : null;
                                     if (role == null) {

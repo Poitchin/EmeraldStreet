@@ -85,8 +85,13 @@ final class WorldActivity {
         if (id == null) {
             Constants.LOG.warn("Bad company activity target {}", target);
         } else if (isTag) {
+            int matched = 0;
             for (Holder<T> holder : registry.getTagOrEmpty(TagKey.create(key, id))) {
                 out.accept(stat.apply(holder.value()));
+                matched++;
+            }
+            if (matched == 0) {
+                Constants.LOG.warn("Company activity tag {} matched nothing", target);
             }
         } else if (registry.containsKey(id)) {
             out.accept(stat.apply(registry.getValue(id)));

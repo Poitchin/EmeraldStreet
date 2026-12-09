@@ -2,6 +2,7 @@ package com.github.poitchin.emeraldstreet.server;
 
 import com.github.poitchin.emeraldstreet.content.BankCard;
 import com.github.poitchin.emeraldstreet.content.CardDesign;
+import com.github.poitchin.emeraldstreet.content.ChatLine;
 import com.github.poitchin.emeraldstreet.content.ClubMark;
 import com.github.poitchin.emeraldstreet.content.MarketBell;
 import com.github.poitchin.emeraldstreet.content.ModContent;
@@ -43,7 +44,6 @@ import com.github.poitchin.emeraldstreet.network.TerminalGlance;
 import com.github.poitchin.emeraldstreet.network.TerminalNotice;
 import com.github.poitchin.emeraldstreet.network.TerminalStatement;
 import com.github.poitchin.emeraldstreet.network.TerminalUpdate;
-import net.minecraft.ChatFormatting;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -86,7 +86,7 @@ public final class TerminalService {
     private static final long MAX_TRANSFER_EMERALDS = 64 * 36;
     /**
      * The answers that mean money moved, which the Inbox keeps as well as the status line showing them for a moment, so that a missed one
-     * can be found. They go straight into the Inbox, without a toast, since the player is looking at the answer already.
+     * can be found. They go straight into the Inbox, without being sent as a notice, since the player is looking at the answer already.
      */
     private static final Set<String> MONEY_ANSWERS = Set.of("deposited", "withdrew", "bought", "sold", "shorted", "covered", "company_founded",
             "company_funded", "profit_taken", "profit_taken_taxed", "profit_taken_shared", "profit_taken_shared_taxed", "company_closed",
@@ -104,7 +104,7 @@ public final class TerminalService {
      * having clicked anything, and see a stale page. They're answered once a tick instead, at most once a kind for each player.
      */
     private static final Set<Class<?>> ASKS = Set.of(TerminalAction.AskCompany.class, TerminalAction.AskRankings.class,
-            TerminalAction.AskStatement.class, TerminalAction.AskActivity.class);
+            TerminalAction.AskStatement.class, TerminalAction.AskActivity.class, TerminalAction.ReadInbox.class);
     private static final Map<UUID, Map<Class<?>, TerminalAction>> ASKED = new HashMap<>();
     /** Who was online at the last tick, so that someone arriving is welcomed before anything else is delivered to them. */
     private static final Set<UUID> ONLINE = new HashSet<>();
@@ -159,14 +159,13 @@ public final class TerminalService {
             return;
         }
         SESSIONS.put(player.getUUID(), new Session(player.level().dimension(), pos.immutable()));
-        Account opened = data.exchange().account(player.getUUID());
-        opened.setName(player.getName().getString());
-        data.exchange().markSeen(player.getUUID());
-        // Crafting a Terminal earns this too, but not everyone who trades has made their own.
-        opened.addAchievement(Achievements.PAST_PERFORMANCE);
-        data.setDirty();
-        // Into the Inbox first, so that the update shows them.
-        deliverNotices(player);
+        // Someone new is shown the account agreement, and has no account until they agree to it: looking opens nothing.
+        if (data.exchange().hasAccount(player.getUUID())) {
+            visit(data.exchange(), player.getUUID(), player.getName().getString());
+            data.setDirty();
+            // Into the Inbox first, so that the update shows them.
+            deliverNotices(player);
+        }
         TerminalUpdate.Opens opens = player.level().getBlockState(pos).is(ModContent.gildedTerminal())
                 ? TerminalUpdate.Opens.GILDED_TERMINAL : TerminalUpdate.Opens.TERMINAL;
         send(player, update(player, opens, TerminalUpdate.Answer.REFRESH));
@@ -179,6 +178,15 @@ public final class TerminalService {
         }
         if (!hasValidSession(player)) {
             close(player);
+            return;
+        }
+        if (!(action instanceof TerminalAction.Sign) && !ExchangeData.get(player.level().getServer()).exchange().hasAccount(player.getUUID())) {
+            // Nothing but the agreement until it's agreed to: that opens the account every other request works on. A page asking for its
+            // own packet goes unanswered; anything else is told why, as often as the broker allows.
+            if (!ASKS.contains(action.getClass())
+                    && LIMIT.take(player.getUUID(), player.level().getServer().getTickCount()) == ActionLimit.Answer.ALLOWED) {
+                send(player, update(player, TerminalUpdate.Opens.NOTHING, new TerminalUpdate.Answer("agreement_first", List.of(), false)));
+            }
             return;
         }
         Handler<?> handler = HANDLERS.get(action.getClass());
@@ -349,6 +357,20 @@ public final class TerminalService {
             player.connection.send(new ClientboundCustomPayloadPacket(new TerminalActivity(entries)));
             return null;
         });
+        on(map, TerminalAction.ReadInbox.class, (player, exchange, action) -> {
+            if (exchange.account(player.getUUID()).readInbox()) {
+                ExchangeData.get(player.level().getServer()).setDirty();
+                send(player, update(player, TerminalUpdate.Opens.NOTHING, TerminalUpdate.Answer.QUIET));
+            }
+            return null;
+        });
+        on(map, TerminalAction.ReadNotice.class, (player, exchange, action) -> {
+            if (exchange.account(player.getUUID()).readNotice(action.key(), action.args())) {
+                ExchangeData.get(player.level().getServer()).setDirty();
+                send(player, update(player, TerminalUpdate.Opens.NOTHING, TerminalUpdate.Answer.QUIET));
+            }
+            return null;
+        });
         on(map, TerminalAction.AskCompany.class, (player, exchange, action) -> {
             sendCompany(player);
             return null;
@@ -403,6 +425,7 @@ public final class TerminalService {
         company(map, TerminalAction.TakePrivate.class, TerminalService::takePrivate);
         company(map, TerminalAction.Expand.class, TerminalService::expand);
         company(map, TerminalAction.CloseCompany.class, TerminalService::closeCompany);
+        on(map, TerminalAction.Sign.class, (player, exchange, action) -> sign(exchange, player.getUUID(), player.getName().getString()));
         return Map.copyOf(map);
     }
 
@@ -545,6 +568,27 @@ public final class TerminalService {
             return Outcome.unchanged(statusOf(result), List.of(action.luxury()));
         }
         return Outcome.of(action.renew() ? "luxury_renewed" : "luxury_cancelled", List.of(action.luxury()));
+    }
+
+    /**
+     * Agrees to the account agreement, which opens the player's account: until then they have none, and a Terminal shows them only the
+     * agreement. Agreed to again, it's answered the same and nothing changes.
+     */
+    static Outcome sign(Exchange exchange, UUID player, String name) {
+        if (exchange.hasAccount(player)) {
+            return Outcome.unchanged("signed");
+        }
+        visit(exchange, player, name);
+        return Outcome.of("signed");
+    }
+
+    /** A player with an account at a Terminal: the name the rankings show, a day seen for their company, and an advancement. */
+    private static void visit(Exchange exchange, UUID player, String name) {
+        Account account = exchange.account(player);
+        account.setName(name);
+        exchange.markSeen(player);
+        // Crafting a Terminal earns this too, but not everyone who trades has made their own.
+        account.addAchievement(Achievements.PAST_PERFORMANCE);
     }
 
     /**
@@ -1137,14 +1181,13 @@ public final class TerminalService {
         listingChanged(server);
         Exchange.Winner winner = exchange.takeNewWinner();
         if (winner != null) {
-            server.getPlayerList().broadcastSystemMessage(Component.translatable("emeraldstreet.rankings.announcement",
-                    winnerName(winner.name()), Money.format(winner.profit())).withStyle(ChatFormatting.GOLD), false);
+            server.getPlayerList().broadcastSystemMessage(ChatLine.winner(winnerName(winner.name()), Money.format(winner.profit())), false);
         }
     }
 
     /**
      * Someone who just logged in hears in one line of chat how much happened while they were away and how much of it waits for an answer,
-     * and finds it all in their Inbox, with no toasts.
+     * and finds it all in their Inbox.
      */
     private static void welcomeArrivals(MinecraftServer server) {
         Set<UUID> now = new HashSet<>();
@@ -1171,16 +1214,21 @@ public final class TerminalService {
         if (waiting == 0) {
             return;
         }
-        account.takeNotices(exchange.market().currentStep());
+        handOverNotices(player, account, exchange);
         data.setDirty();
         int answers = exchange.waiting(player.getUUID()).total();
-        player.sendSystemMessage(Component.translatable("emeraldstreet.news.chat", answers > 0
-                ? Component.translatable("emeraldstreet.inbox.welcome_answers", waiting, answers)
-                : Component.translatable("emeraldstreet.inbox.welcome", waiting)).withStyle(ChatFormatting.YELLOW));
+        player.sendSystemMessage(ChatLine.welcome(waiting, answers));
+    }
+
+    /** Puts what's waiting for a player in their Inbox, and sends it to show at the foot of the Terminal's screen, now or when it's opened. */
+    private static void handOverNotices(ServerPlayer player, Account account, Exchange exchange) {
+        for (Notice notice : account.takeNotices(exchange.market().currentStep())) {
+            player.connection.send(new ClientboundCustomPayloadPacket(new TerminalNotice(notice.key(), notice.args(), notice.urgent())));
+        }
     }
 
     /**
-     * Orders filled, margin calls and so on, as toasts, and into the Inbox. Anything that happened while a player was away waits until
+     * Orders filled, margin calls and so on, shown on the Terminal, and into the Inbox. Anything that happened while a player was away waits until
      * they are back, and is then summed up by {@link #welcome}.
      */
     private static void deliverNotices(ServerPlayer player) {
@@ -1190,9 +1238,7 @@ public final class TerminalService {
         if (account == null) {
             return;
         }
-        for (Notice notice : account.takeNotices(exchange.market().currentStep())) {
-            player.connection.send(new ClientboundCustomPayloadPacket(new TerminalNotice(notice.key(), notice.args(), notice.urgent())));
-        }
+        handOverNotices(player, account, exchange);
         // Goods wait for a player still dead: what they're given would go with the body. They come with the respawn.
         if (player.isAlive()) {
             handOverGoods(player, exchange, account);

@@ -1,0 +1,37 @@
+{
+  "requires_mod": "farmersdelight",
+  "ticker": "DELI",
+  "name": "emeraldstreet.company.deli",
+  "start_price": 7.0,
+  "volatility": 0.012,
+  "beta": 0.5,
+  "activity_target": 24,
+  "dividend": 0.00225,
+  "activity": [
+    {
+      "stat": "crafted",
+      "target": "farmersdelight:cooking_pot",
+      "weight": 8
+    },
+    {
+      "stat": "crafted",
+      "target": "farmersdelight:cutting_board",
+      "weight": 4
+    },
+    {
+      "stat": "picked_up",
+      "target": "farmersdelight:tomato",
+      "weight": 1
+    },
+    {
+      "stat": "picked_up",
+      "target": "farmersdelight:onion",
+      "weight": 1
+    },
+    {
+      "stat": "picked_up",
+      "target": "farmersdelight:cabbage",
+      "weight": 1
+    }
+  ]
+}

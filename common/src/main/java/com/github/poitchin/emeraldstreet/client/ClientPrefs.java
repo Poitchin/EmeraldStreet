@@ -1,7 +1,9 @@
 package com.github.poitchin.emeraldstreet.client;
 
 import com.github.poitchin.emeraldstreet.Constants;
+import com.github.poitchin.emeraldstreet.content.ChatLine;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -12,8 +14,8 @@ import java.util.List;
 import java.util.Properties;
 
 /**
- * What this computer remembers about the Terminal, in {@code config/emeraldstreet-client.properties}: the choices on the Settings page's
- * "This computer" tab (look, panel size, notices and sounds), and whether the Prospectus has been seen. Nothing here reaches a server, and
+ * What this computer remembers, in {@code config/emeraldstreet-client.properties}: the choices on the Settings page, inside the Terminal
+ * and out ({@link ClientSetting}: look, panel size, notices, chat and sounds), and whether the Prospectus has been seen. Nothing here reaches a server, and
  * losing the file only puts every choice back to its default.
  */
 final class ClientPrefs {
@@ -44,8 +46,10 @@ final class ClientPrefs {
     static final String THEME = "terminal_theme";
     /** The panel's size: {@link #PANELS}. */
     static final String PANEL = "panel_size";
-    /** Which notices pop up as toasts: {@link #TOASTS}. */
-    static final String TOASTS_KEY = "toasts";
+    /** Which notices show on the Terminal's screen as they come: {@link #NOTICES}. Named for when they were toasts. */
+    static final String NOTICES_KEY = "toasts";
+    /** Which of the mod's lines show in chat: {@link #CHAT}. */
+    static final String CHAT_KEY = "chat";
     /** Whether the Terminal makes its sounds: {@link #SOUNDS}. */
     static final String SOUNDS_KEY = "sounds";
 
@@ -55,8 +59,10 @@ final class ClientPrefs {
 
     /** Fit the window (the large panel whenever there's room for it), or always compact. The first is the default. */
     static final List<String> PANELS = List.of("fit", "compact");
-    /** Every notice as a toast, urgent ones only, or none. The Inbox keeps them all whichever. */
-    static final List<String> TOASTS = List.of("all", "urgent", "off");
+    /** Every notice, urgent ones only, or none. The Inbox keeps them all whichever. */
+    static final List<String> NOTICES = List.of("all", "urgent", "off");
+    /** Every line the mod says in chat, only those to this player, or none. Nobody else's chat, and no command's answer, is touched. */
+    static final List<String> CHAT = List.of("all", "mine", "off");
     static final List<String> SOUNDS = List.of("on", "off");
 
     private static Properties cached;
@@ -83,19 +89,29 @@ final class ClientPrefs {
         return get(PANEL, PANELS);
     }
 
-    static String toasts() {
-        return get(TOASTS_KEY, TOASTS);
+    static String notices() {
+        return get(NOTICES_KEY, NOTICES);
     }
 
     static boolean sounds() {
         return get(SOUNDS_KEY, SOUNDS).equals("on");
     }
 
-    /** Whether a notice pops up as a toast under this choice. */
-    static boolean showsToast(String choice, boolean urgent) {
+    /** Whether a notice shows on the Terminal's screen under this choice. */
+    static boolean showsNotice(String choice, boolean urgent) {
         return switch (choice) {
             case "off" -> false;
             case "urgent" -> urgent;
+            default -> true;
+        };
+    }
+
+    /** Whether a message reaches the chat under the choice made: anything that isn't one of the mod's own lines always does. */
+    static boolean showsChat(Component message) {
+        ChatLine.Kind kind = ChatLine.kindOf(message);
+        return kind == null || switch (get(CHAT_KEY, CHAT)) {
+            case "off" -> false;
+            case "mine" -> kind == ChatLine.Kind.PERSONAL;
             default -> true;
         };
     }

@@ -405,6 +405,9 @@ final class BoardroomApp extends TerminalApp {
             if (startup.weeks() == 0) {
                 card.signal(Component.translatable("emeraldstreet.card.signal.traction"), -1,
                         Component.translatable("emeraldstreet.card.traction_none"));
+            } else if (startup.weeks() == 1) {
+                card.signal(Component.translatable("emeraldstreet.card.signal.traction"), startup.traction(), Component.translatable("emeraldstreet.card.traction_one",
+                        Component.translatable("emeraldstreet.venture.traction." + startup.traction())));
             } else {
                 card.signal(Component.translatable("emeraldstreet.card.signal.traction"), startup.traction(), Component.translatable("emeraldstreet.card.traction",
                         Component.translatable("emeraldstreet.venture.traction." + startup.traction()), startup.weeks()));

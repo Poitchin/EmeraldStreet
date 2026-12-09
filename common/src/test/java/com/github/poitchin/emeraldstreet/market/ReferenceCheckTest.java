@@ -39,7 +39,7 @@ class ReferenceCheckTest {
         }));
         assertEquals(Exchange.Result.OK, exchange.foundCompany(owner, "quarry", "Granite Co", false));
         PlayerCompany company = exchange.company(owner).orElseThrow();
-        Person candidate = exchange.applicants().getFirst();
+        Person candidate = TestCompanies.applicants(exchange).getFirst();
         long fee = PlayerCompany.referenceFeeCents(BusinessType.byId("quarry"));
         assertEquals(PlayerCompany.REFERENCE_DAYS * BusinessType.byId("quarry").wageCents(), fee);
         long vaultBefore = company.vaultCents();
@@ -86,7 +86,7 @@ class ReferenceCheckTest {
         assertEquals(Exchange.Result.OK, exchange.foundCompany(ownerA, "quarry", "Alpha Rock", false));
         assertEquals(Exchange.Result.OK, exchange.foundCompany(ownerB, "quarry", "Beta Stone", false));
 
-        Person hiredByB = exchange.applicants().getFirst();
+        Person hiredByB = TestCompanies.applicants(exchange).getFirst();
         assertEquals(Exchange.Result.OK, exchange.hire(ownerB, hiredByB.id(), Staff.Role.WORKER));
 
         // B cannot check its own employee; A can check B's employee on the Rivals tab.
@@ -114,7 +114,7 @@ class ReferenceCheckTest {
         double unpaidBefore = before.unpaidGain();
         double bookBefore = company.bookPerShare();
 
-        Person candidate = exchange.applicants().getFirst();
+        Person candidate = TestCompanies.applicants(exchange).getFirst();
         assertEquals(Exchange.Result.OK, exchange.checkReference(owner, candidate.id()));
         assertTrue(company.bookPerShare() < bookBefore, "paying reference fee from vault lowers book per share");
         assertTrue(company.listing().orElseThrow().unpaidGain() < unpaidBefore,
@@ -127,7 +127,7 @@ class ReferenceCheckTest {
         assertEquals(Exchange.Result.OK, exchange.foundCompany(poor, "farmers_coop", "Tiny Farm", false));
         PlayerCompany poorCompany = exchange.company(poor).orElseThrow();
         poorCompany.payFromVault(poorCompany.vaultCents());
-        assertEquals(Exchange.Result.VAULT_TOO_LOW, exchange.checkReference(poor, exchange.applicants().getFirst().id()));
+        assertEquals(Exchange.Result.VAULT_TOO_LOW, exchange.checkReference(poor, TestCompanies.applicants(exchange).getFirst().id()));
     }
 
     @Test
@@ -135,7 +135,7 @@ class ReferenceCheckTest {
         UUID owner = new UUID(43, 7);
         Exchange exchange = exchangeWithFunds(owner);
         assertEquals(Exchange.Result.OK, exchange.foundCompany(owner, "quarry", "Saved Co", false));
-        Person candidate = exchange.applicants().getFirst();
+        Person candidate = TestCompanies.applicants(exchange).getFirst();
         assertEquals(Exchange.Result.OK, exchange.checkReference(owner, candidate.id()));
         Staff.Reference before = exchange.reference(owner, candidate.id()).orElseThrow();
 
@@ -171,8 +171,8 @@ class ReferenceCheckTest {
         Exchange exchange = exchangeWithFunds(owner);
         assertEquals(Exchange.Result.OK, exchange.foundCompany(owner, "quarry", "Ref Guard Co", false));
         PlayerCompany company = exchange.company(owner).orElseThrow();
-        Person first = exchange.applicants().get(0);
-        Person second = exchange.applicants().get(1);
+        Person first = TestCompanies.applicants(exchange).get(0);
+        Person second = TestCompanies.applicants(exchange).get(1);
 
         // Checking a candidate and hiring them keeps the paid reference report visible on Staff.
         assertEquals(Exchange.Result.OK, exchange.checkReference(owner, first.id()));

@@ -1,0 +1,24 @@
+{
+  "requires_mod": "ae2",
+  "ticker": "CERT",
+  "opening": 0.05,
+  "days": [2, 4],
+  "endings": [
+    {
+      "id": "flawless",
+      "weight": 1,
+      "magnitude": 0.30
+    },
+    {
+      "id": "empty",
+      "weight": 1,
+      "magnitude": -0.32,
+      "also": [
+        {
+          "ticker": "BRIK",
+          "share": 0.3
+        }
+      ]
+    }
+  ]
+}

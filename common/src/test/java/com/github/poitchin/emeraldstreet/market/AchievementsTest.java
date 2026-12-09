@@ -35,7 +35,7 @@ class AchievementsTest {
         assertEquals(Exchange.Result.OK, foundCompany(exchange, ALICE, QUARRY.id(), "Granite Holdings"));
         assertTrue(exchange.account(ALICE).takeAchievements().contains(Achievements.UNDER_NEW_MANAGEMENT));
 
-        List<Person> people = exchange.applicants();
+        List<Person> people = TestCompanies.applicants(exchange);
         Person worker = people.get(0);
         Person manager = people.get(1);
         assertEquals(Exchange.Result.OK, exchange.checkReference(ALICE, worker.id()));
@@ -60,7 +60,7 @@ class AchievementsTest {
         Exchange exchange = ready(12);
         exchange.deposit(ALICE, 20_000);
         assertEquals(Exchange.Result.OK, foundCompany(exchange, ALICE, QUARRY.id(), "Creative Books"));
-        List<Person> people = exchange.applicants();
+        List<Person> people = TestCompanies.applicants(exchange);
         exchange.hire(ALICE, people.get(0).id(), Staff.Role.ACCOUNTANT);
         exchange.hire(ALICE, people.get(1).id(), Staff.Role.WORKER);
         exchange.hire(ALICE, people.get(2).id(), Staff.Role.WORKER);
@@ -96,7 +96,7 @@ class AchievementsTest {
                 }
             }
             if (!exposed) {
-                exchange.hire(ALICE, exchange.applicants().get(0).id(), Staff.Role.ACCOUNTANT);
+                exchange.hire(ALICE, TestCompanies.applicants(exchange).get(0).id(), Staff.Role.ACCOUNTANT);
             }
         }
         assertTrue(exposed, "a covered-up scandal whose accountant left should come to light");
@@ -109,7 +109,7 @@ class AchievementsTest {
         exchange.deposit(BOB, 20_000);
         assertEquals(Exchange.Result.OK, foundCompany(exchange, ALICE, QUARRY.id(), "Boss Quarry"));
         assertEquals(Exchange.Result.OK, foundCompany(exchange, BOB, QUARRY.id(), "Rival Quarry"));
-        Person worker = exchange.applicants().get(0);
+        Person worker = TestCompanies.applicants(exchange).get(0);
         assertEquals(Exchange.Result.OK, exchange.hire(ALICE, worker.id(), Staff.Role.WORKER));
         checkedDays(exchange, Offer.SETTLING_DAYS);
 
@@ -159,7 +159,7 @@ class AchievementsTest {
             Exchange exchange = ready(seed);
             exchange.deposit(ALICE, 50_000);
             assertEquals(Exchange.Result.OK, foundCompany(exchange, ALICE, "disruptive_startup", "BlockChain Ltd"));
-            List<Person> people = exchange.applicants();
+            List<Person> people = TestCompanies.applicants(exchange);
             for (int i = 0; i < 4 && i < people.size(); i++) {
                 exchange.hire(ALICE, people.get(i).id(), Staff.Role.WORKER);
             }

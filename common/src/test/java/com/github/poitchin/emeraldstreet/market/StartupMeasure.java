@@ -235,7 +235,7 @@ class StartupMeasure {
             foundCompany(exchange, PLAYER, STARTUP.id(), "Firm " + exchange.market().currentStep());
         }
         exchange.company(PLAYER).ifPresent(company -> {
-            for (Person trader : exchange.applicants()) {
+            for (Person trader : TestCompanies.applicants(exchange)) {
                 if (!company.hasRoomFor(Staff.Role.WORKER, STARTUP)) {
                     break;
                 }

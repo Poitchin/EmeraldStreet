@@ -19,6 +19,7 @@ import com.github.poitchin.emeraldstreet.network.TerminalNotice;
 import com.github.poitchin.emeraldstreet.network.TerminalStatement;
 import com.github.poitchin.emeraldstreet.network.TerminalUpdate;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 import java.util.function.Consumer;
@@ -55,6 +56,7 @@ public final class TerminalClient {
         TickerTapeRenderer.clearCaches();
         MerchantShop.clearClient();
         TerminalApp.lastSent = null;
+        NoticeStrip.INSTANCE.clear();
     }
 
     public static void onUpdate(TerminalUpdate update) {
@@ -90,6 +92,11 @@ public final class TerminalClient {
         }
     }
 
+    /** Whether a message the server sent goes in the chat: the player can turn the mod's own lines off. */
+    public static boolean showsChat(Component message) {
+        return ClientPrefs.showsChat(message);
+    }
+
     /** Sets up what the client does for common code: opening a paper's page and the handbook, holding up a club card. Called from each loader's client entrypoint. */
     public static void init() {
         NewspaperItem.reader = NewspaperScreen::open;
@@ -103,16 +110,18 @@ public final class TerminalClient {
     }
 
     /**
-     * A notice as it happens, as a toast. An urgent one also rings the mod's bell, a margin warning or call a bass note, and a fill chimes,
-     * each one of the mod's own sound events, which a resource pack can replace.
+     * A notice, at the foot of the Terminal's screen: at once if it's open, with a sound, and otherwise when it's next opened, silently. An urgent one rings the mod's bell, a margin warning or call a bass note, and a fill chimes, each one of the mod's own sound
+     * events, which a resource pack can replace.
      */
     public static void onNotice(TerminalNotice notice) {
-        Minecraft minecraft = Minecraft.getInstance();
-        // The Settings page can keep toasts to urgent notices, or off. The Inbox has every notice whichever.
-        if (ClientPrefs.showsToast(ClientPrefs.toasts(), notice.urgent())) {
-            minecraft.gui.toastManager().addToast(new NoticeToast(notice.key(), notice.args(), notice.urgent()));
+        TerminalScreen screen = Minecraft.getInstance().gui.screen() instanceof TerminalScreen open ? open : null;
+        // The Settings page can keep these to urgent notices, or off. The Inbox has every notice whichever, and shows it already if open.
+        if (ClientPrefs.showsNotice(ClientPrefs.notices(), notice.urgent()) && (screen == null || !screen.showingInbox())) {
+            NoticeStrip.INSTANCE.add(notice);
         }
-        TerminalSounds.notice(notice.key(), notice.urgent());
+        if (screen != null) {
+            TerminalSounds.notice(notice.key(), notice.urgent());
+        }
     }
 
     /** The market at a glance, kept for the tape and the Terminal's face. */

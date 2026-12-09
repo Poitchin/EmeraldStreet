@@ -14,6 +14,7 @@ import com.github.poitchin.emeraldstreet.market.Staff;
 import com.github.poitchin.emeraldstreet.market.TestCompanies;
 import com.github.poitchin.emeraldstreet.market.Voyage;
 import com.github.poitchin.emeraldstreet.network.TerminalAction;
+import com.github.poitchin.emeraldstreet.network.TerminalUpdate;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
@@ -70,7 +71,7 @@ class TerminalHandlersTest {
         exchange.deposit(OWNER, business.capitalCents() / Money.CENTS_PER_EMERALD * 2);
         assertEquals(Exchange.Result.OK, TestCompanies.foundCompany(exchange, OWNER, type, "Handler Test"));
         for (int i = 0; i < business.teamSize(); i++) {
-            assertEquals(Exchange.Result.OK, exchange.hire(OWNER, exchange.applicants().getFirst().id(), Staff.Role.WORKER));
+            assertEquals(Exchange.Result.OK, exchange.hire(OWNER, TestCompanies.applicants(exchange).getFirst().id(), Staff.Role.WORKER));
         }
         return exchange;
     }
@@ -138,10 +139,10 @@ class TerminalHandlersTest {
         UUID rival = new UUID(31, 3);
         exchange.deposit(rival, BusinessType.byId("trading_post").capitalCents() / Money.CENTS_PER_EMERALD * 2);
         assertEquals(Exchange.Result.OK, TestCompanies.foundCompany(exchange, rival, "trading_post", "Rival Test"));
-        UUID theirs = exchange.applicants().getLast().id();
+        UUID theirs = TestCompanies.applicants(exchange).getLast().id();
         assertEquals(Exchange.Result.OK, exchange.hire(rival, theirs, Staff.Role.WORKER));
         UUID mine = exchange.company(OWNER).orElseThrow().staff().getFirst().person();
-        UUID applicant = exchange.applicants().getFirst().id();
+        UUID applicant = TestCompanies.applicants(exchange).getFirst().id();
 
         // Firing comes last, since it changes who works here.
         Map<UUID, List<Function<UUID, TerminalAction>>> actions = new LinkedHashMap<>();
@@ -305,5 +306,37 @@ class TerminalHandlersTest {
         assertEquals("nothing_to_withdraw", zeroWithdraw.status());
         assertEquals(List.of(), zeroWithdraw.args());
         assertEquals(0, lang.get("emeraldstreet.status.nothing_to_withdraw").getAsString().split("%s", -1).length - 1);
+    }
+
+    /**
+     * A new player has no account until they agree to the account agreement. Being sent the Terminal's updates meanwhile opens none and
+     * shows an empty one; agreeing opens it, under their name, and agreeing again changes nothing.
+     */
+    @Test
+    void agreeingToTheAgreementIsWhatOpensAnAccount() {
+        Exchange exchange = TestCompanies.exchange(3);
+        UUID visitor = new UUID(31, 9);
+        TerminalUpdate before = TerminalUpdates.update(exchange, visitor, TerminalUpdate.Opens.TERMINAL, 0, TerminalUpdate.Answer.REFRESH);
+        assertFalse(exchange.hasAccount(visitor), "looking at the agreement opens no account");
+        assertFalse(before.desk().signed());
+        assertEquals(0, before.balance());
+        assertFalse(before.quotes().isEmpty(), "the market is drawn behind it all the same");
+
+        TerminalService.Outcome agreed = TerminalService.sign(exchange, visitor, "Visitor");
+        assertEquals("signed", agreed.status());
+        assertTrue(lang.has("emeraldstreet.status.signed"));
+        assertTrue(lang.has("emeraldstreet.status.agreement_first"), "what anything else asked before agreeing is answered");
+        assertTrue(agreed.changed());
+        assertTrue(exchange.hasAccount(visitor));
+        assertEquals("Visitor", exchange.account(visitor).name());
+        assertTrue(TerminalUpdates.update(exchange, visitor, TerminalUpdate.Opens.TERMINAL, 0, TerminalUpdate.Answer.REFRESH).desk().signed());
+
+        exchange.deposit(visitor, 5);
+        TerminalService.Outcome again = TerminalService.sign(exchange, visitor, "Someone Else");
+        assertEquals("signed", again.status());
+        assertFalse(again.changed(), "agreed to again, nothing changes");
+        assertEquals("Visitor", exchange.account(visitor).name());
+        assertEquals(5 * Money.CENTS_PER_EMERALD, exchange.account(visitor).balance());
+        assertEquals(0, exchange.ledgerMismatch());
     }
 }

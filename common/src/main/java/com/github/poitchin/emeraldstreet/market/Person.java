@@ -134,10 +134,19 @@ public final class Person {
     }
 
     /** First names and surnames for the pool. Satirical, and never a real trader's. */
-    static final List<String> FIRST_NAMES = List.of("Ada", "Barnaby", "Clem", "Dot", "Edwin", "Fern", "Gus", "Hettie", "Ivo", "Juno",
-            "Kit", "Lettice", "Mungo", "Nell", "Ozzy", "Prue", "Quill", "Rosalind", "Sid", "Tabitha", "Ulric", "Vi", "Wilf", "Xanthe",
-            "Yorick", "Zelda");
-    static final List<String> SURNAMES = List.of("Ashdown", "Bramble", "Cobblestone", "Dimwick", "Eggleston", "Furrow", "Gravelly",
-            "Hopwood", "Inkpen", "Juniper", "Kettleby", "Lumpkin", "Mossbank", "Nettleford", "Oddfellow", "Puddleby", "Quarrington",
-            "Rookwood", "Sprocket", "Turnip", "Underhill", "Vexley", "Wobblestone", "Yarrow");
+    static final List<String> FIRST_NAMES = List.of("Ada", "Agnes", "Alfie", "Ambrose", "Archie", "Barnaby", "Bartholomew",
+            "Beatrix", "Bertie", "Blossom", "Cecily", "Clem", "Constance", "Cuthbert", "Dot", "Dulcie", "Edwin", "Effie", "Elspeth",
+            "Enid", "Ezra", "Fern", "Fitz", "Florrie", "Gertie", "Gideon", "Gus", "Hattie", "Hector", "Hettie", "Horace", "Ida",
+            "Ignatius", "Ivo", "Ivy", "Jasper", "Jemima", "Juno", "Kit", "Lavinia", "Lettice", "Lionel", "Mabel", "Margery",
+            "Marmaduke", "Maud", "Mungo", "Myrtle", "Nell", "Nigel", "Norris", "Obadiah", "Olive", "Ozzy", "Percy", "Peregrine",
+            "Pip", "Prue", "Quentin", "Quill", "Rosalind", "Rufus", "Rupert", "Sid", "Silas", "Sybil", "Tabitha", "Thaddeus",
+            "Tilly", "Ulric", "Ursula", "Vi", "Violet", "Wilf", "Winnie", "Xanthe", "Yorick", "Zachary", "Zelda");
+    static final List<String> SURNAMES = List.of("Applewhite", "Ashdown", "Badgerton", "Barleycorn", "Biscuit", "Bramble",
+            "Bumblestead", "Butterworth", "Cobblestone", "Crabtree", "Crumpet", "Dimwick", "Dollop", "Dribblesworth", "Eggleston",
+            "Elderflower", "Fenwick", "Fiddlesby", "Furrow", "Gherkin", "Gooseberry", "Gravelly", "Grumbleton", "Haddock",
+            "Haystack", "Hopwood", "Inglenook", "Inkpen", "Jollibrook", "Juniper", "Kettleby", "Kipperton", "Larkspur", "Lumpkin",
+            "Marrowfat", "Mossbank", "Muddleton", "Nettleford", "Noggin", "Nutmeg", "Oddfellow", "Oxley", "Parsnip", "Pickering",
+            "Puddleby", "Quarrington", "Quibble", "Ramsbottom", "Rhubarb", "Rookwood", "Scuttlebutt", "Snodgrass", "Sprocket",
+            "Thistlewood", "Tidwell", "Trundle", "Turnip", "Underhill", "Upjohn", "Vexley", "Wafflestone", "Whitlock",
+            "Wobblestone", "Woolsey", "Yarrow", "Yelland", "Zigglesworth");
 }

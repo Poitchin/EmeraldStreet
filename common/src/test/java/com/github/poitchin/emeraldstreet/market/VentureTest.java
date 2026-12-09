@@ -36,10 +36,10 @@ class VentureTest {
         exchange.deposit(ALICE, 4400);
         assertEquals(Exchange.Result.OK, foundCompany(exchange, ALICE, STARTUP.id(), "Uber for Sheep"));
         for (int i = 0; i < STARTUP.teamSize(); i++) {
-            assertEquals(Exchange.Result.OK, exchange.hire(ALICE, exchange.applicants().getFirst().id(), Staff.Role.WORKER));
+            assertEquals(Exchange.Result.OK, exchange.hire(ALICE, TestCompanies.applicants(exchange).getFirst().id(), Staff.Role.WORKER));
         }
         if (manager) {
-            assertEquals(Exchange.Result.OK, exchange.hire(ALICE, exchange.applicants().getFirst().id(), Staff.Role.MANAGER));
+            assertEquals(Exchange.Result.OK, exchange.hire(ALICE, TestCompanies.applicants(exchange).getFirst().id(), Staff.Role.MANAGER));
         }
         return exchange;
     }
@@ -300,7 +300,7 @@ class VentureTest {
             exchange.deposit(ALICE, 3000);
             assertEquals(Exchange.Result.OK, exchange.foundCompany(ALICE, STARTUP.id(), "Seed" + seed, false));
             for (int i = 0; i < STARTUP.teamSize(); i++) {
-                exchange.hire(ALICE, exchange.applicants().getFirst().id(), Staff.Role.WORKER);
+                exchange.hire(ALICE, TestCompanies.applicants(exchange).getFirst().id(), Staff.Role.WORKER);
             }
             double idea = venture(exchange).winFactor();
             List<Notice> kept = new ArrayList<>();
@@ -359,7 +359,7 @@ class VentureTest {
         empty.deposit(ALICE, 5000);
         assertEquals(Exchange.Result.OK, foundCompany(empty, ALICE, STARTUP.id(), "Solo Idea"));
         // Even with a manager, zero workers produce no traction reports and no manager opinion.
-        assertEquals(Exchange.Result.OK, empty.hire(ALICE, empty.applicants().getFirst().id(), Staff.Role.MANAGER));
+        assertEquals(Exchange.Result.OK, empty.hire(ALICE, TestCompanies.applicants(empty).getFirst().id(), Staff.Role.MANAGER));
         for (int d = 0; d < 21; d++) {
             day(empty);
         }
@@ -376,7 +376,7 @@ class VentureTest {
         assertEquals(Venture.PIVOT_DAYS, venture(empty).rebuildingDays(), "rebuilding pauses with zero workers");
 
         // A 1-of-4 skeleton crew rebuilds at a quarter speed (takes 4 days per day of rebuild work).
-        assertEquals(Exchange.Result.OK, empty.hire(ALICE, empty.applicants().getFirst().id(), Staff.Role.WORKER));
+        assertEquals(Exchange.Result.OK, empty.hire(ALICE, TestCompanies.applicants(empty).getFirst().id(), Staff.Role.WORKER));
         for (int d = 0; d < 3; d++) {
             day(empty);
         }
@@ -456,7 +456,8 @@ class VentureTest {
     void aManagersAdviceIsWorthFollowing() {
         double never = 0;
         double advised = 0;
-        int seeds = 12;
+        // Which manager a world's pool offers swings a few worlds a long way, so enough worlds that no one draw decides it.
+        int seeds = 48;
         int days = 300;
         int counted = 0;
         for (long seed = 0; seed < seeds; seed++) {

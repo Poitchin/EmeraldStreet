@@ -8,20 +8,27 @@ import com.github.poitchin.emeraldstreet.client.ClubCardRenderer;
 import com.github.poitchin.emeraldstreet.client.DeedRenderer;
 import com.github.poitchin.emeraldstreet.client.OfficeChairModel;
 import com.github.poitchin.emeraldstreet.client.OfficeChairRenderer;
+import com.github.poitchin.emeraldstreet.client.SettingsScreen;
 import com.github.poitchin.emeraldstreet.client.TerminalClient;
 import com.github.poitchin.emeraldstreet.content.ModContent;
 import com.github.poitchin.emeraldstreet.content.WalletTooltip;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.VillagerRenderer;
 import net.minecraft.client.renderer.entity.ZombieVillagerRenderer;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.entity.EntityTypes;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.ClientChatReceivedEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterPictureInPictureRenderersEvent;
+import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.registration.HandlerThread;
@@ -31,9 +38,18 @@ import java.util.function.Consumer;
 @Mod(value = Constants.MOD_ID, dist = Dist.CLIENT)
 public class EmeraldStreetNeoForgeClient {
 
-    public EmeraldStreetNeoForgeClient(IEventBus modBus) {
+    public EmeraldStreetNeoForgeClient(IEventBus modBus, ModContainer container) {
         TerminalClient.init();
         NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, event -> TerminalClient.disconnected());
+        NeoForge.EVENT_BUS.addListener(ClientChatReceivedEvent.System.class, event -> {
+            if (!event.isOverlay() && !TerminalClient.showsChat(event.getMessage())) {
+                event.setCanceled(true);
+            }
+        });
+        // The settings, from the mods list's Config key or a key of their own.
+        container.registerExtensionPoint(IConfigScreenFactory.class, (mod, last) -> new SettingsScreen(last));
+        modBus.addListener(RegisterKeyMappingsEvent.class, event -> event.register(SettingsScreen.KEY));
+        NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> SettingsScreen.tick(Minecraft.getInstance()));
         modBus.addListener(RegisterClientPayloadHandlersEvent.class, event -> TerminalClient.registerReceivers(new TerminalClient.Receivers() {
             @Override
             public <T extends CustomPacketPayload> void receive(CustomPacketPayload.Type<T> type, Consumer<T> handler) {

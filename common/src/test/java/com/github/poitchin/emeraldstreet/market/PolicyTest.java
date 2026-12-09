@@ -65,7 +65,7 @@ class PolicyTest {
         exchange.deposit(OWNER, 4000);
         exchange.step(true);
         assertEquals(Exchange.Result.OK, foundCompany(exchange, OWNER, "quarry", "Bottomless"));
-        for (Person trader : exchange.applicants()) {
+        for (Person trader : TestCompanies.applicants(exchange)) {
             exchange.hire(OWNER, trader.id(), Staff.Role.WORKER);
         }
         boolean emptied = false;

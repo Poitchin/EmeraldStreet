@@ -26,8 +26,13 @@ final class TerminalStyle {
     static final int CONTENT_TOP = 34;
     /** A line of text, with the gap under it. */
     static final int LINE = 10;
-    /** The strip at the bottom of the panel the status line is shown in, which no page draws over. */
-    static final int STATUS_HEIGHT = 22;
+    /**
+     * The strip at the bottom of the panel that answers and notices are shown in, which no page draws over: a rule, then two lines of text
+     * with two clear pixels above them, and below their longest letters before the bezel.
+     */
+    static final int STATUS_HEIGHT = 25;
+    /** How far below the strip's rule its text starts. */
+    static final int STATUS_TEXT = 3;
     /** The footer's strip under the panel, which is part of what has to fit on screen. */
     static final int FOOTER_HEIGHT = 14;
 
@@ -247,7 +252,7 @@ final class TerminalStyle {
     static final int BADGE_SIZE = 11;
 
     /**
-     * A count of things waiting for an answer, on the top right corner of a desktop icon at {@code right}, {@code y}. Nothing for 0. It's a
+     * A count of things waiting for an answer, or new in the Inbox, on the top right corner of a desktop icon at {@code right}, {@code y}. Nothing for 0. It's a
      * lamp on the machine and a wax seal on the ledger, with the count on it, so it doesn't rest on colour.
      */
     static void badge(GuiGraphicsExtractor graphics, Font font, int right, int y, int count) {
@@ -259,6 +264,17 @@ final class TerminalStyle {
         int x = right - width + 3;
         blit(graphics, "badge", x, y - 3, width, BADGE_SIZE);
         graphics.text(font, text, x + (width - font.width(text) + 1) / 2, y - 1, theme().badgeText(), false);
+    }
+
+    /** The room an urgent mark takes before the text it marks. */
+    static final int URGENT_WIDTH = BADGE_SIZE + 3;
+
+    /**
+     * The mark before something that wants an answer soon: the same lamp or seal with an exclamation mark on it, beside a line of text at
+     * {@code textY}, which starts {@link #URGENT_WIDTH} further on.
+     */
+    static void urgent(GuiGraphicsExtractor graphics, int x, int textY) {
+        blit(graphics, "urgent", x, textY - 2, BADGE_SIZE, BADGE_SIZE);
     }
 
     static Component headline(TerminalUpdate.Headline item) {

@@ -34,7 +34,7 @@ class PensionFundTest {
         exchange.deposit(OWNER, 10_000);
         exchange.deposit(BUYER, 10_000);
         assertEquals(Exchange.Result.OK, foundCompany(exchange, OWNER, COOP.id(), "Green Acres"));
-        for (Person applicant : exchange.applicants()) {
+        for (Person applicant : TestCompanies.applicants(exchange)) {
             if (exchange.hire(OWNER, applicant.id(), Staff.Role.WORKER) != Exchange.Result.OK) {
                 break;
             }
@@ -305,7 +305,7 @@ class PensionFundTest {
         // Use expensive quarries so 20% of two grown quarries would easily exceed 25% of Treasury's 5,000E starting fund.
         assertEquals(Exchange.Result.OK, foundCompany(exchange, OWNER, QUARRY.id(), "Granite One"));
         assertEquals(Exchange.Result.OK, foundCompany(exchange, OWNER2, QUARRY.id(), "Granite Two"));
-        for (Person applicant : exchange.applicants()) {
+        for (Person applicant : TestCompanies.applicants(exchange)) {
             if (exchange.hire(OWNER, applicant.id(), Staff.Role.WORKER) != Exchange.Result.OK) {
                 if (exchange.hire(OWNER2, applicant.id(), Staff.Role.WORKER) != Exchange.Result.OK) {
                     break;
@@ -344,7 +344,7 @@ class PensionFundTest {
         stayedPrivate.deposit(OWNER, 10_000);
         stayedPrivate.deposit(BUYER, 10_000);
         assertEquals(Exchange.Result.OK, foundCompany(stayedPrivate, OWNER, COOP.id(), "Green Acres"));
-        for (Person applicant : stayedPrivate.applicants()) {
+        for (Person applicant : TestCompanies.applicants(stayedPrivate)) {
             if (stayedPrivate.hire(OWNER, applicant.id(), Staff.Role.WORKER) != Exchange.Result.OK) {
                 break;
             }
@@ -401,7 +401,7 @@ class PensionFundTest {
         stayedPrivate.deposit(OWNER, 10_000);
         stayedPrivate.deposit(BUYER, 10_000);
         assertEquals(Exchange.Result.OK, foundCompany(stayedPrivate, OWNER, COOP.id(), "Green Acres"));
-        for (Person applicant : stayedPrivate.applicants()) {
+        for (Person applicant : TestCompanies.applicants(stayedPrivate)) {
             if (stayedPrivate.hire(OWNER, applicant.id(), Staff.Role.WORKER) != Exchange.Result.OK) {
                 break;
             }

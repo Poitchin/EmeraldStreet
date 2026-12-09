@@ -33,6 +33,7 @@ class InboxTest {
         assertEquals(1, taken.size());
         assertEquals(hour, taken.getFirst().step(), "dated by the hour it was written in, not the hour it was read");
         assertTrue(taken.getFirst().urgent());
+        assertTrue(new Notice("company_bankrupt", List.of("Starter Firm")).urgent(), "losing the firm gets through when only urgent notices show");
         assertEquals(taken, account.inbox());
         assertEquals(0, account.noticesWaiting());
     }
@@ -46,6 +47,44 @@ class InboxTest {
         }
         assertEquals(Account.MAX_NOTICES, account.inbox().size());
         assertEquals("5", account.inbox().getFirst().args().getFirst(), "the oldest go first");
+    }
+
+    @Test
+    void whatsNewInTheInboxIsCountedUntilItsOpened() {
+        Exchange exchange = TestCompanies.exchange(5);
+        exchange.deposit(ALICE, 10);
+        Account account = exchange.account(ALICE);
+        account.addNotice("tax_paid", "1.00");
+        assertEquals(0, account.unread(), "not in the Inbox yet");
+        account.takeNotices(30);
+        account.file("luxury_receipt", List.of(), 30);
+        assertEquals(1, account.unread(), "a receipt was just seen on the Terminal");
+        assertEquals(1, account.copy().unread());
+
+        JsonObject json = Exchange.CODEC.encodeStart(JsonOps.INSTANCE, exchange).getOrThrow().getAsJsonObject();
+        assertEquals(1, Exchange.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow().account(ALICE).unread());
+        json.getAsJsonObject("accounts").getAsJsonObject(ALICE.toString()).getAsJsonArray("inbox")
+                .forEach(letter -> letter.getAsJsonObject().remove("read"));
+        assertEquals(0, Exchange.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow().account(ALICE).unread(), "an older world's Inbox counts as read");
+
+        account.addNotice("tax_paid", "2.00");
+        account.addNotice("tax_paid", "3.00");
+        account.takeNotices(31);
+        assertEquals(3, account.unread());
+        assertTrue(account.readNotice("tax_paid", List.of("2.00")), "a notice clicked at the foot of the screen has been read");
+        assertEquals(List.of(false, true, true, false), account.inbox().stream().map(Notice::read).toList(),
+                "that one, and only that one; the receipt was seen as it came");
+        assertFalse(account.readNotice("tax_paid", List.of("2.00")), "it was read already");
+        assertEquals(2, account.unread());
+        assertTrue(account.readInbox());
+        assertEquals(0, account.unread());
+        assertFalse(account.readInbox());
+        assertFalse(account.readNotice("tax_paid", List.of("3.00")), "nothing new to read");
+        for (int i = 0; i < Account.MAX_NOTICES + 5; i++) {
+            account.addNotice("tax_paid", "1.00");
+            account.takeNotices(i);
+        }
+        assertEquals(Account.MAX_NOTICES, account.unread(), "no more than the Inbox holds");
     }
 
     @Test

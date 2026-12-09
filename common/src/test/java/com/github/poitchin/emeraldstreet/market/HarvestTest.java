@@ -37,7 +37,7 @@ class HarvestTest {
         exchange.deposit(ALICE, 2000);
         assertEquals(Exchange.Result.OK, foundCompany(exchange, ALICE, COOP.id(), "Turnip Trust"));
         for (int i = 0; i < COOP.teamSize(); i++) {
-            assertEquals(Exchange.Result.OK, exchange.hire(ALICE, exchange.applicants().getFirst().id(), Staff.Role.WORKER));
+            assertEquals(Exchange.Result.OK, exchange.hire(ALICE, TestCompanies.applicants(exchange).getFirst().id(), Staff.Role.WORKER));
         }
         return exchange;
     }

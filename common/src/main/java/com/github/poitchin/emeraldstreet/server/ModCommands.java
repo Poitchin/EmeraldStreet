@@ -213,19 +213,15 @@ public final class ModCommands {
                         .then(Commands.argument("id", StringArgumentType.word())
                                 .suggests((context, builder) -> SharedSuggestionProvider.suggest(ExchangeData.get(context.getSource().getServer())
                                         .exchange().market().events().stream().map(MarketEvent::id), builder))
-                                .executes(context -> {
-                                    CommandSourceStack source = context.getSource();
-                                    ExchangeData data = ExchangeData.get(source.getServer());
-                                    News headline = data.exchange().triggerEvent(StringArgumentType.getString(context, "id"));
-                                    if (headline == null) {
-                                        source.sendFailure(Component.translatable("emeraldstreet.command.no_event"));
-                                        return 0;
-                                    }
-                                    data.setDirty();
-                                    TerminalService.refreshViewers(source.getServer());
-                                    told(source, headline);
-                                    return 1;
-                                })))
+                                .executes(context -> triggerEvent(context.getSource(), StringArgumentType.getString(context, "id"), null))
+                                .then(Commands.argument("ticker", StringArgumentType.word())
+                                        .suggests((context, builder) -> SharedSuggestionProvider.suggest(
+                                                java.util.stream.StreamSupport.stream(ExchangeData.get(context.getSource().getServer())
+                                                        .exchange().market().stocks().spliterator(), false)
+                                                        .filter(stock -> !stock.company().player())
+                                                        .map(stock -> stock.company().ticker()), builder))
+                                        .executes(context -> triggerEvent(context.getSource(), StringArgumentType.getString(context, "id"),
+                                                StringArgumentType.getString(context, "ticker"))))))
                 .then(Commands.literal("story")
                         .then(Commands.literal("start")
                                 .then(Commands.argument("id", StringArgumentType.word())
@@ -384,6 +380,20 @@ public final class ModCommands {
 
     static int clampTotal(long total) {
         return (int) Math.min(Integer.MAX_VALUE, Math.max(0L, total));
+    }
+
+    /** Runs an event command (with optional ticker for templates) and announces its headline, or says why there's none. */
+    private static int triggerEvent(CommandSourceStack source, String id, String ticker) {
+        ExchangeData data = ExchangeData.get(source.getServer());
+        News headline = data.exchange().triggerEvent(id, ticker);
+        if (headline == null) {
+            source.sendFailure(Component.translatable("emeraldstreet.command.no_event"));
+            return 0;
+        }
+        data.setDirty();
+        TerminalService.refreshViewers(source.getServer());
+        told(source, headline);
+        return 1;
     }
 
     /** Runs a story command and announces its headline as the event command does, or says why there's none. */

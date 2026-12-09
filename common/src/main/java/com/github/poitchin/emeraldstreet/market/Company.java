@@ -49,6 +49,12 @@ public record Company(String ticker, String name, long startCents, double volati
      */
     private static final double DEPTH_CENTS = 15000 * Money.CENTS_PER_EMERALD;
     static final Pattern TICKER = Pattern.compile("[A-Z0-9]{1,6}");
+    /** Matches {@code TerminalUpdate.Quote}'s wire limit for company names. */
+    static final int MAX_NAME_LENGTH = 128;
+    /** Matches {@code TerminalUpdate.Profile}'s wire limit for listed activity entries. */
+    static final int MAX_ACTIVITIES = 16;
+    /** Matches {@code TextLimits.ID}'s wire limit for activity target IDs and tags. */
+    static final int MAX_TARGET_LENGTH = 128;
     /** Lowest starting price a company file may set (0.25 emeralds), keeping pre-split prices well above {@link Market#MIN_CENTS}. */
     static final long MIN_START_CENTS = 25;
     /** Highest starting price a company file may set (500 emeralds), keeping {@link #depthShares()} above 1 even at bankruptcy. */
@@ -109,13 +115,30 @@ public record Company(String ticker, String name, long startCents, double volati
     private DataResult<Company> validate() {
         String problem = !TICKER.matcher(ticker).matches() ? "ticker must be 1 to 6 capital letters or digits: " + ticker
                 : name.isBlank() ? "name is empty"
+                : name.length() > MAX_NAME_LENGTH ? "name must be at most " + MAX_NAME_LENGTH + " characters"
                 : startCents < MIN_START_CENTS || startCents > MAX_START_CENTS ? "start_price is out of range"
                 : !(volatility >= 0 && volatility <= MAX_VOLATILITY) ? "volatility must be between 0 and " + MAX_VOLATILITY
                 : !(Math.abs(beta) <= MAX_BETA) ? "beta must be between -" + MAX_BETA + " and " + MAX_BETA
                 : !(activityTarget > 0) ? "activity_target must be above 0"
                 : !(dividend >= 0 && dividend <= MAX_DIVIDEND) ? "dividend must be between 0 and " + MAX_DIVIDEND
-                : null;
+                : activity.size() > MAX_ACTIVITIES ? "activity can have at most " + MAX_ACTIVITIES + " entries"
+                : activityProblem();
         return problem == null ? DataResult.success(this) : DataResult.error(() -> problem);
+    }
+
+    private String activityProblem() {
+        for (Activity entry : activity) {
+            if (entry.stat().isBlank()) {
+                return "activity stat is empty";
+            }
+            if (entry.target().isBlank() || entry.target().length() > MAX_TARGET_LENGTH) {
+                return "activity target must be 1 to " + MAX_TARGET_LENGTH + " characters";
+            }
+            if (!(entry.weight() > 0 && Double.isFinite(entry.weight()))) {
+                return "activity weight must be above 0: " + entry.target();
+            }
+        }
+        return null;
     }
 
     /** Just enough of a company to estimate an order, which is all a client knows. */

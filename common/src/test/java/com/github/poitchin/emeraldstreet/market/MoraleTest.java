@@ -31,7 +31,7 @@ class MoraleTest {
         exchange.step(true);
         exchange.deposit(OWNER, 20_000);
         assertEquals(Exchange.Result.OK, foundCompany(exchange, OWNER, type.id(), "Morale Co"));
-        List<Person> traders = exchange.applicants();
+        List<Person> traders = TestCompanies.applicants(exchange);
         int next = 0;
         if (type.officeStaff()) {
             exchange.hire(OWNER, traders.get(next++).id(), Staff.Role.MANAGER);
@@ -139,7 +139,7 @@ class MoraleTest {
 
     private static Person person(Temperament temperament) {
         Exchange exchange = TestCompanies.exchange(5);
-        return exchange.applicants().stream().filter(p -> p.temperament() == temperament).findFirst().orElseThrow();
+        return TestCompanies.applicants(exchange).stream().filter(p -> p.temperament() == temperament).findFirst().orElseThrow();
     }
 
     private static Staff hired(Person person, long day) {

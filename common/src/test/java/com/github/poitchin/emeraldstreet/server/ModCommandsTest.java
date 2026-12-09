@@ -54,6 +54,7 @@ class ModCommandsTest {
         assertEquals(Set.of("start", "end"),
                 root.getChild("story").getChildren().stream().map(CommandNode::getName).collect(Collectors.toSet()));
         assertTrue(root.getChild("story").getChild("end").getChild("id").getChild("ending") != null);
+        assertNotNull(root.getChild("event").getChild("id").getChild("ticker"));
     }
 
     @Test

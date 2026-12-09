@@ -72,16 +72,19 @@ public record TerminalUpdate(Opens opens, boolean marketOpen, long balance, long
     }
 
     /**
-     * The player's own desk: their Inbox, newest first, and how many things wait for an answer in each app.
+     * The player's own desk: their Inbox, newest first, and the count on each app's icon.
      *
-     * @param badges an app's ID ({@code boardroom}, {@code hiring}) and how many things wait for an answer there, read from the state
+     * @param badges an app's ID ({@code boardroom}, {@code hiring}) and how many things wait for an answer there, read from the state;
+     *               and {@code inbox}, how many notices came since the player last opened it
      * @param hour   the market's hour now, counted from its first, so that the Terminal can say which day something happened on
      * @param toBell game hours until the market next opens or closes, whichever comes first
      * @param shop   what the Shop sells, and what this player could spend there
      * @param watch  the stocks this player starred and the price alerts they set
+     * @param signed whether this player has agreed to the account agreement and so has an account. Until then a Terminal shows only the
+     *               agreement, and this update shows an empty account
      */
-    public record Desk(List<Letter> inbox, Map<String, Integer> badges, long hour, int toBell, Shop shop, Watch watch) {
-        public static final Desk NONE = new Desk(List.of(), Map.of(), 0, 0, Shop.NONE, Watch.NONE);
+    public record Desk(List<Letter> inbox, Map<String, Integer> badges, long hour, int toBell, Shop shop, Watch watch, boolean signed) {
+        public static final Desk NONE = new Desk(List.of(), Map.of(), 0, 0, Shop.NONE, Watch.NONE, true);
         static final StreamCodec<ByteBuf, Desk> STREAM_CODEC = StreamCodec.composite(
                 Letter.STREAM_CODEC.apply(ByteBufCodecs.list(64)), Desk::inbox,
                 ByteBufCodecs.map(HashMap::new, ByteBufCodecs.stringUtf8(TextLimits.WORD), ByteBufCodecs.VAR_INT, 16), Desk::badges,
@@ -89,15 +92,11 @@ public record TerminalUpdate(Opens opens, boolean marketOpen, long balance, long
                 ByteBufCodecs.VAR_INT, Desk::toBell,
                 Shop.STREAM_CODEC, Desk::shop,
                 Watch.STREAM_CODEC, Desk::watch,
+                ByteBufCodecs.BOOL, Desk::signed,
                 Desk::new);
 
         public int badge(String app) {
             return badges.getOrDefault(app, 0);
-        }
-
-        /** Everything waiting for an answer, in every app. */
-        public int waiting() {
-            return badges.values().stream().mapToInt(Integer::intValue).sum();
         }
     }
 
@@ -183,12 +182,14 @@ public record TerminalUpdate(Opens opens, boolean marketOpen, long balance, long
      * @param day     the market day it happened on, or -1 if that isn't known, as for one saved before the Inbox
      * @param urgent  whether it wanted something of the player soon, when it came
      */
-    public record Letter(String key, List<String> args, long day, boolean urgent) {
+    /** A letter in the Inbox; {@code fresh} until the player has read it. */
+    public record Letter(String key, List<String> args, long day, boolean urgent, boolean fresh) {
         static final StreamCodec<ByteBuf, Letter> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.stringUtf8(TextLimits.LINE), Letter::key,
                 ByteBufCodecs.stringUtf8(TextLimits.MESSAGE).apply(ByteBufCodecs.list(8)), Letter::args,
                 ByteBufCodecs.VAR_LONG, Letter::day,
                 ByteBufCodecs.BOOL, Letter::urgent,
+                ByteBufCodecs.BOOL, Letter::fresh,
                 Letter::new);
     }
     /**

@@ -604,7 +604,7 @@ class OrderBookTest {
         fundEx.deposit(BOB, 10_000);
         BusinessType coop = BusinessType.byId("farmers_coop");
         assertEquals(Exchange.Result.OK, foundCompany(fundEx, OWNER, coop.id(), "Green Acres"));
-        for (Person applicant : fundEx.applicants()) {
+        for (Person applicant : TestCompanies.applicants(fundEx)) {
             if (fundEx.hire(OWNER, applicant.id(), Staff.Role.WORKER) != Exchange.Result.OK) {
                 break;
             }

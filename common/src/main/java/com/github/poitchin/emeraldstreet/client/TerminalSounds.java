@@ -12,7 +12,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The mod's sounds, played where the Terminal or a toast already reacts, so none needs a packet. They're kept quiet: each plays at most
+ * The mod's sounds, played where the Terminal already reacts, so none needs a packet. They're kept quiet: each plays at most
  * once in {@link #QUIET_MILLIS}, so a batch of fills arriving in one hour chimes once, never once per row.
  */
 final class TerminalSounds {

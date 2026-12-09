@@ -36,7 +36,7 @@ final class MarketApp extends TerminalApp {
     private static final String STAR_OFF = "icon/star_off";
     private static final int STAR_KEY = 14;
     /** What sits under the list: the company's name and what the player owns, then the action bar. */
-    private static final int BELOW_LIST = 2 * LINE + 6 + BAR_HEIGHT;
+    private static final int BELOW_LIST = 2 * LINE + 5 + BAR_HEIGHT;
     /** Up to 8 open orders plus 8 price alerts, scrolled when more than fit. */
     private static final int MAX_ORDER_ROWS = 16;
     /** An open order's line, as tall as its cancel key and a pixel's gap. */
@@ -1117,36 +1117,53 @@ final class MarketApp extends TerminalApp {
             aboutScroller.end(graphics, lineY + 2);
             return;
         }
+        Column col = new Column(graphics, font(), lineX, lineY, lineWidth);
         if (profile.distressed()) {
-            lineY = aboutLine(graphics, Component.translatable("emeraldstreet.about.distressed"), lineX, lineY, lineWidth,
-                    Glossary.RESTRUCTURING.help());
+            col.text(Component.translatable("emeraldstreet.about.distressed"), downColor()).help(Glossary.RESTRUCTURING.help())
+                    .gap(2).rule().gap(2);
         }
-        Component helps = profile.activity().isEmpty() ? Component.translatable("emeraldstreet.about.helps_nothing")
-                : Component.translatable("emeraldstreet.about.helps", activityText(profile.activity()));
-        lineY = aboutLine(graphics, helps, lineX, lineY, lineWidth);
-        lineY = aboutLine(graphics, Component.translatable("emeraldstreet.about.swing",
-                Component.translatable("emeraldstreet.company.swing." + profile.swing())), lineX, lineY, lineWidth);
-        lineY = aboutLine(graphics, Component.translatable("emeraldstreet.about.beta",
-                Component.translatable("emeraldstreet.company.beta." + profile.beta())), lineX, lineY, lineWidth);
-        lineY = aboutLine(graphics, profile.dividend() > 0
-                ? Component.translatable("emeraldstreet.about.dividend", String.format(java.util.Locale.ROOT, "%.1f", profile.dividend() * 100))
-                : Component.translatable("emeraldstreet.about.no_dividend"), lineX, lineY, lineWidth, Glossary.DIVIDEND.help());
-        lineY = aboutLine(graphics, profile.held() >= 0
-                ? Component.translatable("emeraldstreet.about.held", profile.held(), profile.holders())
-                : Component.translatable("emeraldstreet.about.held_hidden"), lineX, lineY, lineWidth);
-        lineY = aboutLine(graphics, profile.shorted() >= 0
-                ? Component.translatable("emeraldstreet.about.shorted", profile.shorted(), profile.shorters())
-                : Component.translatable("emeraldstreet.about.shorted_hidden"), lineX, lineY, lineWidth);
-        lineY = aboutLine(graphics, profile.lastSplit() == 0 ? Component.translatable("emeraldstreet.about.never_split")
-                : Component.translatable(profile.lastSplit() > 0 ? "emeraldstreet.about.split" : "emeraldstreet.about.reverse_split",
-                        Company.SPLIT_RATIO, ago(profile.splitHoursAgo())), lineX, lineY, lineWidth,
+        aboutSection(col, "emeraldstreet.about.section.activity");
+        if (profile.activity().isEmpty()) {
+            col.text(Component.translatable("emeraldstreet.about.helps_nothing"), textColor());
+        } else {
+            for (Component row : activityLines(profile.activity())) {
+                col.text(row, mutedColor()).gap(1);
+            }
+        }
+        col.gap(2).rule().gap(2);
+        aboutSection(col, "emeraldstreet.about.section.profile");
+        aboutField(col, "emeraldstreet.about.swing",
+                Component.translatable("emeraldstreet.company.swing." + profile.swing()));
+        aboutField(col, "emeraldstreet.about.beta",
+                Component.translatable("emeraldstreet.company.beta." + profile.beta()));
+        aboutField(col, "emeraldstreet.about.dividend_label",
+                profile.dividend() > 0
+                        ? Component.translatable("emeraldstreet.about.dividend_value", String.format(java.util.Locale.ROOT, "%.1f", profile.dividend() * 100))
+                        : Component.translatable("emeraldstreet.about.no_dividend"),
+                Glossary.DIVIDEND.help());
+        col.gap(3).rule().gap(2);
+        aboutSection(col, "emeraldstreet.about.section.market");
+        aboutField(col, "emeraldstreet.about.held_label",
+                profile.held() >= 0
+                        ? Component.translatable("emeraldstreet.about.held_value", profile.held(), profile.holders())
+                        : Component.translatable("emeraldstreet.about.held_hidden"));
+        aboutField(col, "emeraldstreet.about.shorted_label",
+                profile.shorted() >= 0
+                        ? Component.translatable("emeraldstreet.about.shorted_value", profile.shorted(), profile.shorters())
+                        : Component.translatable("emeraldstreet.about.shorted_hidden"));
+        aboutField(col, "emeraldstreet.about.splits_label",
+                profile.lastSplit() == 0 ? Component.translatable("emeraldstreet.about.never_split")
+                        : Component.translatable(profile.lastSplit() > 0 ? "emeraldstreet.about.split" : "emeraldstreet.about.reverse_split",
+                                Company.SPLIT_RATIO, ago(profile.splitHoursAgo())),
                 profile.lastSplit() < 0 ? Glossary.MERGE.help() : Glossary.SPLIT.help());
-        aboutScroller.end(graphics, lineY + 2);
+        aboutScroller.end(graphics, col.y() + 2);
     }
 
     /** A player company's public prospectus: owner, business type, age, recent performance in words, vault figures and major holders. */
     private int extractListedAbout(GuiGraphicsExtractor graphics, TerminalUpdate.Listed listed, int x, int y, int width) {
         TerminalUpdate.Prospectus prospectus = listed.prospectus();
+        Column col = new Column(graphics, font(), x, y, width);
+        aboutSection(col, "emeraldstreet.about.section.company");
         if (!prospectus.ownerName().isEmpty()) {
             Component status = prospectus.receivership()
                     ? Component.translatable("emeraldstreet.about.receivership")
@@ -1160,33 +1177,41 @@ final class MarketApp extends TerminalApp {
             Component type = Component.translatableWithFallback("emeraldstreet.business." + prospectus.businessType(), prospectus.businessType());
             Component owner = Component.translatable("emeraldstreet.about.prospectus_owner", prospectus.ownerName(), type, status);
             // An owner who's away is the jargon here: what the Interim CEO, the pause and receivership mean.
-            y = prospectus.receivership() ? aboutLine(graphics, owner, x, y, width, Glossary.RECEIVERSHIP.help())
-                    : prospectus.awayDays() > 0 ? aboutLine(graphics, owner, x, y, width, Glossary.INTERIM.help())
-                    : aboutLine(graphics, owner, x, y, width);
+            col.text(owner, textColor());
+            if (prospectus.receivership()) {
+                col.help(Glossary.RECEIVERSHIP.help());
+            } else if (prospectus.awayDays() > 0) {
+                col.help(Glossary.INTERIM.help());
+            }
             if (!prospectus.receivership() && prospectus.noManager()) {
-                y = new Column(graphics, font(), x, y, width).text(Component.translatable("emeraldstreet.about.no_manager"), downColor()).y();
+                col.text(Component.translatable("emeraldstreet.about.no_manager"), downColor());
             }
             Component week = Component.translatable("emeraldstreet.about.week." + Math.clamp(prospectus.weekTier(), 0, 4));
-            y = aboutLine(graphics, Component.translatable("emeraldstreet.about.prospectus_age", prospectus.daysRun(), prospectus.daysListed(), week), x, y, width);
+            col.text(Component.translatable("emeraldstreet.about.prospectus_age", prospectus.daysRun(), prospectus.daysListed(), week), textColor());
         } else {
-            y = aboutLine(graphics, Component.translatable("emeraldstreet.about.player_company"), x, y, width);
+            col.text(Component.translatable("emeraldstreet.about.player_company"), textColor());
         }
-        y = aboutLine(graphics, listed.offeringLeft() > 0
+        col.gap(3).rule().gap(2);
+        aboutSection(col, "emeraldstreet.about.section.shares");
+        col.text(listed.offeringLeft() > 0
                 ? Component.translatable("emeraldstreet.about.prospectus_price", Money.format(listed.bookCents()),
                         Money.format(Math.round(listed.issueCents())), listed.premiumPercent())
-                : Component.translatable("emeraldstreet.about.prospectus_price_closed", Money.format(listed.bookCents())), x, y, width, Glossary.BOOK_VALUE.help());
-        y = aboutLine(graphics, listed.pendingPayoutPercent() >= 0
+                : Component.translatable("emeraldstreet.about.prospectus_price_closed", Money.format(listed.bookCents())), textColor())
+                .help(Glossary.BOOK_VALUE.help());
+        col.text(listed.pendingPayoutPercent() >= 0
                 ? Component.translatable("emeraldstreet.about.prospectus_payout_cut", listed.payoutPercent(), listed.pendingPayoutPercent(), listed.payoutChangeDays())
-                : Component.translatable("emeraldstreet.about.prospectus_payout", listed.payoutPercent()),
-                x, y, width, Glossary.PAYOUT.help());
-        y = aboutLine(graphics, Component.translatable("emeraldstreet.about.public_shares", listed.publicShares(), listed.founderShares(),
-                listed.sharesLeft()), x, y, width);
-        y = aboutLine(graphics, Component.translatable("emeraldstreet.about.prospectus_vault", Money.format(listed.buybackRoomCents()),
-                Money.format(prospectus.dividendsPaid())), x, y, width, Glossary.BUYBACK.help());
-        y = aboutLine(graphics, Component.translatable("emeraldstreet.about.carry", listed.carryPercent(), scaleText(listed.scalePercent())),
-                x, y, width, Glossary.CARRY.help());
+                : Component.translatable("emeraldstreet.about.prospectus_payout", listed.payoutPercent()), textColor())
+                .help(Glossary.PAYOUT.help());
+        col.text(Component.translatable("emeraldstreet.about.public_shares", listed.publicShares(), listed.founderShares(),
+                listed.sharesLeft()), textColor());
+        col.text(Component.translatable("emeraldstreet.about.prospectus_vault", Money.format(listed.buybackRoomCents()),
+                Money.format(prospectus.dividendsPaid())), textColor()).help(Glossary.BUYBACK.help());
+        col.text(Component.translatable("emeraldstreet.about.carry", listed.carryPercent(), scaleText(listed.scalePercent())), textColor())
+                .help(Glossary.CARRY.help());
+        col.gap(3).rule().gap(2);
+        aboutSection(col, "emeraldstreet.about.section.holders");
         if (prospectus.publicHolders() <= 0 || prospectus.majorHolders().isEmpty()) {
-            y = aboutLine(graphics, Component.translatable("emeraldstreet.about.prospectus_no_holders"), x, y, width);
+            col.text(Component.translatable("emeraldstreet.about.prospectus_no_holders"), textColor());
         } else {
             net.minecraft.network.chat.MutableComponent holders = Component.empty();
             for (int i = 0; i < prospectus.majorHolders().size(); i++) {
@@ -1196,30 +1221,32 @@ final class MarketApp extends TerminalApp {
                 TerminalUpdate.Holder holder = prospectus.majorHolders().get(i);
                 holders.append(Component.translatable("emeraldstreet.about.prospectus_holder", holder.name(), holder.shares()));
             }
-            y = aboutLine(graphics, Component.translatable("emeraldstreet.about.prospectus_holders", prospectus.publicHolders(), holders), x, y, width);
+            col.text(Component.translatable("emeraldstreet.about.prospectus_holders", prospectus.publicHolders(), holders), textColor());
         }
         if (prospectus.pensionPercent() > 0) {
-            y = aboutLine(graphics, Component.translatable("emeraldstreet.about.prospectus_pension", prospectus.pensionPercent()),
-                    x, y, width, Glossary.PENSION_FUND.help());
+            col.text(Component.translatable("emeraldstreet.about.prospectus_pension", prospectus.pensionPercent()), textColor())
+                    .help(Glossary.PENSION_FUND.help());
         }
-        return y;
+        return col.y();
     }
 
-    private int aboutLine(GuiGraphicsExtractor graphics, Component text, int x, int y, int width) {
-        return new Column(graphics, font(), x, y, width).text(text, textColor()).y();
+    private void aboutSection(Column col, String headingKey) {
+        col.text(Component.translatable(headingKey), mutedColor()).gap(1);
     }
 
-    /** A line of the About page with jargon in it, explained on hover. */
-    private int aboutLine(GuiGraphicsExtractor graphics, Component text, int x, int y, int width, Component help) {
-        return new Column(graphics, font(), x, y, width).text(text, textColor()).help(help).y();
+    private void aboutField(Column col, String key, Component value) {
+        col.text(Component.translatable(key, value.copy().withColor(textColor())), mutedColor()).gap(1);
     }
 
-    /** Groups what helps a company by what the player does, the most rewarded first within each. */
-    private static Component activityText(List<TerminalUpdate.Activity> activity) {
+    private void aboutField(Column col, String key, Component value, Component help) {
+        col.text(Component.translatable(key, value.copy().withColor(textColor())), mutedColor()).help(help).gap(1);
+    }
+
+    /** Groups what helps a company into one scannable line per stat kind, most rewarded first within each. */
+    private List<Component> activityLines(List<TerminalUpdate.Activity> activity) {
         java.util.Map<String, List<TerminalUpdate.Activity>> byStat = new java.util.LinkedHashMap<>();
         activity.forEach(item -> byStat.computeIfAbsent(item.stat(), stat -> new ArrayList<>()).add(item));
-        net.minecraft.network.chat.MutableComponent text = Component.empty();
-        boolean first = true;
+        List<Component> lines = new ArrayList<>(byStat.size());
         for (java.util.Map.Entry<String, List<TerminalUpdate.Activity>> group : byStat.entrySet()) {
             net.minecraft.network.chat.MutableComponent targets = Component.empty();
             List<TerminalUpdate.Activity> items = group.getValue().stream()
@@ -1230,13 +1257,10 @@ final class MarketApp extends TerminalApp {
                 }
                 targets.append(TargetNames.of(group.getKey(), items.get(i).target()));
             }
-            if (!first) {
-                text.append(Component.translatable("emeraldstreet.about.semicolon"));
-            }
-            text.append(Component.translatableWithFallback("emeraldstreet.about.stat." + group.getKey(), group.getKey() + " %s", targets));
-            first = false;
+            lines.add(Component.translatableWithFallback("emeraldstreet.about.stat." + group.getKey(),
+                    group.getKey() + ": %s", targets.withColor(textColor())));
         }
-        return text;
+        return lines;
     }
 
     /** The prices the chart plots: hourly history, or past daily closes with today's live price at the end. */

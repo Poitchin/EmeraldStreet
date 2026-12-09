@@ -2,6 +2,8 @@ package com.github.poitchin.emeraldstreet.market;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.github.poitchin.emeraldstreet.server.DataFolder;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 
@@ -12,34 +14,39 @@ import java.io.UncheckedIOException;
 import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /** The companies and events the mod ships with, read from the same files the game reads. */
 public final class TestCompanies {
     private static final String DATA = "/data/emeraldstreet/emeraldstreet/";
 
-    static final List<Company> ALL = files("company").stream()
-            .map(TestCompanies::read)
-            .sorted(Comparator.comparingLong(Company::startCents))
-            .toList();
+    /** Mod IDs with shipped hand-tuned compat packs inside Emerald Street's resources. */
+    static final Set<String> SHIPPED_MODS = Set.of("farmersdelight", "ae2");
 
-    /** In the order a market with every shipped company draws them from: by company as listed, then those about everyone, largest first. */
-    static final List<MarketEvent> EVENTS = files("event").stream().map(TestCompanies::readEvent)
-            .sorted(Comparator.<MarketEvent>comparingInt(event -> event.ticker() == null ? Integer.MAX_VALUE
-                            : ALL.stream().map(Company::ticker).toList().indexOf(event.ticker()))
-                    .thenComparing(Comparator.comparingDouble(MarketEvent::magnitude).reversed())
-                    .thenComparing(MarketEvent::id))
-            .toList();
+    /** Optional mod packs enabled for this test run via {@code EMERALDSTREET_MOD_PACKS} (comma-separated or {@code all}). */
+    static final Set<String> ENABLED_MODS = parseEnabledMods();
 
-    /** The stories the mod ships with, by file name. */
-    static final List<Story> STORIES = files("story").stream().map(TestCompanies::readStory).toList();
+    static final List<Company> ALL = companiesFor(ENABLED_MODS);
+
+    /** Non-template events in listing order (by company as listed, then market-wide, largest first). */
+    static final List<MarketEvent> EVENTS = eventsFor(ENABLED_MODS, ALL);
+
+    /** Shipped generic template events, largest first. */
+    static final List<MarketEvent> TEMPLATES = templatesFor(ENABLED_MODS);
+
+    /** The stories the mod ships with for {@link #ENABLED_MODS}, by file name. */
+    static final List<Story> STORIES = storiesFor(ENABLED_MODS);
 
     /** The traders the mod ships with, by key, in the order the server would read them. */
     static final Map<String, TraderProfile> TRADERS = traders();
@@ -67,30 +74,73 @@ public final class TestCompanies {
         }
     }
 
-    private static Company read(String file) {
-        try (InputStream stream = TestCompanies.class.getResourceAsStream(DATA + "company/" + file + ".json")) {
-            return Company.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseReader(new InputStreamReader(Objects.requireNonNull(stream)))).getOrThrow();
+    private static Set<String> parseEnabledMods() {
+        String raw = System.getenv("EMERALDSTREET_MOD_PACKS");
+        if (raw == null || raw.isBlank()) {
+            return Set.of();
+        }
+        if ("all".equalsIgnoreCase(raw.trim())) {
+            return SHIPPED_MODS;
+        }
+        return Arrays.stream(raw.split(",")).map(String::trim).filter(s -> !s.isEmpty()).collect(Collectors.toUnmodifiableSet());
+    }
+
+    static List<Company> companiesFor(Set<String> mods) {
+        return files("company").stream()
+                .map(file -> readJson("company/" + file + ".json"))
+                .filter(json -> matchesMods(json, mods))
+                .map(json -> Company.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow())
+                .sorted(Comparator.comparingLong(Company::startCents).thenComparing(Company::ticker))
+                .toList();
+    }
+
+    static List<MarketEvent> eventsFor(Set<String> mods, List<Company> companies) {
+        List<String> order = companies.stream().map(Company::ticker).toList();
+        return files("event").stream()
+                .map(file -> Map.entry(file, readJson("event/" + file + ".json")))
+                .filter(entry -> matchesMods(entry.getValue(), mods))
+                .map(entry -> MarketEvent.codec(entry.getKey()).parse(JsonOps.INSTANCE, entry.getValue()).getOrThrow())
+                .filter(event -> !event.template())
+                .sorted(Comparator.<MarketEvent>comparingInt(event -> event.ticker() == null ? Integer.MAX_VALUE : order.indexOf(event.ticker()))
+                        .thenComparing(Comparator.comparingDouble(MarketEvent::magnitude).reversed())
+                        .thenComparing(MarketEvent::id))
+                .toList();
+    }
+
+    static List<MarketEvent> templatesFor(Set<String> mods) {
+        return files("event").stream()
+                .map(file -> Map.entry(file, readJson("event/" + file + ".json")))
+                .filter(entry -> matchesMods(entry.getValue(), mods))
+                .map(entry -> MarketEvent.codec(entry.getKey()).parse(JsonOps.INSTANCE, entry.getValue()).getOrThrow())
+                .filter(MarketEvent::template)
+                .sorted(Comparator.comparingDouble(MarketEvent::magnitude).reversed().thenComparing(MarketEvent::id))
+                .toList();
+    }
+
+    static List<Story> storiesFor(Set<String> mods) {
+        return files("story").stream()
+                .map(file -> Map.entry(file, readJson("story/" + file + ".json")))
+                .filter(entry -> matchesMods(entry.getValue(), mods))
+                .map(entry -> Story.codec(entry.getKey()).parse(JsonOps.INSTANCE, entry.getValue()).getOrThrow())
+                .toList();
+    }
+
+    private static boolean matchesMods(JsonElement json, Set<String> mods) {
+        return DataFolder.requiredMods(json).stream().allMatch(mods::contains);
+    }
+
+    private static JsonElement readJson(String relativePath) {
+        try (InputStream stream = TestCompanies.class.getResourceAsStream(DATA + relativePath)) {
+            return JsonParser.parseReader(new InputStreamReader(Objects.requireNonNull(stream, relativePath)));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
     }
 
-    private static MarketEvent readEvent(String file) {
-        try (InputStream stream = TestCompanies.class.getResourceAsStream(DATA + "event/" + file + ".json")) {
-            return MarketEvent.codec(file).parse(JsonOps.INSTANCE, JsonParser.parseReader(new InputStreamReader(Objects.requireNonNull(stream))))
-                    .getOrThrow();
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-    }
-
-    private static Story readStory(String file) {
-        try (InputStream stream = TestCompanies.class.getResourceAsStream(DATA + "story/" + file + ".json")) {
-            return Story.codec(file).parse(JsonOps.INSTANCE, JsonParser.parseReader(new InputStreamReader(Objects.requireNonNull(stream))))
-                    .getOrThrow();
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+    private static List<MarketEvent> allEvents() {
+        List<MarketEvent> combined = new ArrayList<>(EVENTS);
+        combined.addAll(TEMPLATES);
+        return combined;
     }
 
     /** The shipped story with this file name, or null. */
@@ -129,9 +179,9 @@ public final class TestCompanies {
         }
     }
 
-    /** The shipped event with this ID, or null if none has it. */
+    /** The shipped event with this ID (including templates), or null if none has it. */
     static MarketEvent event(String id) {
-        return EVENTS.stream().filter(event -> event.id().equals(id)).findFirst().orElse(null);
+        return Stream.concat(EVENTS.stream(), TEMPLATES.stream()).filter(event -> event.id().equals(id)).findFirst().orElse(null);
     }
 
     private static Map<String, TraderProfile> traders() {
@@ -156,7 +206,7 @@ public final class TestCompanies {
     }
 
     static Exchange synced(Exchange exchange) {
-        exchange.syncEvents(EVENTS);
+        exchange.syncEvents(allEvents());
         exchange.syncStories(STORIES, true);
         exchange.syncCompanies(ALL, true);
         exchange.syncTraders(TRADERS, true);
@@ -165,7 +215,7 @@ public final class TestCompanies {
     }
 
     static Market synced(Market market) {
-        market.syncEvents(EVENTS);
+        market.syncEvents(allEvents());
         market.syncStories(STORIES, true);
         market.sync(ALL, true);
         return market;
@@ -227,6 +277,15 @@ public final class TestCompanies {
             }
             default -> throw new IllegalArgumentException(hold);
         }
+    }
+
+    /**
+     * Everyone free to hire, in the order the pool drew them. The Terminal lists them by name, but a test that hires "the first one"
+     * goes by this order, so that changing the names a pool can draw never changes whom a test hires, nor its figures.
+     */
+    public static List<Person> applicants(Exchange exchange) {
+        Set<UUID> free = exchange.applicants().stream().map(Person::id).collect(Collectors.toSet());
+        return exchange.pool().people().stream().filter(person -> free.contains(person.id())).toList();
     }
 
     /** Founds a company without a Treasury loan. */

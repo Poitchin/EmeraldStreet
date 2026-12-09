@@ -7,7 +7,7 @@ import net.minecraft.sounds.SoundEvent;
 /**
  * The mod's own sound events. Most point at a vanilla sound in {@code assets/emeraldstreet/sounds.json}; the Terminal's start-up and shut-down are the
  * mod's own bundled audio. A resource pack can replace any of them alone. Each has a subtitle, {@code subtitles.emeraldstreet.<id>}. They're registered per loader,
- * like the blocks, and played on the client where the Terminal or a toast already reacts, so none needs a packet of its own. Those made
+ * like the blocks, and played on the client where the Terminal already reacts, so none needs a packet of its own. Those made
  * in the world (the bell, the paper stack, the Fizz) are played by the server, as vanilla's blocks are.
  */
 public enum ModSounds {

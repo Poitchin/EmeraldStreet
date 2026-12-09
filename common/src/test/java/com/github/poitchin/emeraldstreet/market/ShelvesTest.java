@@ -35,10 +35,10 @@ class ShelvesTest {
         exchange.deposit(ALICE, 2200);
         assertEquals(Exchange.Result.OK, foundCompany(exchange, ALICE, POST.id(), "Corner Shop"));
         for (int i = 0; i < POST.teamSize(); i++) {
-            assertEquals(Exchange.Result.OK, exchange.hire(ALICE, exchange.applicants().getFirst().id(), Staff.Role.WORKER));
+            assertEquals(Exchange.Result.OK, exchange.hire(ALICE, TestCompanies.applicants(exchange).getFirst().id(), Staff.Role.WORKER));
         }
         if (manager) {
-            assertEquals(Exchange.Result.OK, exchange.hire(ALICE, exchange.applicants().getFirst().id(), Staff.Role.MANAGER));
+            assertEquals(Exchange.Result.OK, exchange.hire(ALICE, TestCompanies.applicants(exchange).getFirst().id(), Staff.Role.MANAGER));
         }
         return exchange;
     }

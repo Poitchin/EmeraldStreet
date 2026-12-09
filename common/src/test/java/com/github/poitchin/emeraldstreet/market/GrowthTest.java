@@ -37,7 +37,7 @@ class GrowthTest {
         exchange.deposit(BUYER, 10_000);
         assertEquals(Exchange.Result.OK, foundCompany(exchange, OWNER, QUARRY.id(), "Big Rock"));
         if (staffed) {
-            exchange.applicants().stream().sorted(Comparator.comparing(Person::name)).limit(QUARRY.teamSize())
+            TestCompanies.applicants(exchange).stream().limit(QUARRY.teamSize())
                     .forEach(worker -> exchange.hire(OWNER, worker.id(), Staff.Role.WORKER));
         }
         for (int day = 0; day < Listing.MIN_DAYS; day++) {
@@ -274,7 +274,7 @@ class GrowthTest {
         exchange.deposit(OWNER, 20_000);
         foundCompany(exchange, OWNER, QUARRY.id(), "Big Rock");
         PlayerCompany company = company(exchange);
-        List<Person> people = exchange.applicants();
+        List<Person> people = TestCompanies.applicants(exchange);
         assertEquals(Exchange.Result.NO_VACANCY, exchange.hire(OWNER, people.get(0).id(), Staff.Role.LEAD), "no place before a full step");
         exchange.fundCompany(OWNER, 5_000);
         exchange.expandCompany(OWNER, QUARRY.capitalCents() - E);
@@ -402,7 +402,7 @@ class GrowthTest {
             company.hire(twin(exchange, i, Staff.Role.WORKER));
         }
         List<Staff> workers = company.staff();
-        Person better = exchange.applicants().stream().max(Comparator.comparingDouble(Person::skill)).orElseThrow();
+        Person better = TestCompanies.applicants(exchange).stream().max(Comparator.comparingDouble(Person::skill)).orElseThrow();
         Staff lead = Staff.applicant(better, QUARRY, Staff.Role.LEAD);
         PlayerCompany.Crews empty = company.crews(2, workers, List.of());
         PlayerCompany.Crews led = company.crews(2, workers, List.of(lead));
@@ -625,7 +625,7 @@ class GrowthTest {
     void firingAndHeadhunterCostsReduceUnpaidGainForCarry() {
         Exchange exchange = listed(0, 20, false);
         assertEquals(Exchange.Result.OK, exchange.buy(BUYER, TICKER, 50));
-        Person worker = exchange.applicants().getFirst();
+        Person worker = TestCompanies.applicants(exchange).getFirst();
         assertEquals(Exchange.Result.OK, exchange.hire(OWNER, worker.id(), Staff.Role.WORKER));
         double bookBeforeFire = company(exchange).bookPerShare();
         assertEquals(Exchange.Result.OK, exchange.fire(OWNER, worker.id()));
@@ -637,7 +637,7 @@ class GrowthTest {
         UUID rival = new UUID(22, 9);
         exchange.deposit(rival, 10_000);
         assertEquals(Exchange.Result.OK, foundCompany(exchange, rival, QUARRY.id(), "Rival Rock"));
-        Person target = exchange.applicants().stream().filter(p -> !p.id().equals(worker.id())).findFirst().orElseThrow();
+        Person target = TestCompanies.applicants(exchange).stream().filter(p -> !p.id().equals(worker.id())).findFirst().orElseThrow();
         assertEquals(Exchange.Result.OK, exchange.hire(rival, target.id(), Staff.Role.WORKER));
         calendarDays(exchange, Offer.SETTLING_DAYS + 1);
         double gainBeforeOffer = listing(exchange).unpaidGain();

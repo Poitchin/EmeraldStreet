@@ -37,7 +37,7 @@ class VoyageTest {
         exchange.deposit(ALICE, 7000);
         assertEquals(Exchange.Result.OK, foundCompany(exchange, ALICE, EXPEDITION.id(), "Void Ventures"));
         for (int i = 0; i < EXPEDITION.teamSize(); i++) {
-            assertEquals(Exchange.Result.OK, exchange.hire(ALICE, exchange.applicants().getFirst().id(), Staff.Role.WORKER));
+            assertEquals(Exchange.Result.OK, exchange.hire(ALICE, TestCompanies.applicants(exchange).getFirst().id(), Staff.Role.WORKER));
         }
         return exchange;
     }
@@ -233,7 +233,7 @@ class VoyageTest {
         assertTrue(noticed(exchange, ALICE, "voyage_camped"));
 
         Exchange managed = expedition(5);
-        Person trader = managed.applicants().getFirst();
+        Person trader = TestCompanies.applicants(managed).getFirst();
         assertEquals(Exchange.Result.OK, managed.hire(ALICE, trader.id(), Staff.Role.MANAGER));
         until(managed, Voyage::awaitingOrders, "made camp");
         Voyage voyage = voyage(managed);

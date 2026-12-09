@@ -42,7 +42,7 @@ class DormancyTest {
         assertEquals(Exchange.Result.OK, exchange.foundCompany(BOSS, QUARRY.id(), "Boss Quarry", true));
         assertTrue(boss(exchange).loanCents() > 0);
         assertEquals(Exchange.Result.OK, foundCompany(exchange, RIVAL, QUARRY.id(), "Rival Quarry"));
-        List<Person> traders = exchange.applicants();
+        List<Person> traders = TestCompanies.applicants(exchange);
         int next = 0;
         exchange.hire(BOSS, traders.get(next++).id(), Staff.Role.MANAGER);
         exchange.hire(BOSS, traders.get(next++).id(), Staff.Role.ACCOUNTANT);
@@ -141,7 +141,7 @@ class DormancyTest {
         exchange.step(true);
         exchange.deposit(BOSS, 20_000);
         assertEquals(Exchange.Result.OK, foundCompany(exchange, BOSS, QUARRY.id(), "Public Quarry"));
-        for (Person trader : exchange.applicants()) {
+        for (Person trader : TestCompanies.applicants(exchange)) {
             if (!boss(exchange).hasRoomFor(Staff.Role.WORKER, QUARRY)) {
                 break;
             }
@@ -236,7 +236,7 @@ class DormancyTest {
         exchange.deposit(BOSS, 30_000);
         exchange.deposit(RIVAL, 30_000);
         assertEquals(Exchange.Result.OK, foundCompany(exchange, BOSS, QUARRY.id(), "Public Quarry"));
-        List<Person> applicants = exchange.applicants();
+        List<Person> applicants = TestCompanies.applicants(exchange);
         int next = 0;
         if (withManager) {
             assertEquals(Exchange.Result.OK, exchange.hire(BOSS, applicants.get(next++).id(), Staff.Role.MANAGER));

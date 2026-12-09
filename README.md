@@ -25,9 +25,9 @@ Craft a **Trading Terminal** to open the exchange:
 
 Your first Terminal opens with a short in-game Prospectus covering the basics. Deposit emeralds from your inventory in the **Bank** app, pick a stock in **Market**, and try not to get margin-called before dusk.
 
-## Server customization
+## Server customization & mod support
 
-Operators can toggle major systems (taxes, loans, policies, NPC traders, and player companies) with `/emeraldstreet`. Companies, market events, stories, NPC traders, and Shop luxuries are also data-driven and can be added or customized with datapacks.
+Operators can toggle major systems (taxes, loans, policies, NPC traders, and player companies) with `/emeraldstreet`. Companies, market events, generic event templates, stories, NPC traders, and Shop luxuries are data-driven—mod authors and modpack makers can add stocks using datapacks (with optional `requires_mod` gating) and no Java API. Built-in packs for **Farmer's Delight** and **Applied Energistics 2** activate automatically when those mods are installed. See [Mod & Datapack Support](wiki/Mod-and-Datapack-Support.md) for the folder layout and safe settings.
 
 ## License
 

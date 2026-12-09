@@ -36,7 +36,7 @@ class ShownIdTest {
             exchange.deposit(owner, 20_000);
             assertEquals(Exchange.Result.OK, TestCompanies.foundCompany(exchange, owner, QUARRY.id(), owner.equals(BOSS) ? "Boss" : "Rival"));
             for (int i = 0; i < 2; i++) {
-                assertEquals(Exchange.Result.OK, exchange.hire(owner, exchange.applicants().getFirst().id(), Staff.Role.WORKER));
+                assertEquals(Exchange.Result.OK, exchange.hire(owner, TestCompanies.applicants(exchange).getFirst().id(), Staff.Role.WORKER));
             }
         }
         PlayerCompany boss = exchange.company(BOSS).orElseThrow();

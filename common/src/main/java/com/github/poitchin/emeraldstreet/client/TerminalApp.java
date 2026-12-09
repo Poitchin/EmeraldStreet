@@ -1050,7 +1050,7 @@ abstract class TerminalApp {
         if (connection != null) {
             if (!(action instanceof TerminalAction.AskRankings || action instanceof TerminalAction.AskStatement
                     || action instanceof TerminalAction.AskActivity || action instanceof TerminalAction.AskCompany
-                    || action instanceof TerminalAction.Close)) {
+                    || action instanceof TerminalAction.ReadInbox || action instanceof TerminalAction.Close)) {
                 // A page asks for its packet with every update, which has no answer of its own.
                 lastSent = action;
             }

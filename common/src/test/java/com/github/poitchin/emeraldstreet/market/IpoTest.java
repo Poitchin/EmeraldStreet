@@ -3,7 +3,6 @@ package com.github.poitchin.emeraldstreet.market;
 import com.mojang.serialization.JsonOps;
 import org.junit.jupiter.api.Test;
 
-import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
@@ -246,7 +245,7 @@ class IpoTest {
         exchange.setTraders(true, true);
         calendarDays(exchange, 1);
         assertEquals(Exchange.Result.OK, exchange.buy(BUYER, TICKER, 10));
-        exchange.applicants().stream().sorted(Comparator.comparing(Person::name)).limit(startup.teamSize())
+        TestCompanies.applicants(exchange).stream().limit(startup.teamSize())
                 .forEach(worker -> exchange.hire(OWNER, worker.id(), Staff.Role.WORKER));
         // As if a run of disasters had emptied it.
         long lost = company(exchange).vaultCents();
@@ -472,7 +471,7 @@ class IpoTest {
         exchange.deposit(OWNER, 20_000);
         exchange.deposit(BUYER, 20_000);
         assertEquals(Exchange.Result.OK, foundCompany(exchange, OWNER, QUARRY.id(), "Signal Quarry"));
-        List<Person> people = exchange.applicants();
+        List<Person> people = TestCompanies.applicants(exchange);
         int next = 0;
         assertEquals(Exchange.Result.OK, exchange.hire(OWNER, people.get(next++).id(), Staff.Role.MANAGER));
         assertEquals(Exchange.Result.OK, exchange.hire(OWNER, people.get(next++).id(), Staff.Role.ACCOUNTANT));

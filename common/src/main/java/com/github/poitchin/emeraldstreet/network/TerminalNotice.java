@@ -9,8 +9,8 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import java.util.List;
 
 /**
- * Something that happened to this player, as it happens, which the client shows as a toast. Its text is
- * {@code emeraldstreet.notice.<key>}, and an urgent one, which wants an answer or action soon, also plays a sound. It's already in the
+ * Something that happened to this player, as it happens, which the client shows on its Terminal, now or when it's next opened. Its text is
+ * {@code emeraldstreet.notice.<key>}, and an urgent one, which wants an answer or action soon, also plays a sound if it's open. It's already in the
  * player's Inbox, so a client that misses it loses nothing.
  */
 public record TerminalNotice(String key, List<String> args, boolean urgent) implements CustomPacketPayload {

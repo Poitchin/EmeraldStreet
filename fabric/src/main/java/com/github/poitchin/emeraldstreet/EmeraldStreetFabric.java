@@ -4,10 +4,12 @@ import com.github.poitchin.emeraldstreet.content.ModContent;
 import com.github.poitchin.emeraldstreet.content.VillageExchange;
 import com.github.poitchin.emeraldstreet.network.Payloads;
 import com.github.poitchin.emeraldstreet.server.CoverClaims;
+import com.github.poitchin.emeraldstreet.server.DataFolder;
 import com.github.poitchin.emeraldstreet.server.ModCommands;
 import com.github.poitchin.emeraldstreet.server.ModLoot;
 import com.github.poitchin.emeraldstreet.server.TerminalService;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -31,6 +33,7 @@ public class EmeraldStreetFabric implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        DataFolder.modLoaded = FabricLoader.getInstance()::isModLoaded;
         ModContent.tabBuilder = () -> FabricCreativeModeTab.builder().displayItems((parameters, output) -> ModContent.tabItems().forEach(output::accept));
         ModContent.register(EmeraldStreetFabric::register);
         PoiHelper.register(ModContent.BANKER_ID, 1, 1, ModContent.terminal(), ModContent.gildedTerminal());

@@ -386,7 +386,7 @@ class OwnerAgainstHolder {
             foundCompany(exchange, PLAYER, type.id(), "Firm " + exchange.market().currentStep());
         }
         exchange.company(PLAYER).ifPresent(company -> {
-            for (Person trader : exchange.applicants()) {
+            for (Person trader : TestCompanies.applicants(exchange)) {
                 Staff.Role role = company.hasRoomFor(Staff.Role.WORKER, type) ? Staff.Role.WORKER
                         : company.hasRoomFor(Staff.Role.LEAD, type) ? Staff.Role.LEAD : null;
                 if (role == null) {

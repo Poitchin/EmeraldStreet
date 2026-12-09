@@ -395,7 +395,7 @@ final class EconomySimulation {
             }
             // A lister keeps its last worker's place for a rival's.
             long workerPlaces = type.teamSize() - (p.habit == Habit.LISTER ? 1 : 0);
-            for (Person trader : exchange.applicants()) {
+            for (Person trader : TestCompanies.applicants(exchange)) {
                 long workers = company.staff().stream().filter(staff -> staff.role() == Staff.Role.WORKER).count();
                 Staff.Role role = workers < workerPlaces ? Staff.Role.WORKER
                         : company.hasRoomFor(Staff.Role.MANAGER, type) ? Staff.Role.MANAGER

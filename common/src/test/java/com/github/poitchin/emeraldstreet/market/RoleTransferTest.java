@@ -32,7 +32,7 @@ class RoleTransferTest {
         Exchange exchange = exchangeWithFunds(owner);
         assertEquals(Exchange.Result.OK, exchange.foundCompany(owner, "quarry", "Ironworks", false));
         PlayerCompany company = exchange.company(owner).orElseThrow();
-        Person person = exchange.applicants().getFirst();
+        Person person = TestCompanies.applicants(exchange).getFirst();
         assertEquals(Exchange.Result.OK, exchange.hire(owner, person.id(), Staff.Role.WORKER));
 
         // Run 3 weeks so 2 payday reviews complete without an Accountant and role fit unlocks.
@@ -64,7 +64,7 @@ class RoleTransferTest {
         Exchange exchange = exchangeWithFunds(owner);
         assertEquals(Exchange.Result.OK, exchange.foundCompany(owner, "quarry", "Loop Test", false));
         PlayerCompany company = exchange.company(owner).orElseThrow();
-        Person person = exchange.applicants().getFirst();
+        Person person = TestCompanies.applicants(exchange).getFirst();
         assertEquals(Exchange.Result.OK, exchange.hire(owner, person.id(), Staff.Role.MANAGER));
 
         Staff staff = company.employee(person.id());
@@ -92,7 +92,7 @@ class RoleTransferTest {
         Exchange exchange = exchangeWithFunds(owner);
         assertEquals(Exchange.Result.OK, exchange.foundCompany(owner, "quarry", "Severance Co", false));
         PlayerCompany company = exchange.company(owner).orElseThrow();
-        Person person = exchange.applicants().getFirst();
+        Person person = TestCompanies.applicants(exchange).getFirst();
         assertEquals(Exchange.Result.OK, exchange.hire(owner, person.id(), Staff.Role.MANAGER));
         Staff staff = company.employee(person.id());
         long managerPay = staff.payCents();
@@ -107,7 +107,7 @@ class RoleTransferTest {
                 "demoting then firing within cooldown must pay pre-demotion severance");
 
         // Demoting, hitting a payday, saving/reloading, and closing within cooldown also preserves the severance floor and sets CAUSE_DEMOTED.
-        Person second = exchange.applicants().stream()
+        Person second = TestCompanies.applicants(exchange).stream()
                 .filter(p -> !p.id().equals(person.id()))
                 .findFirst().orElseThrow();
         assertEquals(Exchange.Result.OK, exchange.hire(owner, second.id(), Staff.Role.MANAGER));
@@ -131,7 +131,7 @@ class RoleTransferTest {
         exchange.deposit(owner2, 500_000);
         assertEquals(Exchange.Result.OK, exchange.foundCompany(owner2, "quarry", "Cooldown Co", false));
         PlayerCompany company2 = exchange.company(owner2).orElseThrow();
-        Person third = exchange.applicants().getFirst();
+        Person third = TestCompanies.applicants(exchange).getFirst();
         assertEquals(Exchange.Result.OK, exchange.hire(owner2, third.id(), Staff.Role.MANAGER));
         assertEquals(Exchange.Result.OK, exchange.transferRole(owner2, third.id(), Staff.Role.WORKER));
         Staff thirdStaff = company2.employee(third.id());
@@ -150,7 +150,7 @@ class RoleTransferTest {
         Exchange exchange = exchangeWithFunds(owner);
         assertEquals(Exchange.Result.OK, exchange.foundCompany(owner, "quarry", "Raise Guard", false));
         PlayerCompany company = exchange.company(owner).orElseThrow();
-        Person person = exchange.applicants().getFirst();
+        Person person = TestCompanies.applicants(exchange).getFirst();
         assertEquals(Exchange.Result.OK, exchange.hire(owner, person.id(), Staff.Role.WORKER));
         Staff staff = company.employee(person.id());
         staff.spirits.morale = 0.4;
@@ -184,7 +184,7 @@ class RoleTransferTest {
         assertEquals(Exchange.Result.OK, exchange.foundCompany(rival, "quarry", "Rival Co", false));
         PlayerCompany company = exchange.company(owner).orElseThrow();
 
-        List<Person> applicants = exchange.applicants();
+        List<Person> applicants = TestCompanies.applicants(exchange);
         Person first = applicants.get(0);
         Person second = applicants.get(1);
         assertEquals(Exchange.Result.OK, exchange.hire(owner, first.id(), Staff.Role.WORKER));
@@ -225,7 +225,7 @@ class RoleTransferTest {
         UUID owner = new UUID(41, 8);
         Exchange exchange = exchangeWithFunds(owner);
         assertEquals(Exchange.Result.OK, exchange.foundCompany(owner, "quarry", "Persist Co", false));
-        Person person = exchange.applicants().getFirst();
+        Person person = TestCompanies.applicants(exchange).getFirst();
         assertEquals(Exchange.Result.OK, exchange.hire(owner, person.id(), Staff.Role.WORKER));
         assertEquals(Exchange.Result.OK, exchange.transferRole(owner, person.id(), Staff.Role.ACCOUNTANT));
 

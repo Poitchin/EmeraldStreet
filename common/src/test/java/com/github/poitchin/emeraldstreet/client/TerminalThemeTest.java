@@ -27,7 +27,7 @@ class TerminalThemeTest {
     private static final String[] SPRITES = {"screen", "inset", "key", "key_hover", "key_on", "key_off", "tab", "tab_hover", "tab_on", "row", "row_hover",
             "row_on", "toggle", "toggle_on", "toggle_hover", "scroll", "scroll_hover", "scroll_off", "arrow_up", "arrow_down", "field", "field_on", "tile", "tile_hover",
             "stamp", "icon/market", "icon/bank", "icon/news", "icon/rankings", "icon/firm", "icon/hiring", "icon/boardroom",
-            "icon/ministry", "icon/inbox", "icon/shop", "icon/home_small", "icon/settings_small", "icon/player_small", "icon/star_on", "icon/star_off", "badge", "card", "toast", "tab_rule"};
+            "icon/ministry", "icon/inbox", "icon/shop", "icon/home_small", "icon/settings_small", "icon/player_small", "icon/star_on", "icon/star_off", "badge", "urgent", "card", "tab_rule"};
 
     record Pair(String text, int color, String background, int under) {
         double ratio() {
@@ -150,10 +150,6 @@ class TerminalThemeTest {
         pairs.add(new Pair("icon name", theme.keyText(), "tile", middle(theme, "tile")));
         pairs.add(new Pair("icon name", theme.keyText(), "tile_hover", middle(theme, "tile_hover")));
         pairs.add(new Pair("badge count", theme.badgeText(), "badge", middle(theme, "badge")));
-        int toast = middle(theme, "toast");
-        pairs.add(new Pair("toast title", theme.text(), "toast", toast));
-        pairs.add(new Pair("toast title, urgent", theme.cost(), "toast", toast));
-        pairs.add(new Pair("toast line", theme.muted(), "toast", toast));
         // A decision card's text, and the five pips of a signal on it: filled in the text colour, hollow in the muted one. The pips differ
         // in shape too, so their colours only need to stand off the card, which the text pairs already ask more of.
         int card = middle(theme, "card");

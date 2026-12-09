@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.github.poitchin.emeraldstreet.market.TestCompanies;
 import com.github.poitchin.emeraldstreet.network.TerminalAction;
 import org.junit.jupiter.api.Test;
 
@@ -84,7 +85,7 @@ class TerminalServiceTest {
         exchange.deposit(owner, 20_000);
         assertEquals(com.github.poitchin.emeraldstreet.market.Exchange.Result.OK,
                 com.github.poitchin.emeraldstreet.market.TestCompanies.foundCompany(exchange, owner, "quarry", "Bonus Co"));
-        var applicant = exchange.applicants().getFirst();
+        var applicant = TestCompanies.applicants(exchange).getFirst();
         assertEquals(com.github.poitchin.emeraldstreet.market.Exchange.Result.OK,
                 exchange.hire(owner, applicant.id(), com.github.poitchin.emeraldstreet.market.Staff.Role.WORKER));
         var staff = exchange.company(owner).orElseThrow().employee(applicant.id());

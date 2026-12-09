@@ -8,6 +8,7 @@ dependencies {
     implementation("net.fabricmc:fabric-loader:${fabric_loader_version}")
     implementation("net.fabricmc.fabric-api:fabric-api:${fabric_version}")
     compileOnly("mezz.jei:jei-${minecraft_version}-fabric-api:${jei_version}")
+    compileOnly("com.terraformersmc:modmenu:${modmenu_version}") { transitive = false }
     runtimeOnly("mezz.jei:jei-${minecraft_version}-fabric:${jei_version}")
 }
 

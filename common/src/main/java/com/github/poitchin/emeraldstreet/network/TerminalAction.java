@@ -59,6 +59,14 @@ public sealed interface TerminalAction extends CustomPacketPayload {
     record AskActivity() implements TerminalAction {
     }
 
+    /** The player is looking at their Inbox, which clears its badge. */
+    record ReadInbox() implements TerminalAction {
+    }
+
+    /** The player clicked a notice at the foot of the screen, so has read that one, which takes it off the Inbox's badge. */
+    record ReadNotice(String key, List<String> args) implements TerminalAction {
+    }
+
     /** Buys, or covers a short in the same ticker. Never borrows. */
     record Buy(String ticker, long shares) implements TerminalAction {
     }
@@ -230,6 +238,13 @@ public sealed interface TerminalAction extends CustomPacketPayload {
     record ShopRenew(String luxury, boolean renew) implements TerminalAction {
     }
 
+    /**
+     * Agrees to the account agreement a new player's Terminal shows, which opens their account. Until then every other request but closing
+     * is refused.
+     */
+    record Sign() implements TerminalAction {
+    }
+
     /** An action's stable ID on the wire, its record and its codec. */
     record Kind<A extends TerminalAction>(String id, Class<A> type, StreamCodec<ByteBuf, A> codec) {
     }
@@ -277,6 +292,10 @@ public sealed interface TerminalAction extends CustomPacketPayload {
                     unit("cancel_card", CancelCard.class, new CancelCard()),
                     new Kind<>("card_limit", SetCardLimit.class, StreamCodec.composite(ByteBufCodecs.VAR_LONG, SetCardLimit::emeraldsPerDay, SetCardLimit::new)),
                     unit("ask_activity", AskActivity.class, new AskActivity()),
+                    unit("read_inbox", ReadInbox.class, new ReadInbox()),
+                    new Kind<>("read_notice", ReadNotice.class, StreamCodec.composite(
+                            ByteBufCodecs.stringUtf8(TextLimits.LINE), ReadNotice::key,
+                            ByteBufCodecs.stringUtf8(TextLimits.MESSAGE).apply(ByteBufCodecs.list(8)), ReadNotice::args, ReadNotice::new)),
                     new Kind<>("buy", Buy.class, StreamCodec.composite(TEXT, Buy::ticker, ByteBufCodecs.VAR_LONG, Buy::shares, Buy::new)),
                     new Kind<>("sell", Sell.class, StreamCodec.composite(TEXT, Sell::ticker, ByteBufCodecs.VAR_LONG, Sell::shares, Sell::new)),
                     new Kind<>("short", SellShort.class, StreamCodec.composite(TEXT, SellShort::ticker, ByteBufCodecs.VAR_LONG, SellShort::shares, SellShort::new)),
@@ -367,7 +386,8 @@ public sealed interface TerminalAction extends CustomPacketPayload {
                     new Kind<>("shop_buy", ShopBuy.class,
                             StreamCodec.composite(LUXURY, ShopBuy::luxury, ByteBufCodecs.VAR_LONG, ShopBuy::priceCents, ShopBuy::new)),
                     new Kind<>("shop_renew", ShopRenew.class,
-                            StreamCodec.composite(LUXURY, ShopRenew::luxury, ByteBufCodecs.BOOL, ShopRenew::renew, ShopRenew::new)));
+                            StreamCodec.composite(LUXURY, ShopRenew::luxury, ByteBufCodecs.BOOL, ShopRenew::renew, ShopRenew::new)),
+                    unit("sign", Sign.class, new Sign()));
         }
 
         private static <A extends TerminalAction> Kind<A> unit(String id, Class<A> type, A instance) {

@@ -30,7 +30,7 @@ class PoachTest {
         exchange.deposit(RIVAL, 20_000);
         assertEquals(Exchange.Result.OK, foundCompany(exchange, BOSS, QUARRY.id(), "Boss Quarry"));
         assertEquals(Exchange.Result.OK, foundCompany(exchange, RIVAL, QUARRY.id(), "Rival Quarry"));
-        List<Person> people = exchange.applicants();
+        List<Person> people = TestCompanies.applicants(exchange);
         int next = 0;
         exchange.hire(BOSS, people.get(next++).id(), Staff.Role.MANAGER);
         exchange.hire(BOSS, people.get(next++).id(), Staff.Role.ACCOUNTANT);

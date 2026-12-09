@@ -47,9 +47,13 @@ final class TraderCatalog {
     }
 
     static Loaded load(ResourceManager manager) {
+        return load(manager, DataFolder.modLoaded);
+    }
+
+    static Loaded load(ResourceManager manager, java.util.function.Predicate<String> modCheck) {
         Map<String, TraderProfile> profiles = new LinkedHashMap<>();
         Set<String> names = new HashSet<>();
-        boolean complete = DataFolder.read(manager, FOLDER, DataFolder.Naming.NAMESPACED, "trader", (file, key, json) -> {
+        boolean complete = DataFolder.read(manager, FOLDER, DataFolder.Naming.NAMESPACED, "trader", modCheck, (file, key, json) -> {
             TraderProfile profile = TraderProfile.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
             if (!names.add(profile.name())) {
                 Constants.LOG.error("Trader file {} repeats the name {}", file, profile.name());

@@ -59,9 +59,13 @@ final class CompanyCatalog {
     }
 
     static Loaded load(ResourceManager manager) {
+        return load(manager, DataFolder.modLoaded);
+    }
+
+    static Loaded load(ResourceManager manager, java.util.function.Predicate<String> modCheck) {
         List<Company> companies = new ArrayList<>();
         Set<String> tickers = new HashSet<>();
-        boolean complete = DataFolder.read(manager, FOLDER, DataFolder.Naming.NAMESPACED, "company", (file, name, json) -> {
+        boolean complete = DataFolder.read(manager, FOLDER, DataFolder.Naming.NAMESPACED, "company", modCheck, (file, name, json) -> {
             Company company = Company.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
             if (!tickers.add(company.ticker())) {
                 Constants.LOG.error("Company file {} repeats the ticker {}", file, company.ticker());
@@ -79,7 +83,7 @@ final class CompanyCatalog {
         }
         List<MarketEvent> events = new ArrayList<>();
         Map<String, Identifier> eventIds = new HashMap<>();
-        complete &= DataFolder.read(manager, EVENT_FOLDER, DataFolder.Naming.PATH_ONLY, "event", (file, id, json) -> {
+        complete &= DataFolder.read(manager, EVENT_FOLDER, DataFolder.Naming.PATH_ONLY, "event", modCheck, (file, id, json) -> {
             MarketEvent event = MarketEvent.codec(id).parse(JsonOps.INSTANCE, json).getOrThrow();
             Identifier earlier = eventIds.putIfAbsent(id, file);
             if (earlier != null) {
@@ -92,7 +96,7 @@ final class CompanyCatalog {
         });
         List<Story> stories = new ArrayList<>();
         Map<String, Identifier> storyIds = new HashMap<>();
-        complete &= DataFolder.read(manager, STORY_FOLDER, DataFolder.Naming.PATH_ONLY, "story", (file, id, json) -> {
+        complete &= DataFolder.read(manager, STORY_FOLDER, DataFolder.Naming.PATH_ONLY, "story", modCheck, (file, id, json) -> {
             Story story = Story.codec(id).parse(JsonOps.INSTANCE, json).getOrThrow();
             Identifier earlier = storyIds.putIfAbsent(id, file);
             if (earlier != null) {

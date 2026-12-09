@@ -24,6 +24,9 @@
         ],
         "jei_mod_plugin": [
             "com.github.poitchin.emeraldstreet.compat.jei.EmeraldStreetJeiPlugin"
+        ],
+        "modmenu": [
+            "com.github.poitchin.emeraldstreet.compat.modmenu.EmeraldStreetModMenu"
         ]
     },
     "mixins": [
@@ -36,7 +39,8 @@
         "java": ">=${java_version}"
     },
     "suggests": {
-        "jei": "*"
+        "jei": "*",
+        "modmenu": "*"
     }
 }
   

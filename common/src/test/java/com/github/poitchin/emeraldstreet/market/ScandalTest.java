@@ -275,7 +275,7 @@ class ScandalTest {
             exchange.step(true);
             exchange.deposit(OWNER, 20_000);
             assertEquals(Exchange.Result.OK, foundCompany(exchange, OWNER, QUARRY.id(), "Cooked Books"));
-            UUID accountant = exchange.applicants().getFirst().id();
+            UUID accountant = TestCompanies.applicants(exchange).getFirst().id();
             assertEquals(Exchange.Result.OK, exchange.hire(OWNER, accountant, Staff.Role.ACCOUNTANT));
             checkedDay(exchange);
             assertEquals(Exchange.Result.OK, exchange.forceScandal(OWNER));

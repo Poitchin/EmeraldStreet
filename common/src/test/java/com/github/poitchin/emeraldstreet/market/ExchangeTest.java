@@ -1005,6 +1005,9 @@ class ExchangeTest {
     void newCompaniesCanBeListedWithoutDisturbingTheOthers() {
         Exchange plain = TestCompanies.exchange(8);
         Exchange more = TestCompanies.exchange(8);
+        // Sync without generic templates so NEW1 and NEW2 add no news entries and only per-ticker streams are compared.
+        plain.syncEvents(TestCompanies.EVENTS);
+        more.syncEvents(TestCompanies.EVENTS);
         more.syncCompanies(plus(company("NEW1", 1000), company("NEW2", 90_000)), true);
         for (int i = 0; i < 500; i++) {
             plain.step(true);
@@ -1989,7 +1992,7 @@ class ExchangeTest {
 
         // Found with a Treasury loan, repay it, hire staff, trigger a cover-up, and grow.
         assertEquals(Exchange.Result.OK, exchange.foundCompany(owner, "farmers_coop", "Full Economy Co", true));
-        for (Person applicant : exchange.applicants()) {
+        for (Person applicant : TestCompanies.applicants(exchange)) {
             if (exchange.hire(owner, applicant.id(), Staff.Role.WORKER) != Exchange.Result.OK) {
                 break;
             }

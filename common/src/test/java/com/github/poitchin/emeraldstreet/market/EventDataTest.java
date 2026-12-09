@@ -88,7 +88,7 @@ class EventDataTest {
     @Test
     void theShippedEventsAreDrawnInListingOrder() {
         List<MarketEvent> possible = TestCompanies.market(1).possibleEvents();
-        assertEquals(TestCompanies.EVENTS, possible.stream().filter(event -> !event.id().startsWith(Story.PREFIX)).toList());
+        assertEquals(TestCompanies.EVENTS, possible.stream().filter(event -> !event.id().startsWith(Story.PREFIX) && !event.template()).toList());
         assertEquals(List.of("crop_bumper", "crop_blight", "story_crop_drought", "bake_cake", "bake_burnt", "story_bake_delivery"),
                 possible.stream().map(MarketEvent::id).limit(6).toList());
         assertEquals(List.of("story_market_pillagers", "story_market_vault"), possible.subList(possible.size() - 2, possible.size()).stream()
@@ -302,6 +302,139 @@ class EventDataTest {
         Market market = market(3, plus(off), TestCompanies.ALL);
         assertNull(market.event("gold_rush"));
         assertFalse(market.tickerTaken("GOLD"), "a disabled event doesn't hold its ticker");
+    }
+
+    @Test
+    void templateEventsFillGapsUpToTwoWithoutTouchingVanillaCompanies() {
+        MarketEvent recall = new MarketEvent("gen_recall", null, -0.20, "%company% recalls 50% of its batch", true, List.of(), 1, true);
+        MarketEvent boom = new MarketEvent("gen_boom", null, 0.18, null, true, List.of(), 3, true);
+        Company oneOwn = new Company("ONE", "One Event Ltd", 1000, 0.01, 0.5, 16, 0, List.of(), true);
+        MarketEvent oneEv = new MarketEvent("one_ev", "ONE", 0.15);
+
+        List<Company> companies = new ArrayList<>(withGold());
+        companies.add(oneOwn);
+        Market market = market(5, plus(recall, boom, oneEv), companies);
+
+        List<MarketEvent> possible = market.possibleEvents();
+        long goldSlots = possible.stream().filter(e -> e.template() && "GOLD".equals(e.ticker())).count();
+        long oneSlots = possible.stream().filter(e -> e.template() && "ONE".equals(e.ticker())).count();
+        long cropSlots = possible.stream().filter(e -> e.template() && "CROP".equals(e.ticker())).count();
+        assertEquals(2, goldSlots, "0 own events -> 2 template slots");
+        assertEquals(1, oneSlots, "1 own event -> 1 template slot");
+        assertEquals(0, cropSlots, "2 own events -> 0 template slots (vanilla untouched)");
+
+        // Triggering templates requires a non-player ticker; non-template refuses a ticker.
+        assertNull(market.trigger("gen_recall"), "template without ticker is refused");
+        assertNull(market.trigger("gen_recall", "NOBODY"), "unknown ticker is refused");
+        assertNull(market.trigger("one_ev", "ONE"), "non-template with ticker is refused");
+
+        double before = market.stock("GOLD").logFair;
+        News triggered = market.trigger("gen_recall", "GOLD");
+        assertNotNull(triggered);
+        assertEquals("GOLD", market.tickerOf(triggered));
+        assertEquals(-0.20, market.stock("GOLD").logFair - before, 1e-12);
+
+        // NewsText substitutes %company% and safely escapes stray %.
+        String rendered = com.github.poitchin.emeraldstreet.network.NewsText.of(triggered.id(), triggered.args(), triggered.wording()).getString();
+        assertEquals("Gold Rush Ltd recalls 50% of its batch", rendered);
+
+        // Templates actually fire during normal stepping for companies with < 2 own events.
+        Set<String> firedForGold = new HashSet<>();
+        for (int i = 0; i < Market.STEPS_PER_DAY * 400; i++) {
+            for (News news : market.step()) {
+                if ("GOLD".equals(market.tickerOf(news))) {
+                    firedForGold.add(news.id());
+                }
+            }
+        }
+        assertTrue(firedForGold.containsAll(List.of("gen_recall", "gen_boom")), firedForGold.toString());
+    }
+
+    @Test
+    void lopsidedTemplateEventsBuildInNoDirection() {
+        MarketEvent badOnly = new MarketEvent("gen_bad", null, -0.45, "%company% drops its ledger", true, List.of(), 1, true);
+        double total = 0;
+        int worlds = 24;
+        for (int world = 0; world < worlds; world++) {
+            Market market = market(200 + world, plus(badOnly), withGold());
+            double start = market.stock("GOLD").logFair;
+            for (int i = 0; i < Market.STEPS_PER_DAY * 400; i++) {
+                market.step();
+            }
+            total += market.stock("GOLD").logFair - start;
+        }
+        assertEquals(0, total / worlds, 1.0);
+    }
+
+    @Test
+    void aBadTemplateEventIsRefused() {
+        assertTrue(parse("gen_ok", "{\"template\": true, \"magnitude\": -0.15, \"wordings\": 3}").orElseThrow().template());
+        assertTrue(parse("gen_fb", "{\"template\": true, \"magnitude\": -0.15, \"headline\": \"%company% slips\"}").isPresent());
+        assertFalse(parse("gen_ticker", "{\"template\": true, \"ticker\": \"CROP\", \"magnitude\": -0.15}").isPresent(), "template with ticker");
+        assertFalse(parse("gen_also", "{\"template\": true, \"magnitude\": -0.15, \"also\": [{\"ticker\": \"BAKE\", \"share\": 0.3}]}").isPresent(),
+                "template with also");
+        assertFalse(parse("gen_no_ph", "{\"template\": true, \"magnitude\": -0.15, \"headline\": \"Someone slips\"}").isPresent(),
+                "template headline without %company%");
+    }
+
+    /** Every shipped template event and every shipped third-party mod compat pack has valid lang lines, 3 wordings, and safe knock-ons. */
+    @Test
+    void shippedTemplatesAndModCompatPacksAreCompleteAndFair() {
+        com.google.gson.JsonObject lang = JsonParser.parseReader(new java.io.InputStreamReader(java.util.Objects.requireNonNull(
+                EventDataTest.class.getResourceAsStream("/assets/emeraldstreet/lang/en_us.json")))).getAsJsonObject();
+        assertEquals(8, TestCompanies.TEMPLATES.size(), "shipped generic event templates");
+        double meanTemplate = TestCompanies.TEMPLATES.stream().mapToDouble(MarketEvent::magnitude).average().orElseThrow();
+        assertEquals(0.0, meanTemplate, 0.02, "shipped templates stay balanced around zero");
+        for (MarketEvent template : TestCompanies.TEMPLATES) {
+            assertEquals(3, template.wordings(), template.id());
+            for (int w = 0; w < template.wordings(); w++) {
+                String key = "emeraldstreet.news." + template.id() + (w == 0 ? "" : "." + w);
+                assertTrue(lang.has(key), "missing lang key: " + key);
+                String text = lang.get(key).getAsString();
+                assertTrue(text.contains("%s"), key + " must contain %s for the company name");
+                assertFalse(text.matches("(?s).*\\d.*"), key + " shows no figure");
+            }
+        }
+
+        List<Company> allWithMods = TestCompanies.companiesFor(TestCompanies.SHIPPED_MODS);
+        Set<String> allTickers = new HashSet<>();
+        for (Company company : allWithMods) {
+            assertTrue(allTickers.add(company.ticker()), "duplicate ticker across shipped packs: " + company.ticker());
+            assertTrue(lang.has(company.name()), "missing company name lang key: " + company.name());
+            String activityKey = "emeraldstreet.news.activity_" + company.ticker().toLowerCase(java.util.Locale.ROOT);
+            assertTrue(lang.has(activityKey), "missing activity headline: " + activityKey);
+        }
+        assertEquals(TestCompanies.companiesFor(Set.of()).size() + TestCompanies.SHIPPED_MODS.size(), allWithMods.size(),
+                "one shipped compat company per mod in SHIPPED_MODS");
+
+        List<MarketEvent> allEvents = TestCompanies.eventsFor(TestCompanies.SHIPPED_MODS, allWithMods);
+        List<Story> allStories = TestCompanies.storiesFor(TestCompanies.SHIPPED_MODS);
+        List<MarketEvent> headlines = new ArrayList<>(allEvents);
+        for (Story story : allStories) {
+            assertTrue(Math.abs(story.expectedTotal()) <= 0.1, story.id() + " expectedTotal near zero");
+            headlines.add(story.openingEvent());
+            story.endings().forEach(ending -> headlines.add(story.endingEvent(ending)));
+        }
+        for (MarketEvent event : headlines) {
+            for (int w = 0; w < event.wordings(); w++) {
+                String key = "emeraldstreet.news." + event.id() + (w == 0 ? "" : "." + w);
+                assertTrue(lang.has(key), "missing lang key: " + key);
+                String headline = lang.get(key).getAsString();
+                for (MarketEvent.Link link : event.also()) {
+                    assertTrue(allTickers.contains(link.ticker()), event.id() + " links to unknown " + link.ticker());
+                    if (!event.id().startsWith(Story.PREFIX)) {
+                        assertTrue(Math.abs(link.share()) <= 0.5, event.id() + " link share <= 0.5");
+                    }
+                    String linkedName = lang.get("emeraldstreet.company." + link.ticker().toLowerCase(java.util.Locale.ROOT)).getAsString();
+                    assertFalse(headline.contains(linkedName) || headline.contains(link.ticker()), key + " gives away " + linkedName);
+                }
+                if (event.ticker() != null) {
+                    String own = lang.get("emeraldstreet.company." + event.ticker().toLowerCase(java.util.Locale.ROOT)).getAsString();
+                    assertTrue(headline.contains(own.split(" ")[0]), key + " should name " + own);
+                }
+                assertFalse(headline.matches("(?s).*\\d.*") && w > 0, key + " shows no figure");
+            }
+        }
     }
 
     private static java.util.Optional<MarketEvent> parse(String id, String json) {

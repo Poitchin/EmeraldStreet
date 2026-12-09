@@ -1,0 +1,24 @@
+{
+  "requires_mod": "farmersdelight",
+  "ticker": "DELI",
+  "opening": -0.04,
+  "days": [2, 4],
+  "endings": [
+    {
+      "id": "praised",
+      "weight": 2,
+      "magnitude": 0.14,
+      "also": [
+        {
+          "ticker": "BAKE",
+          "share": -0.3
+        }
+      ]
+    },
+    {
+      "id": "panned",
+      "weight": 1,
+      "magnitude": -0.24
+    }
+  ]
+}
