@@ -27,7 +27,7 @@ Your first Terminal opens with a short in-game Prospectus covering the basics. D
 
 ## Server customization & mod support
 
-Operators can toggle major systems (taxes, loans, policies, NPC traders, and player companies) with `/emeraldstreet`. Companies, market events, generic event templates, stories, NPC traders, and Shop luxuries are data-driven—mod authors and modpack makers can add stocks using datapacks (with optional `requires_mod` gating) and no Java API. Built-in packs for **Farmer's Delight** and **Applied Energistics 2** activate automatically when those mods are installed. See [Mod & Datapack Support](wiki/Mod-and-Datapack-Support.md) for the folder layout and safe settings.
+Operators can toggle major systems (taxes, loans, policies, NPC traders, and player companies) with `/emeraldstreet`. Companies, market events, generic event templates, stories, NPC traders, and Shop luxuries are data-driven—mod authors and modpack makers can add stocks using datapacks (with optional `requires_mod` gating) and no Java API. Built-in packs for **Farmer's Delight** and **Applied Energistics 2** activate automatically when those mods are installed. See [Mod & Datapack Support](https://github.com/Poitchin/EmeraldStreet/wiki/Mod-and-Datapack-Support) for the folder layout and safe settings.
 
 ## License
 
