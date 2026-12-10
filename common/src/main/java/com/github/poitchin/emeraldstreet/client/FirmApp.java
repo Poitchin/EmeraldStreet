@@ -19,6 +19,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 
 import static com.github.poitchin.emeraldstreet.client.TerminalStyle.*;
 
@@ -107,6 +108,9 @@ final class FirmApp extends TerminalApp {
     private Button fundButton;
     private Button profitButton;
     private EditBox nameBox;
+    private Button suggestButton;
+    /** Draws suggested names; nothing of it is saved or sent. */
+    private final Random names = new Random();
     private Button closeCompanyButton;
     /** How many staff rows fit the panel, and how far the list is scrolled. */
     private int staffRows;
@@ -545,6 +549,11 @@ final class FirmApp extends TerminalApp {
         return hiring.personLine(person, chosen);
     }
 
+    /** Fills the name box with a name for the chosen business type, from {@link CompanyNames}. */
+    private void suggestName() {
+        CompanyNames.suggest(BusinessType.ALL.get(businessIndex).id(), nameBox.getValue(), names).ifPresent(nameBox::setValue);
+    }
+
     /** Where the founding form's keys go: under its introduction, however many lines that wraps to. */
     private int formTop(int y) {
         return y + 2 + Column.height(font(), Component.translatable("emeraldstreet.company.found_intro"), pageWidth()) + 4;
@@ -571,12 +580,15 @@ final class FirmApp extends TerminalApp {
         nameBox = add(textBox(font(), x, formY + 20, 120, FIELD_HEIGHT, Component.translatable("emeraldstreet.company.name_hint")));
         nameBox.setMaxLength(PlayerCompany.MAX_NAME_LENGTH);
         nameBox.setHint(Component.translatable("emeraldstreet.company.name_hint"));
+        Component suggestLabel = Component.translatable("emeraldstreet.company.suggest");
+        suggestButton = add(button(suggestLabel, b -> suggestName()).bounds(x + 124, formY + 20, fit(44, suggestLabel), FIELD_HEIGHT)
+                .help(Component.translatable("emeraldstreet.company.suggest.help")).build());
         // Founding is the form's whole point, so it's the action bar's key, placed with the bar's others in refresh.
         Component foundLabel = Component.translatable("emeraldstreet.company.found");
         foundButton = add(button(foundLabel,
                 b -> send(new TerminalAction.FoundCompany(nameBox.getValue().strip(), BusinessType.ALL.get(businessIndex).id(), borrowing)))
                 .bounds(x, barY(), fit(50, foundLabel), BAR_HEIGHT).build());
-        foundWidgets.addAll(List.of(businessButton, borrowButton, nameBox, foundButton));
+        foundWidgets.addAll(List.of(businessButton, borrowButton, nameBox, suggestButton, foundButton));
 
         // The Overview's action bar: what the owner does with the company, each key as wide as its label.
         Component fundLabel = Component.translatable("emeraldstreet.company.fund");
