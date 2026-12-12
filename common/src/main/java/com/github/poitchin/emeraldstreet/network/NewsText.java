@@ -93,6 +93,19 @@ public final class NewsText {
                 Component.translatable("emeraldstreet.venture.thing." + Math.floorMod(second, Venture.IDEA_THINGS)));
     }
 
+    /** How many taglines a startup's pitch can have ({@code emeraldstreet.venture.tagline.<n>}). */
+    public static final int IDEA_TAGLINES = 16;
+
+    /**
+     * The tagline a startup pitches its idea with, in quotes, picked from the idea's name alone: the same name always has the same one,
+     * and since the name says nothing of the idea, nor does its tagline.
+     */
+    public static Component tagline(int template, int first, int second) {
+        int pick = Math.floorMod(Math.floorMod(template, Venture.IDEA_TEMPLATES) * 1031
+                + Math.floorMod(first, Venture.IDEA_THINGS) * 131 + Math.floorMod(second, Venture.IDEA_THINGS) * 17, IDEA_TAGLINES);
+        return Component.translatable("emeraldstreet.venture.quoted", Component.translatable("emeraldstreet.venture.tagline." + pick));
+    }
+
     /** An item's name, in the reader's language, from its ID. One no longer registered is called by its ID. */
     public static Component item(String id) {
         Identifier key = Identifier.tryParse(id);

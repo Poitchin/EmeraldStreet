@@ -51,8 +51,9 @@ final class RankingsApp extends TerminalApp {
             narratePage();
         }).bounds(boardButton.getX() + boardWidth + 2, y, ARROW_WIDTH, KEY_HEIGHT).help(Component.translatable("emeraldstreet.rankings.next.help")).build());
         Component claimLabel = Component.translatable("emeraldstreet.rankings.claim_trophy");
+        int claimWidth = Math.min(fit(76, claimLabel), pageWidth());
         claimTrophyButton = add(button(claimLabel, b -> send(new TerminalAction.ClaimTrophy()))
-                .bounds(x, y + 120, Math.min(fit(76, claimLabel), pageWidth()), KEY_HEIGHT)
+                .bounds(left() + panelWidth() - PADDING - claimWidth, barY(), claimWidth, BAR_HEIGHT)
                 .help(Component.translatable("emeraldstreet.rankings.claim_trophy.help")).build());
     }
 
@@ -144,9 +145,6 @@ final class RankingsApp extends TerminalApp {
                 ? Component.translatable("emeraldstreet.rankings.winner", playerName(rankings().winner()), Money.format(rankings().winnerProfit()))
                 : Component.translatable("emeraldstreet.rankings.no_winner");
         Column summary = new Column(graphics, font(), x, summaryY + 1, pageWidth()).line(you, costColor()).gap(2).text(winner, mutedColor());
-        if (claimTrophyButton.visible) {
-            claimTrophyButton.setY(Math.min(summary.y() + 4, top + panelHeight() - STATUS_HEIGHT - KEY_HEIGHT - 2));
-        }
     }
 
     /** The Emerald Club's mark: an emerald at half size, the height of a line of text, after a paid-up member's name. */

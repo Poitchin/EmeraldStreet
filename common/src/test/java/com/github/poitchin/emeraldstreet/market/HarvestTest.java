@@ -247,7 +247,7 @@ class HarvestTest {
         }
         for (Harvest.Crop crop : Harvest.Crop.values()) {
             String id = crop.id();
-            for (String key : List.of("crop." + id, "crop." + id + ".blurb", "status.crop_planned." + id, "status.crop_planned_insured." + id)) {
+            for (String key : List.of("crop." + id, "crop." + id + ".blurb", "crop." + id + ".slogan", "status.crop_planned." + id, "status.crop_planned_insured." + id)) {
                 assertTrue(lang.has("emeraldstreet." + key), key);
             }
         }
@@ -257,7 +257,7 @@ class HarvestTest {
         for (Exchange.Result result : List.of(Exchange.Result.NO_CROPS, Exchange.Result.UNKNOWN_CROP)) {
             assertTrue(lang.has("emeraldstreet.status." + result.name().toLowerCase(Locale.ROOT)), result.name());
         }
-        for (String key : List.of("notice.crop_harvest", "notice.crop_blight", "notice.crop_blight_insured", "crop.growing", "crop.growing_insured",
+        for (String key : List.of("notice.crop_harvest", "notice.crop_blight", "notice.crop_blight_insured", "crop.growing", "crop.growing_insured", "crop.packet",
                 "crop.no_workers", "crop.fallow", "crop.field", "card.farm.title", "card.farm.tomorrow", "card.farm.payday", "crop.insurance_on", "crop.insurance_off")) {
             assertTrue(lang.has("emeraldstreet." + key), key);
         }

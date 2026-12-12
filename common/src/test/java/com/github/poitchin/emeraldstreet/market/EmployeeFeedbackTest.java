@@ -471,7 +471,7 @@ class EmployeeFeedbackTest {
                 "company.review_prior", "company.review_earlier", "company.mood_causes", "company.advice_bold",
                 "company.advice_cautious", "company.advice_balanced", "company.slot.worker", "company.slot.manager",
                 "company.slot.accountant", "company.slot.lead", "company.report_menu", "company.report_title",
-                "company.report_none", "company.report_manager",
+                "company.report_none",
                 "company.report_manager_understaffed", "company.unsold_grow", "company.unsold_list", "company.demand_left", "help.demand",
                 "help.role_slots", "company.transfer_ready_in",
                 "company.report_age", "company.report_sec_ledger",
@@ -515,7 +515,7 @@ class EmployeeFeedbackTest {
         }
         List<String> keys = new java.util.ArrayList<>(List.of("company.grow_private_cap", "company.grow_float_cap",
                 "company.grow_full", "company.grow_startup", "company.startup_cant_borrow", "company.unsold_grow", "company.unsold_list",
-                "portfolio.borrowed", "company.grow_tooltip", "status.borrow_limit", "status.limit_reached", "status.control_floor",
+                "bank.borrowed", "bank.of_limit", "company.grow_tooltip", "status.borrow_limit", "status.limit_reached", "status.control_floor",
                 "status.full_size", "status.bad_offer", "status.bad_carry", "status.bad_premium", "status.too_many_orders",
                 "status.too_large", "status.startup_cant_grow", "status.startup_cant_list", "status.startup_cant_borrow",
                 "status.exchange_full", "notice.claim_uncollected"));

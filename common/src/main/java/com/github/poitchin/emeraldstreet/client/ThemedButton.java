@@ -93,7 +93,7 @@ final class ThemedButton extends Button {
      */
     @Override
     protected void extractTooltipForNextRenderPass(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        if (help == null || !visible) {
+        if (help == null || !visible || !ClientPrefs.help()) {
             return;
         }
         if (isHovered()) {
@@ -125,6 +125,11 @@ final class ThemedButton extends Button {
     /** Whether this is the row chosen, which is drawn highlighted across its width. */
     boolean chosen() {
         return chosen.getAsBoolean();
+    }
+
+    /** Which kind of button this is, for layout consistency checks. */
+    Kind kind() {
+        return kind;
     }
 
     @Override

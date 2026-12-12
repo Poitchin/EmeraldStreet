@@ -287,7 +287,7 @@ class DigTest {
         }
         for (Dig.Depth depth : Dig.Depth.values()) {
             String id = depth.id();
-            for (String key : List.of("dig.depth." + id, "dig.depth." + id + ".blurb", "status.dig_planned." + id, "status.dig_planned_uninspected." + id)) {
+            for (String key : List.of("dig.depth." + id, "dig.depth." + id + ".blurb", "dig.depth." + id + ".slogan", "status.dig_planned." + id, "status.dig_planned_uninspected." + id)) {
                 assertTrue(lang.has("emeraldstreet." + key), key);
             }
         }
@@ -298,7 +298,7 @@ class DigTest {
         for (Exchange.Result result : List.of(Exchange.Result.NO_DIG, Exchange.Result.UNKNOWN_DEPTH)) {
             assertTrue(lang.has("emeraldstreet.status." + result.name().toLowerCase(Locale.ROOT)), result.name());
         }
-        for (String key : List.of("notice.company_disaster_quarry_uninspected", "news.quarry_collapse", "dig.digging", "dig.digging_uninspected",
+        for (String key : List.of("notice.company_disaster_quarry_uninspected", "news.quarry_collapse", "dig.digging", "dig.digging_uninspected", "dig.inspected", "dig.uninspected", "dig.site",
                 "dig.no_workers", "dig.next_survey", "card.quarry.title", "card.signal.rock", "card.tomorrow", "dig.inspect_on", "dig.inspect_off", "dig.advice.inspected",
                 "dig.advice.uninspected")) {
             assertTrue(lang.has("emeraldstreet." + key), key);

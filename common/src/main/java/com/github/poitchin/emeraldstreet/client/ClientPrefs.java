@@ -52,6 +52,8 @@ final class ClientPrefs {
     static final String CHAT_KEY = "chat";
     /** Whether the Terminal makes its sounds: {@link #SOUNDS}. */
     static final String SOUNDS_KEY = "sounds";
+    /** Whether keys and jargon explain themselves as tooltips: {@link #HELP}. The narrator reads them either way. */
+    static final String HELP_KEY = "help";
 
     /** The order the Market's list is in ({@link MarketView.Sort}), and which stocks it shows ({@link MarketView.Filter}). Kept as left, not on Settings. */
     static final String MARKET_SORT = "market_sort";
@@ -64,6 +66,7 @@ final class ClientPrefs {
     /** Every line the mod says in chat, only those to this player, or none. Nobody else's chat, and no command's answer, is touched. */
     static final List<String> CHAT = List.of("all", "mine", "off");
     static final List<String> SOUNDS = List.of("on", "off");
+    static final List<String> HELP = List.of("on", "off");
 
     private static Properties cached;
     private static Path configOverride;
@@ -95,6 +98,10 @@ final class ClientPrefs {
 
     static boolean sounds() {
         return get(SOUNDS_KEY, SOUNDS).equals("on");
+    }
+
+    static boolean help() {
+        return get(HELP_KEY, HELP).equals("on");
     }
 
     /** Whether a notice shows on the Terminal's screen under this choice. */

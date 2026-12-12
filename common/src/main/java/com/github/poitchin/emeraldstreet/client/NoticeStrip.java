@@ -133,7 +133,8 @@ final class NoticeStrip {
         // It slides up from behind the case.
         graphics.enableScissor(x, rule + 1, right, top + panelHeight() - BEZEL_OUTSIDE);
         float step = held ? 0 : partialTick;
-        int y = rule + STATUS_TEXT + Math.round(STATUS_HEIGHT * Math.max(0, 1 - (ticks + step) / SLIDE_TICKS));
+        int slide = Math.round(STATUS_HEIGHT * Math.max(0, 1 - (ticks + step) / SLIDE_TICKS));
+        int y = rule + STATUS_TEXT + slide;
         boolean hot = contains(left, top, mouseX, mouseY);
         if (hot) {
             blit(graphics, "row_hover", x, rule + 1, right - x, STATUS_HEIGHT - BEZEL_OUTSIDE - 1, opacity);
@@ -149,12 +150,12 @@ final class NoticeStrip {
         if (!waiting.isEmpty()) {
             Component more = Component.literal("+" + waiting.size());
             textRight -= font.width(more) + 4;
-            graphics.text(font, more, textRight + 4, y + 4, faded(hot ? textColor() : mutedColor(), opacity), theme().shadow());
+            graphics.text(font, more, textRight + 4, statusLineY(rule, 1) + slide, faded(hot ? textColor() : mutedColor(), opacity), theme().shadow());
         }
         Component text = NewsText.notice(shown.key(), shown.args());
         int color = faded(shown.urgent() && !hot ? costColor() : textColor(), opacity);
         List<FormattedCharSequence> lines = lines(font, text, textRight - textX);
-        int lineY = y + (lines.size() == 1 ? 4 : 0);
+        int lineY = statusLineY(rule, lines.size()) + slide;
         for (FormattedCharSequence line : lines) {
             graphics.text(font, line, textX, lineY, color, theme().shadow());
             lineY += font.lineHeight;

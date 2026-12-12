@@ -33,6 +33,14 @@ final class TerminalStyle {
     static final int STATUS_HEIGHT = 25;
     /** How far below the strip's rule its text starts. */
     static final int STATUS_TEXT = 3;
+
+    /**
+     * Vertical position of text in the status strip below {@code rule}: centred when it fits on one line, and starting
+     * {@link #STATUS_TEXT} below the rule when it wraps to two, so fine print, notices and answers share one baseline.
+     */
+    static int statusLineY(int rule, int lines) {
+        return rule + STATUS_TEXT + (lines <= 1 ? 4 : 0);
+    }
     /** The footer's strip under the panel, which is part of what has to fit on screen. */
     static final int FOOTER_HEIGHT = 14;
 
@@ -236,7 +244,42 @@ final class TerminalStyle {
 
     /** Text in the theme's own way: with a shadow or without. */
     static void centered(GuiGraphicsExtractor graphics, Font font, Component text, int x, int y, int color) {
-        graphics.text(font, text, x - font.width(text) / 2, y, color, theme().shadow());
+        int width = font.width(text);
+        int drawX = x - width / 2;
+        graphics.text(font, text, drawX, y, color, theme().shadow());
+    }
+
+    /**
+     * Text drawn left-aligned inside {@code maxWidth} pixels, sliding if it doesn't fit, in the theme's shadow. Every app draws single-line
+     * text through this, {@link #textRight}, {@link TerminalApp.Column} or {@link TerminalApp.Table} so text never spills past its border.
+     */
+    static void text(GuiGraphicsExtractor graphics, Font font, Component text, int x, int y, int maxWidth, int color) {
+        ThemedButton.slide(graphics, font, text, x, y, Math.max(1, maxWidth), color);
+    }
+
+    static void text(GuiGraphicsExtractor graphics, Font font, String text, int x, int y, int maxWidth, int color) {
+        text(graphics, font, Component.literal(text), x, y, maxWidth, color);
+    }
+
+    /** Text drawn right-aligned against {@code right}, kept within {@code maxWidth} pixels (sliding if wider), in the theme's shadow. */
+    static void textRight(GuiGraphicsExtractor graphics, Font font, Component text, int right, int y, int maxWidth, int color) {
+        int room = Math.max(1, maxWidth);
+        int width = font.width(text);
+        if (width > room) {
+            ThemedButton.slide(graphics, font, text, right - room, y, room, color);
+        } else {
+            int x = right - width;
+            graphics.text(font, text, x, y, color, theme().shadow());
+        }
+    }
+
+    static void textRight(GuiGraphicsExtractor graphics, Font font, String text, int right, int y, int maxWidth, int color) {
+        textRight(graphics, font, Component.literal(text), right, y, maxWidth, color);
+    }
+
+    /** One wrapped line (from {@link Font#split}) drawn inside {@code maxWidth} pixels in the theme's shadow. */
+    static void line(GuiGraphicsExtractor graphics, Font font, net.minecraft.util.FormattedCharSequence line, int x, int y, int maxWidth, int color) {
+        graphics.text(font, line, x, y, color, theme().shadow());
     }
 
     /** A key, the Terminal's kind of button. */
@@ -410,6 +453,183 @@ final class TerminalStyle {
     /** A decision card's ground: a panel of its own on the page, which the theme draws as a lit frame or a pasted-in slip. */
     static void card(GuiGraphicsExtractor graphics, int x0, int y0, int x1, int y1) {
         blit(graphics, "card", x0, y0, x1 - x0, y1 - y0);
+    }
+
+    /**
+     * The slide a startup pitches its idea on: a frame in the grid's colour with its corners cut, so it reads as a screen on the card.
+     */
+    static void slideFrame(GuiGraphicsExtractor graphics, int x0, int y0, int x1, int y1) {
+        int color = gridColor();
+        graphics.fill(x0 + 1, y0, x1 - 1, y0 + 1, color);
+        graphics.fill(x0 + 1, y1 - 1, x1 - 1, y1, color);
+        graphics.fill(x0, y0 + 1, x0 + 1, y1 - 1, color);
+        graphics.fill(x1 - 1, y0 + 1, x1, y1 - 1, color);
+    }
+
+    /** A square frame in the grid's colour. */
+    private static void frame(GuiGraphicsExtractor graphics, int x0, int y0, int x1, int y1, int color) {
+        graphics.fill(x0, y0, x1, y0 + 1, color);
+        graphics.fill(x0, y1 - 1, x1, y1, color);
+        graphics.fill(x0, y0 + 1, x0 + 1, y1 - 1, color);
+        graphics.fill(x1 - 1, y0 + 1, x1, y1 - 1, color);
+    }
+
+    /** A co-op's seed packet: a frame with its top crimped shut, a dashed line under its edge. */
+    static void packetFrame(GuiGraphicsExtractor graphics, int x0, int y0, int x1, int y1) {
+        frame(graphics, x0, y0, x1, y1, gridColor());
+        for (int x = x0 + 2; x < x1 - 2; x += 3) {
+            graphics.fill(x, y0 + 2, Math.min(x + 2, x1 - 2), y0 + 3, gridColor());
+        }
+    }
+
+    /** A quarry's site sign: a frame with bands of diagonal hazard stripes, {@code band} pixels deep, along its top and its foot. */
+    static void hazardFrame(GuiGraphicsExtractor graphics, int x0, int y0, int x1, int y1, int band) {
+        frame(graphics, x0, y0, x1, y1, gridColor());
+        stripes(graphics, x0 + 1, y0 + 1, x1 - 1, band);
+        stripes(graphics, x0 + 1, y1 - 1 - band, x1 - 1, band);
+    }
+
+    private static void stripes(GuiGraphicsExtractor graphics, int x0, int y, int x1, int band) {
+        for (int row = 0; row < band; row++) {
+            for (int x = x0 - 6 + row; x < x1; x += 6) {
+                int from = Math.max(x, x0);
+                int to = Math.min(x + 3, x1);
+                if (to > from) {
+                    graphics.fill(from, y + row, to, y + row + 1, costColor());
+                }
+            }
+        }
+    }
+
+    /**
+     * A trading post's shop front: a striped awning {@code awning} pixels deep on a rail, its foot scalloped, over the frame of a shop
+     * window.
+     */
+    static void awningFrame(GuiGraphicsExtractor graphics, int x0, int y0, int x1, int y1, int awning) {
+        graphics.fill(x0, y0, x1, y0 + 1, gridColor());
+        int stripe = 6;
+        int index = 0;
+        for (int x = x0; x < x1; x += stripe, index++) {
+            int to = Math.min(x + stripe, x1);
+            int color = index % 2 == 0 ? upColor() : textColor();
+            graphics.fill(x, y0 + 1, to, y0 + awning - 2, color);
+            // Each stripe hangs a little lower in its middle, so the awning's foot is scalloped.
+            graphics.fill(Math.min(x + 1, to), y0 + awning - 2, Math.max(Math.min(x + 1, to), to - 1), y0 + awning - 1, color);
+        }
+        graphics.fill(x0, y0 + awning, x0 + 1, y1, gridColor());
+        graphics.fill(x1 - 1, y0 + awning, x1, y1, gridColor());
+        graphics.fill(x0, y1 - 1, x1, y1, gridColor());
+    }
+
+    /** An expedition's chart: a frame with a dotted border inside it, like the edge of an old map. */
+    static void chartFrame(GuiGraphicsExtractor graphics, int x0, int y0, int x1, int y1) {
+        frame(graphics, x0, y0, x1, y1, gridColor());
+        for (int x = x0 + 2; x < x1 - 2; x += 2) {
+            graphics.fill(x, y0 + 2, x + 1, y0 + 3, gridColor());
+            graphics.fill(x, y1 - 3, x + 1, y1 - 2, gridColor());
+        }
+        for (int y = y0 + 4; y < y1 - 3; y += 2) {
+            graphics.fill(x0 + 2, y, x0 + 3, y + 1, gridColor());
+            graphics.fill(x1 - 3, y, x1 - 2, y + 1, gridColor());
+        }
+    }
+
+    /**
+     * A row of plants between {@code x0} and {@code x1}, on soil along the foot of an 11-pixel picture from {@code y}, all at one stage of
+     * growth from 0 (a seed) to {@code ripe}, which bears a head of crop; for a stage of -1, the soil alone. Each stage has its own shape.
+     */
+    static void sprouts(GuiGraphicsExtractor graphics, int x0, int y, int x1, int stage, int ripe) {
+        int soil = y + 10;
+        graphics.fill(x0, soil, x1, soil + 1, mutedColor());
+        if (stage < 0) {
+            return;
+        }
+        int plants = Math.max(1, Math.min(9, (x1 - x0) / 20));
+        int spacing = (x1 - x0) / plants;
+        int foot = soil - 1;
+        for (int i = 0; i < plants; i++) {
+            int x = x0 + spacing * i + spacing / 2;
+            if (stage == 0) {
+                graphics.fill(x - 1, foot, x + 2, foot + 1, mutedColor());
+                continue;
+            }
+            int stem = Math.min(7, 2 * stage);
+            graphics.fill(x, foot - stem + 1, x + 1, foot + 1, upColor());
+            if (stage >= 2) {
+                graphics.fill(x - 2, foot - 2, x, foot - 1, upColor());
+                graphics.fill(x + 1, foot - 3, x + 3, foot - 2, upColor());
+            }
+            if (stage >= 3) {
+                graphics.fill(x - 2, foot - 4, x, foot - 3, upColor());
+                graphics.fill(x + 1, foot - 5, x + 3, foot - 4, upColor());
+            }
+            if (stage >= ripe) {
+                graphics.fill(x - 1, foot - 8, x + 2, foot - 5, costColor());
+            }
+        }
+    }
+
+    /**
+     * An expedition's route across an 11-pixel picture from {@code y}: home at the left, a camp after each leg, the destination at the
+     * right, and the ship. The path behind the ship is solid and the camps it reached filled; the path ahead is dotted and the camps
+     * hollow. The ship is at camp {@code at}, or between it and the next one when {@code underway}, or between it and home, its sail
+     * the other way, when {@code homeward}.
+     */
+    static void route(GuiGraphicsExtractor graphics, int x0, int y, int x1, int legs, int at, boolean underway, boolean homeward) {
+        int lineY = y + 7;
+        int count = Math.max(1, legs);
+        int[] node = new int[count + 1];
+        for (int i = 0; i <= count; i++) {
+            node[i] = x0 + 4 + (x1 - x0 - 10) * i / count;
+        }
+        for (int i = 0; i < count; i++) {
+            if (i < at) {
+                graphics.fill(node[i], lineY, node[i + 1], lineY + 1, textColor());
+            } else {
+                for (int x = node[i]; x < node[i + 1]; x += 2) {
+                    graphics.fill(x, lineY, x + 1, lineY + 1, mutedColor());
+                }
+            }
+        }
+        // Home: a little house.
+        int home = node[0];
+        graphics.fill(home, lineY - 3, home + 1, lineY - 2, textColor());
+        graphics.fill(home - 1, lineY - 2, home + 2, lineY - 1, textColor());
+        graphics.fill(home - 2, lineY - 1, home + 3, lineY, textColor());
+        graphics.fill(home - 1, lineY, home + 2, lineY + 3, textColor());
+        for (int i = 1; i < count; i++) {
+            if (i <= at) {
+                graphics.fill(node[i] - 1, lineY - 1, node[i] + 2, lineY + 2, textColor());
+            } else {
+                graphics.outline(node[i] - 1, lineY - 1, 3, 3, mutedColor());
+            }
+        }
+        // The destination: a diamond, filled once the ship has reached it.
+        int end = node[count];
+        int endColor = at >= count ? costColor() : mutedColor();
+        graphics.fill(end, lineY - 2, end + 1, lineY - 1, endColor);
+        graphics.fill(end - 1, lineY - 1, end + 2, lineY, endColor);
+        graphics.fill(end - 2, lineY, end + 3, lineY + 1, endColor);
+        graphics.fill(end - 1, lineY + 1, end + 2, lineY + 2, endColor);
+        graphics.fill(end, lineY + 2, end + 1, lineY + 3, endColor);
+        int place = Math.clamp(at, 0, count);
+        int ship = homeward ? (node[0] + node[place]) / 2
+                : underway ? (node[place] + node[Math.min(place + 1, count)]) / 2
+                : place == 0 ? home + 7 : node[place];
+        ship(graphics, ship, lineY, homeward);
+    }
+
+    /** A little ship standing on {@code lineY}, its sail ahead of its mast: to the right, or to the left when {@code homeward}. */
+    private static void ship(GuiGraphicsExtractor graphics, int x, int lineY, boolean homeward) {
+        int color = upColor();
+        graphics.fill(x - 3, lineY - 3, x + 4, lineY - 2, color);
+        graphics.fill(x - 2, lineY - 2, x + 3, lineY - 1, color);
+        graphics.fill(x, lineY - 7, x + 1, lineY - 3, color);
+        for (int row = 0; row < 3; row++) {
+            int width = row + 1;
+            int from = homeward ? x - width : x + 1;
+            graphics.fill(from, lineY - 7 + row, from + width, lineY - 6 + row, color);
+        }
     }
 
     /** A dotted line under a piece of jargon, which has a tooltip saying what it means. */

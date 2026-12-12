@@ -176,6 +176,11 @@ final class FirmApp extends TerminalApp {
         return running() && (page == boardroom && tab == DECISIONS || page == hiring && tab >= STAFF);
     }
 
+    @Override
+    boolean hasBar() {
+        return !showing(boardroom);
+    }
+
     private boolean running() {
         return company() != null && company().hasCompany();
     }
@@ -581,8 +586,8 @@ final class FirmApp extends TerminalApp {
         nameBox.setMaxLength(PlayerCompany.MAX_NAME_LENGTH);
         nameBox.setHint(Component.translatable("emeraldstreet.company.name_hint"));
         Component suggestLabel = Component.translatable("emeraldstreet.company.suggest");
-        suggestButton = add(button(suggestLabel, b -> suggestName()).bounds(x + 124, formY + 20, fit(44, suggestLabel), FIELD_HEIGHT)
-                .help(Component.translatable("emeraldstreet.company.suggest.help")).build());
+        suggestButton = add(button(suggestLabel, b -> suggestName()).bounds(x + 124, formY + 20, fit(44, suggestLabel), KEY_HEIGHT)
+                .build());
         // Founding is the form's whole point, so it's the action bar's key, placed with the bar's others in refresh.
         Component foundLabel = Component.translatable("emeraldstreet.company.found");
         foundButton = add(button(foundLabel,
@@ -882,7 +887,7 @@ final class FirmApp extends TerminalApp {
             // Demand is the monthly cap in the company's own terms, shown before it bites so nothing goes unsold unexplained.
             column.line(wages.append("  ").append(Component.translatable("emeraldstreet.company.demand_left",
                     Money.format(company().demandLeft()))), company().demandLow() ? costColor() : mutedColor())
-                    .help(Glossary.DEMAND.help(Money.format(company().monthlyDemand()),
+                    .help(Glossary.DEMAND.help(Money.format(company().demandLeft()), Money.format(company().monthlyDemand()),
                             Math.round(ownType.bankMonths())));
         } else {
             column.line(wages, mutedColor());
@@ -907,7 +912,7 @@ final class FirmApp extends TerminalApp {
         }
         int labelY = y + STAFF_TOP;
         Component staffLabel = Component.translatable("emeraldstreet.company.staff");
-        graphics.text(font(), staffLabel, x, labelY, mutedColor(), theme().shadow());
+        text(graphics, font(), staffLabel, x, labelY, width, mutedColor());
         speak(staffLabel);
         Component shares = company().listed()
                 ? Component.translatable("emeraldstreet.company.listed", company().ticker(), company().publicShares(), company().founderShares(),

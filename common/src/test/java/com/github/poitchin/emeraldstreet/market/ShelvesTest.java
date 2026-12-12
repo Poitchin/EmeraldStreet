@@ -219,7 +219,7 @@ class ShelvesTest {
         }
         for (Shelves.Goods goods : Shelves.Goods.values()) {
             String id = goods.id();
-            for (String key : List.of("shelves.goods." + id, "shelves.goods." + id + ".blurb", "status.shelves_stocked." + id)) {
+            for (String key : List.of("shelves.goods." + id, "shelves.goods." + id + ".blurb", "shelves.goods." + id + ".slogan", "status.shelves_stocked." + id)) {
                 assertTrue(lang.has("emeraldstreet." + key), key);
             }
         }

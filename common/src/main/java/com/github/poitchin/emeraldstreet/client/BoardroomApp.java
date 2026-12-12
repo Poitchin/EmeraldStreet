@@ -311,7 +311,15 @@ final class BoardroomApp extends TerminalApp {
         Component line = crewless() ? Component.translatable("emeraldstreet.crop.no_workers")
                 : farm.fallow() ? Component.translatable("emeraldstreet.crop.fallow")
                 : Component.translatable(farm.insured() ? "emeraldstreet.crop.growing_insured" : "emeraldstreet.crop.growing", crop, company().daysToPayday());
+        // The plants grow from seed on the day after a harvest to ripe on the eve of the next, which the line says in days.
+        int growth = PlayerCompany.PAYDAY_INTERVAL - (int) Math.min(company().daysToPayday(), PlayerCompany.PAYDAY_INTERVAL);
+        int stage = crewless() || farm.fallow() ? -1
+                : Math.clamp(growth * Card.Sprouts.RIPE / (PlayerCompany.PAYDAY_INTERVAL - 1), 0, Card.Sprouts.RIPE);
+        Component packet = Component.translatable("emeraldstreet.crop.packet", crop);
+        Component slogan = Component.translatable("emeraldstreet.crop." + farm.planted() + ".slogan");
         Card card = card().title(Component.translatable("emeraldstreet.card.farm.title"))
+                .sign(Card.SignKind.PACKET, packet, slogan, Component.translatable("emeraldstreet.narration.sign", packet, slogan),
+                        new Card.Sprouts(stage))
                 .text(line, textColor())
                 .text(Component.translatable("emeraldstreet.crop.field", Money.format(farm.field())), costColor());
         Harvest.Crop[] crops = Harvest.Crop.values();
@@ -334,8 +342,13 @@ final class BoardroomApp extends TerminalApp {
         TerminalCompany.Quarry quarry = quarry();
         Component depth = Component.translatable("emeraldstreet.dig.depth." + quarry.depth());
         Component line = crewless() ? Component.translatable("emeraldstreet.dig.no_workers")
-                : Component.translatable(quarry.inspecting() ? "emeraldstreet.dig.digging" : "emeraldstreet.dig.digging_uninspected", depth);
+                : Component.translatable(quarry.inspecting() ? "emeraldstreet.dig.inspected" : "emeraldstreet.dig.uninspected");
+        Component site = Component.translatable("emeraldstreet.dig.site", depth);
+        Component slogan = Component.translatable("emeraldstreet.dig.depth." + quarry.depth() + ".slogan");
+        Component said = Component.translatable("emeraldstreet.narration.sign",
+                Component.translatable(quarry.inspecting() ? "emeraldstreet.dig.digging" : "emeraldstreet.dig.digging_uninspected", depth), slogan);
         Card card = card().title(Component.translatable("emeraldstreet.card.quarry.title"))
+                .sign(Card.SignKind.HAZARD, site, slogan, said, null)
                 .text(line, textColor())
                 .signal(Component.translatable("emeraldstreet.card.signal.rock"), quarry.rock(), Component.translatable("emeraldstreet.dig.rock." + quarry.rock()))
                 .text(Component.translatable("emeraldstreet.dig.next_survey", company().daysToPayday()), mutedColor());
@@ -362,9 +375,14 @@ final class BoardroomApp extends TerminalApp {
     private Card storeCard() {
         TerminalCompany.Store store = store();
         Component goods = Component.translatable("emeraldstreet.shelves.goods." + store.goods());
+        Component slogan = Component.translatable("emeraldstreet.shelves.goods." + store.goods() + ".slogan");
         Card card = card().title(Component.translatable("emeraldstreet.card.store.title"))
-                .text(crewless() ? Component.translatable("emeraldstreet.shelves.no_workers") : Component.translatable("emeraldstreet.shelves.selling", goods), textColor())
-                .text(Component.translatable("emeraldstreet.shelves.news"), mutedColor(), Glossary.REGIMES.help());
+                .sign(Card.SignKind.AWNING, goods, slogan, Component.translatable("emeraldstreet.narration.sign",
+                        Component.translatable("emeraldstreet.shelves.selling", goods), slogan), null);
+        if (crewless()) {
+            card.text(Component.translatable("emeraldstreet.shelves.no_workers"), textColor());
+        }
+        card.text(Component.translatable("emeraldstreet.shelves.news"), mutedColor(), Glossary.REGIMES.help());
         Advice advice = store.advice();
         if (advice.given() && advice.choice() >= 0 && advice.choice() < Shelves.Goods.values().length) {
             Component advised = Component.translatable("emeraldstreet.shelves.goods." + Shelves.Goods.values()[advice.choice()].id());
@@ -388,10 +406,19 @@ final class BoardroomApp extends TerminalApp {
                 ? Component.translatable(crewless() ? "emeraldstreet.venture.rebuilding_no_workers" : "emeraldstreet.venture.rebuilding", startup.rebuilding())
                 : crewless() ? Component.translatable("emeraldstreet.venture.no_workers")
                 : Component.translatable("emeraldstreet.venture.selling");
-        Card card = card().title(Component.translatable("emeraldstreet.card.startup.title"));
+        // "The idea", with the idea in italics, as a founder would say it.
+        Card card = card().title(Component.translatable("emeraldstreet.card.startup.title",
+                Component.translatable("emeraldstreet.card.startup.idea").withStyle(net.minecraft.ChatFormatting.ITALIC)));
         if (startup.rebuilding() == 0) {
-            card.text(Component.translatable("emeraldstreet.venture.building",
-                    NewsText.idea(startup.template(), startup.first(), startup.second())), textColor());
+            Component idea = NewsText.idea(startup.template(), startup.first(), startup.second());
+            Component tagline = NewsText.tagline(startup.template(), startup.first(), startup.second());
+            card.sign(Card.SignKind.SLIDE, Component.translatable("emeraldstreet.venture.wordmark", idea), tagline,
+                    Component.translatable("emeraldstreet.venture.building", idea, tagline), null);
+        } else {
+            // While pivoting the new idea isn't chosen yet: its slide is a name scrambled in Minecraft's own magic letters.
+            Component stealth = Component.translatable("emeraldstreet.venture.stealth");
+            card.sign(Card.SignKind.SLIDE, Component.translatable("emeraldstreet.venture.stealth_name").withStyle(net.minecraft.ChatFormatting.OBFUSCATED),
+                    stealth, stealth, null);
         }
         card.text(line, textColor());
         if (startup.runwayDays() >= 0) {
@@ -450,8 +477,15 @@ final class BoardroomApp extends TerminalApp {
             case RETURNING -> Component.translatable("emeraldstreet.voyage.stage.returning", where, expedition.daysLeft());
         };
         boolean camp = expedition.awaitingOrders();
+        // The chart: where the ship is bound, the route there with the ship on it, and the line above as the log's entry.
+        Voyage.Stage stage = Voyage.Stage.parse(expedition.stage());
+        Component bound = Component.translatable("emeraldstreet.voyage.destination."
+                + (stage == Voyage.Stage.PORT ? expedition.next() : expedition.destination()) + ".button");
+        Card.Route route = new Card.Route(expedition.legs(), stage == Voyage.Stage.PORT ? 0 : expedition.leg(),
+                stage == Voyage.Stage.SAILING || stage == Voyage.Stage.RETURNING, stage == Voyage.Stage.RETURNING);
         Card voyage = card().title(Component.translatable(camp ? "emeraldstreet.card.voyage.camp" : "emeraldstreet.card.voyage.title"))
-                .text(line, textColor())
+                .sign(Card.SignKind.CHART, bound, line.copy().withStyle(net.minecraft.ChatFormatting.ITALIC), textColor(),
+                        Component.translatable("emeraldstreet.narration.sign", bound, line), route)
                 .text(Component.translatable("emeraldstreet.voyage.hold", Money.format(expedition.hold())), costColor());
         if (expedition.mood() != Voyage.NO_MOOD && !crewless) {
             voyage.signal(Component.translatable("emeraldstreet.card.signal.crew"), expedition.mood(),

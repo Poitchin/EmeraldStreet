@@ -46,6 +46,7 @@ class ClientPrefsTest {
         assertEquals("all", ClientPrefs.NOTICES.getFirst());
         assertEquals("all", ClientPrefs.CHAT.getFirst());
         assertEquals("on", ClientPrefs.SOUNDS.getFirst());
+        assertEquals("on", ClientPrefs.HELP.getFirst());
     }
 
     @Test
@@ -95,10 +96,12 @@ class ClientPrefsTest {
         assertEquals("fit", ClientPrefs.panel());
         assertEquals("all", ClientPrefs.notices());
         assertTrue(ClientPrefs.sounds());
+        assertTrue(ClientPrefs.help());
 
         ClientPrefs.set(ClientPrefs.PANEL, "compact");
         ClientPrefs.set(ClientPrefs.NOTICES_KEY, "urgent");
         ClientPrefs.set(ClientPrefs.SOUNDS_KEY, "off");
+        ClientPrefs.set(ClientPrefs.HELP_KEY, "off");
         ClientPrefs.set(ClientPrefs.THEME, "ledger");
         assertTrue(Files.isRegularFile(file));
 
@@ -107,6 +110,7 @@ class ClientPrefsTest {
         assertEquals("compact", ClientPrefs.panel());
         assertEquals("urgent", ClientPrefs.notices());
         assertFalse(ClientPrefs.sounds());
+        assertFalse(ClientPrefs.help());
         assertEquals("ledger", ClientPrefs.get(ClientPrefs.THEME, List.of("machine", "ledger")));
 
         // Corrupt / unknown values fall back safely to defaults without throwing.

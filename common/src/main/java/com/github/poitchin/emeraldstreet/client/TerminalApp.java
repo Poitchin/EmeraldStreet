@@ -76,6 +76,14 @@ abstract class TerminalApp {
         return false;
     }
 
+    /**
+     * Whether the open page has an action bar along its foot. A page without one, such as the Firm's decision cards, scrolls its
+     * content, keys and all, down to the foot of the page, where a bar's keys would otherwise be.
+     */
+    boolean hasBar() {
+        return true;
+    }
+
     boolean shown() {
         return screen.isOpen(this);
     }
@@ -278,6 +286,8 @@ abstract class TerminalApp {
     /** An input box beside a {@link #KEY_HEIGHT} key: two pixels shorter so it matches the key's cap without its bottom shadow. */
     static final int FIELD_HEIGHT = KEY_HEIGHT - 2;
     static final int BAR_HEIGHT = 18;
+    /** An input box on the action bar, beside a {@link #BAR_HEIGHT} key: two pixels shorter so it matches the key's cap. */
+    static final int BAR_FIELD_HEIGHT = BAR_HEIGHT - 2;
     /** The room between keys in a row. */
     static final int KEY_GAP = 3;
 
@@ -307,7 +317,7 @@ abstract class TerminalApp {
             }
             key.setX(x);
             key.setY(y);
-            key.setHeight(height);
+            key.setHeight(key instanceof ThemedBox ? height - 2 : height);
             x += key.getWidth() + KEY_GAP;
         }
         return x;
@@ -327,7 +337,7 @@ abstract class TerminalApp {
             x -= key.getWidth();
             key.setX(x);
             key.setY(y);
-            key.setHeight(height);
+            key.setHeight(key instanceof ThemedBox ? height - 2 : height);
             x -= KEY_GAP;
         }
         return x + KEY_GAP;
@@ -489,7 +499,7 @@ abstract class TerminalApp {
             lastTop = y;
             lastWidth = 0;
             for (net.minecraft.util.FormattedCharSequence line : font.split(text, width)) {
-                graphics.text(font, line, x, y, color, theme().shadow());
+                TerminalStyle.line(graphics, font, line, x, y, width, color);
                 lastWidth = lastWidth == 0 ? font.width(line) : lastWidth;
                 y += LINE;
             }
@@ -592,12 +602,11 @@ abstract class TerminalApp {
          * key's label, so it's read whole rather than cut.
          */
         void cell(GuiGraphicsExtractor graphics, Font font, int column, int y, Component text, int color) {
-            int room = rights[column] - lefts[column];
-            int width = font.width(text);
-            if (width > room) {
-                ThemedButton.slide(graphics, font, text, lefts[column], y, Math.max(1, room), color);
+            int room = Math.max(1, rights[column] - lefts[column]);
+            if (alignRight[column]) {
+                TerminalStyle.textRight(graphics, font, text, rights[column], y, room, color);
             } else {
-                graphics.text(font, text, alignRight[column] ? rights[column] - width : lefts[column], y, color, theme().shadow());
+                TerminalStyle.text(graphics, font, text, lefts[column], y, room, color);
             }
             speak(text);
         }
@@ -685,14 +694,18 @@ abstract class TerminalApp {
         }
 
         void begin(GuiGraphicsExtractor graphics) {
+            clipLeft = x - 2;
+            clipRight = x + inner() + 2;
             clipTop = y;
             clipBottom = y + height;
-            graphics.enableScissor(x - 2, y, x + inner() + 2, y + height);
+            graphics.enableScissor(clipLeft, y, clipRight, y + height);
         }
 
         /** {@code next} is where the item after the last would have started. */
         void end(GuiGraphicsExtractor graphics, int next) {
             graphics.disableScissor();
+            clipLeft = Integer.MIN_VALUE;
+            clipRight = Integer.MAX_VALUE;
             clipTop = Integer.MIN_VALUE;
             clipBottom = Integer.MAX_VALUE;
             int measured = next - top();
@@ -746,9 +759,23 @@ abstract class TerminalApp {
     /** Where the mouse is this frame, set by the screen before a page is drawn, so that jargon on a page can show its tooltip. */
     private static int mouseX = -1;
     private static int mouseY = -1;
-    /** Vertical scissor bounds while a {@link Scroller} is active, so scrolled-off jargon never triggers tooltips outside it. */
+    /** Scissor bounds while a {@link Scroller} is active, so scrolled-off jargon never triggers tooltips outside it. */
+    private static int clipLeft = Integer.MIN_VALUE;
+    private static int clipRight = Integer.MAX_VALUE;
     private static int clipTop = Integer.MIN_VALUE;
     private static int clipBottom = Integer.MAX_VALUE;
+
+    static boolean isScissored() {
+        return clipTop != Integer.MIN_VALUE;
+    }
+
+    static int clipLeft() {
+        return clipLeft;
+    }
+
+    static int clipRight() {
+        return clipRight;
+    }
 
     static void mouse(int x, int y) {
         mouseX = x;
@@ -771,8 +798,11 @@ abstract class TerminalApp {
         if (width <= 0) {
             return;
         }
-        jargonUnderline(graphics, x, x + width, y + 8);
         speak(help);
+        if (!ClientPrefs.help()) {
+            return;
+        }
+        jargonUnderline(graphics, x, x + width, y + 8);
         if (mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + Math.max(height, LINE)
                 && mouseY >= clipTop && mouseY < clipBottom) {
             tooltip(graphics, font, help, mouseX, mouseY);
@@ -807,7 +837,7 @@ abstract class TerminalApp {
         private int width;
         private int bottom;
 
-        private sealed interface Part permits Title, Text, Signal, Keys, Figures {
+        private sealed interface Part permits Title, Text, Signal, Keys, Figures, Sign {
         }
 
         private record Title(Component text, Component corner) implements Part {
@@ -825,6 +855,52 @@ abstract class TerminalApp {
 
         private record Figures(List<Component> names, List<Component> figures) implements Part {
         }
+
+        /**
+         * What a company is doing as a thing from its own world: a startup's slide, a co-op's seed packet, a quarry's site sign, a
+         * trading post's awning, an expedition's chart. {@code said}: what the narrator reads, since the name may be drawn scrambled and
+         * the picture says nothing aloud. The picture shows only what the card already says in words.
+         */
+        private record Sign(SignKind kind, Component name, Component tagline, int taglineColor, Component said, Picture picture)
+                implements Part {
+        }
+
+        /** How a sign is framed. */
+        enum SignKind {
+            SLIDE, PACKET, HAZARD, AWNING, CHART
+        }
+
+        /** A little drawing on a sign, under its name. */
+        sealed interface Picture permits Sprouts, Route {
+        }
+
+        /**
+         * A row of plants at one stage of growth, from 0 (seed) to {@link #RIPE}, or bare soil for {@code -1}.
+         */
+        record Sprouts(int stage) implements Picture {
+            static final int RIPE = 4;
+        }
+
+        /**
+         * An expedition's route from home to its destination, {@code legs} legs with a camp between each, and the ship on it:
+         * {@code at} is the camp it's at or just left (0 is home), {@code underway} whether it's between camps, {@code homeward} whether
+         * it's sailing back.
+         */
+        record Route(int legs, int at, boolean underway, boolean homeward) implements Picture {
+        }
+
+        /**
+         * Room inside a sign: above its name, below its tagline, at its sides, and its picture's height: an 11-pixel drawing and room
+         * under it, so the tagline never touches the ground.
+         */
+        static final int SIGN_TOP = 4;
+        static final int SIGN_BOTTOM = 3;
+        static final int SIGN_SIDE = 4;
+        static final int PICTURE_HEIGHT = 13;
+        /** The quarry's hazard stripes, along the top and foot of its sign. */
+        static final int STRIPES = 4;
+        /** The trading post's awning, over its sign. */
+        static final int AWNING = 7;
 
         Card(Font font) {
             this.font = font;
@@ -863,6 +939,19 @@ abstract class TerminalApp {
          */
         Card signalLine(Component label, int tier, Component word) {
             parts.add(new Signal(label, tier, word, true));
+            return this;
+        }
+
+        /**
+         * A sign: its name as a bold wordmark, centred in a frame of its kind, an optional picture under it, then its tagline, muted.
+         * {@code said} is what the narrator reads.
+         */
+        Card sign(SignKind kind, Component name, Component tagline, Component said, Picture picture) {
+            return sign(kind, name, tagline, mutedColor(), said, picture);
+        }
+
+        Card sign(SignKind kind, Component name, Component tagline, int taglineColor, Component said, Picture picture) {
+            parts.add(new Sign(kind, name.copy().withStyle(net.minecraft.ChatFormatting.BOLD), tagline, taglineColor, said, picture));
             return this;
         }
 
@@ -923,7 +1012,26 @@ abstract class TerminalApp {
                 case Signal signal -> signal.oneLine() ? LINE : Math.max(1, font.split(signal.word(), signalWordWidth(signal, inner)).size()) * LINE;
                 case Keys row -> KEY_HEIGHT + 2;
                 case Figures figures -> (figures.names().size() + 1) / 2 * LINE;
+                case Sign sign -> signTop(sign.kind()) + (signLines(sign.name(), inner).size() + signLines(sign.tagline(), inner).size()) * LINE
+                        + (sign.picture() != null ? PICTURE_HEIGHT : 0) + signBottom(sign.kind());
             };
+        }
+
+        /** A sign's name or tagline, wrapped to the room inside its frame. */
+        private List<net.minecraft.util.FormattedCharSequence> signLines(Component text, int inner) {
+            return font.split(text, Math.max(40, inner - 2 * SIGN_SIDE));
+        }
+
+        private static int signTop(SignKind kind) {
+            return SIGN_TOP + switch (kind) {
+                case HAZARD -> STRIPES + 1;
+                case AWNING -> AWNING;
+                default -> 0;
+            };
+        }
+
+        private static int signBottom(SignKind kind) {
+            return SIGN_BOTTOM + (kind == SignKind.HAZARD ? STRIPES + 1 : 0);
         }
 
         /** Every signal on a card shares the width of the widest label, so their pips line up. */
@@ -971,7 +1079,7 @@ abstract class TerminalApp {
             int room = Math.max(1, inner - (cornerWidth > 0 ? cornerWidth + 4 : 0));
             ThemedButton.slide(graphics, font, text, left, y, room, costColor());
             if (cornerWidth > 0) {
-                graphics.text(font, corner, left + inner - cornerWidth, y, mutedColor(), theme().shadow());
+                TerminalStyle.textRight(graphics, font, corner, left + inner, y, cornerWidth, mutedColor());
             }
             speak(text);
         }
@@ -996,19 +1104,20 @@ abstract class TerminalApp {
                     case Signal signal -> {
                         int labelWidth = signalLabelWidth(signal);
                         if (labelWidth > 0) {
-                            graphics.text(font, signal.label(), left, partY, mutedColor(), theme().shadow());
+                            TerminalStyle.text(graphics, font, signal.label(), left, partY, labelWidth, mutedColor());
                         }
                         int wordX = left + labelWidth;
                         if (signal.tier() >= 0 && signal.tier() < PIPS) {
                             pips(graphics, wordX, partY + 1, signal.tier());
                             wordX += PIPS_WIDTH + 6;
                         }
+                        int wordWidth = signalWordWidth(signal, inner);
                         if (signal.oneLine()) {
-                            ThemedButton.slide(graphics, font, signal.word(), wordX, partY, signalWordWidth(signal, inner), textColor());
+                            ThemedButton.slide(graphics, font, signal.word(), wordX, partY, wordWidth, textColor());
                         } else {
                             int lineY = partY;
-                            for (net.minecraft.util.FormattedCharSequence line : font.split(signal.word(), signalWordWidth(signal, inner))) {
-                                graphics.text(font, line, wordX, lineY, textColor(), theme().shadow());
+                            for (net.minecraft.util.FormattedCharSequence line : font.split(signal.word(), wordWidth)) {
+                                TerminalStyle.line(graphics, font, line, wordX, lineY, wordWidth, textColor());
                                 lineY += LINE;
                             }
                         }
@@ -1016,6 +1125,40 @@ abstract class TerminalApp {
                         speak(signal.label().getString().isEmpty() ? said : Component.translatable("emeraldstreet.narration.value", signal.label(), said));
                     }
                     case Keys row -> {
+                    }
+                    case Sign sign -> {
+                        int right = left + inner;
+                        switch (sign.kind()) {
+                            case SLIDE -> slideFrame(graphics, left, partY, right, partY + height);
+                            case PACKET -> packetFrame(graphics, left, partY, right, partY + height);
+                            case HAZARD -> hazardFrame(graphics, left, partY, right, partY + height, STRIPES);
+                            case AWNING -> awningFrame(graphics, left, partY, right, partY + height, AWNING);
+                            case CHART -> chartFrame(graphics, left, partY, right, partY + height);
+                        }
+                        int middle = left + inner / 2;
+                        int lineY = partY + signTop(sign.kind());
+                        int nameColor = sign.kind() == SignKind.HAZARD ? costColor() : upColor();
+                        for (net.minecraft.util.FormattedCharSequence line : signLines(sign.name(), inner)) {
+                            int lineWidth = font.width(line);
+                            TerminalStyle.line(graphics, font, line, middle - lineWidth / 2, lineY, lineWidth, nameColor);
+                            lineY += LINE;
+                        }
+                        switch (sign.picture()) {
+                            case Sprouts sprouts -> sprouts(graphics, left + SIGN_SIDE, lineY, right - SIGN_SIDE, sprouts.stage(), Sprouts.RIPE);
+                            case Route route -> route(graphics, left + SIGN_SIDE, lineY, right - SIGN_SIDE, route.legs(), route.at(),
+                                    route.underway(), route.homeward());
+                            case null -> {
+                            }
+                        }
+                        if (sign.picture() != null) {
+                            lineY += PICTURE_HEIGHT;
+                        }
+                        for (net.minecraft.util.FormattedCharSequence line : signLines(sign.tagline(), inner)) {
+                            int lineWidth = font.width(line);
+                            TerminalStyle.line(graphics, font, line, middle - lineWidth / 2, lineY, lineWidth, sign.taglineColor());
+                            lineY += LINE;
+                        }
+                        speak(sign.said());
                     }
                     case Figures figures -> {
                         int half = inner / 2;

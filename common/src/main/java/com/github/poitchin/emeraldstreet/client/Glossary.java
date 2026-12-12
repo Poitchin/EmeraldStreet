@@ -64,8 +64,8 @@ public enum Glossary {
     MARGIN_CALL(Chapter.BORROWING, () -> new Object[] {percent(Exchange.MAINTENANCE_MARGIN)}),
 
     VAULT(Chapter.FIRM),
-    /** The company's monthly demand and how many months of it build up, which depends on its type. */
-    DEMAND(Chapter.FIRM, 2),
+    /** The demand built up so far, the company's monthly demand and how many months of it build up, which depends on its type. */
+    DEMAND(Chapter.FIRM, 3),
     TAKE_PROFIT(Chapter.FIRM),
     LOAN(Chapter.FIRM),
     INSURANCE(Chapter.FIRM),

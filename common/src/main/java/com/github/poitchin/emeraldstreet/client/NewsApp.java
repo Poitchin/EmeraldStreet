@@ -243,7 +243,7 @@ final class NewsApp extends TerminalApp {
                     y += 3;
                 }
                 Component heading = dayHeading(day, today);
-                graphics.text(font(), heading, x, y + 1, textColor(), theme().shadow());
+                text(graphics, font(), heading, x, y + 1, width, textColor());
                 speak(heading);
                 graphics.horizontalLine(x, x + width - 1, y + 10, gridColor());
                 y += 13;
@@ -264,12 +264,13 @@ final class NewsApp extends TerminalApp {
             // A lit line is drawn in the plain text colour, which reads on the light: its arrow still gives the direction.
             ThemedButton.slide(graphics, font(), tag, x, y + 1, Math.max(1, tagWidth - 4), hot ? textColor() : mutedColor());
             int lineY = y + 1;
+            int bodyWidth = Math.max(1, width - tagWidth);
             for (FormattedCharSequence line : above) {
-                graphics.text(font(), line, x + tagWidth, lineY, hot ? textColor() : mutedColor(), theme().shadow());
+                line(graphics, font(), line, x + tagWidth, lineY, bodyWidth, hot ? textColor() : mutedColor());
                 lineY += LINE;
             }
             for (FormattedCharSequence line : lines) {
-                graphics.text(font(), line, x + tagWidth, lineY, hot ? textColor() : item.color(), theme().shadow());
+                line(graphics, font(), line, x + tagWidth, lineY, bodyWidth, hot ? textColor() : item.color());
                 lineY += LINE;
             }
             speak(tag);

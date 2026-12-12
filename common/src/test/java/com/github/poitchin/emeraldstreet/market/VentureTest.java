@@ -262,6 +262,23 @@ class VentureTest {
     }
 
     /** An idea's name says nothing of the idea: on many first ideas, no wording and no thing goes with better or worse ones. */
+    /** A pitch's tagline comes from the idea's name and nothing else, so it says no more of the idea than the name does; every one is used. */
+    @Test
+    void everyTaglineIsPitchedAndTheSameNameAlwaysHasTheSameOne() {
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (int template = 0; template < Venture.IDEA_TEMPLATES; template++) {
+            for (int first = 0; first < Venture.IDEA_THINGS; first++) {
+                for (int second = 0; second < Venture.IDEA_THINGS; second++) {
+                    String tagline = com.github.poitchin.emeraldstreet.network.NewsText.tagline(template, first, second).toString();
+                    assertEquals(tagline, com.github.poitchin.emeraldstreet.network.NewsText.tagline(
+                            template + Venture.IDEA_TEMPLATES, first, second + Venture.IDEA_THINGS).toString());
+                    seen.add(tagline);
+                }
+            }
+        }
+        assertEquals(com.github.poitchin.emeraldstreet.network.NewsText.IDEA_TAGLINES, seen.size());
+    }
+
     @Test
     void anIdeasNameSaysNothingOfIt() {
         int worlds = 40_000;
@@ -510,6 +527,9 @@ class VentureTest {
         for (int i = 0; i < Venture.IDEA_THINGS; i++) {
             assertTrue(lang.has("emeraldstreet.venture.thing." + i), "thing " + i);
         }
+        for (int i = 0; i < com.github.poitchin.emeraldstreet.network.NewsText.IDEA_TAGLINES; i++) {
+            assertTrue(lang.has("emeraldstreet.venture.tagline." + i), "tagline " + i);
+        }
         for (Exchange.Result result : List.of(Exchange.Result.STARTUP_CANT_GROW, Exchange.Result.STARTUP_CANT_LIST, Exchange.Result.STARTUP_CANT_BORROW)) {
             assertTrue(lang.has("emeraldstreet.status." + result.name().toLowerCase(Locale.ROOT)), result.name());
         }
@@ -517,11 +537,13 @@ class VentureTest {
                 "venture.building", "venture.runway", "venture.runway_one", "venture.runway_out", "company.grow_startup", "company.startup_cant_borrow",
                 "venture.selling", "venture.no_workers", "venture.rebuilding", "venture.rebuilding_no_workers",
                 "venture.traction", "venture.pivot", "venture.pivot_ordered", "venture.cancel_pivot", "venture.blurb",
-                "status.pivot_ordered", "status.pivot_cancelled")) {
+                "status.pivot_ordered", "status.pivot_cancelled", "venture.wordmark", "venture.quoted", "venture.stealth",
+                "venture.stealth_name")) {
             assertTrue(lang.has("emeraldstreet." + key), key);
         }
         for (String key : lang.keySet()) {
-            if (key.startsWith("emeraldstreet.venture.traction.") || key.startsWith("emeraldstreet.venture.advice.")) {
+            if (key.startsWith("emeraldstreet.venture.traction.") || key.startsWith("emeraldstreet.venture.advice.")
+                    || key.startsWith("emeraldstreet.venture.tagline.")) {
                 assertFalse(lang.get(key).getAsString().matches(".*\\d.*"), key);
             }
         }

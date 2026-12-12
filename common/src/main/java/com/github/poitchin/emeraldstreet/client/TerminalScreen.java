@@ -281,12 +281,12 @@ public class TerminalScreen extends Screen {
         Component home = Component.translatable("emeraldstreet.terminal.home");
         int homeWidth = Math.max(40, font.width(home) + 21);
         homeButton = addRenderableWidget(button(home, b -> setView(null))
-                .bounds(left() + panelWidth() - PADDING - homeWidth, top() + 5, homeWidth, 14).icon("icon/home_small").build());
+                .bounds(left() + panelWidth() - PADDING - homeWidth, top() + 5, homeWidth, TerminalApp.TAB_HEIGHT).icon("icon/home_small").build());
         // Settings sit where Home is, on the desktop, which has no Home.
         Component settings = Component.translatable("emeraldstreet.terminal." + App.SETTINGS.label);
         int settingsWidth = Math.max(58, font.width(settings) + 21);
         settingsButton = addRenderableWidget(button(settings, b -> setView(App.SETTINGS))
-                .bounds(left() + panelWidth() - PADDING - settingsWidth, top() + 5, settingsWidth, 14).icon("icon/settings_small").build());
+                .bounds(left() + panelWidth() - PADDING - settingsWidth, top() + 5, settingsWidth, TerminalApp.TAB_HEIGHT).icon("icon/settings_small").build());
         for (TerminalApp app : apps.values()) {
             app.init(x, y);
         }
@@ -484,16 +484,17 @@ public class TerminalScreen extends Screen {
             return;
         }
         int statusWidth = pageWidth();
-        int y = top + pageBottom() + STATUS_TEXT;
-        graphics.horizontalLine(left + PADDING, left + panelWidth() - PADDING - 1, y - STATUS_TEXT, faded(gridColor(), opacity));
+        int rule = top + pageBottom();
+        graphics.horizontalLine(left + PADDING, left + panelWidth() - PADDING - 1, rule, faded(gridColor(), opacity));
         if (statusFilled) {
-            // A filled order is stamped at the end of the line, in the theme's own way.
+            // A filled order is stamped at the end of the line, in the theme's own way, centred in the strip like a notice icon.
             statusWidth -= STAMP_WIDTH + 4;
-            blit(graphics, "stamp", left + panelWidth() - PADDING - STAMP_WIDTH, y - 2, STAMP_WIDTH, STAMP_HEIGHT, opacity);
+            blit(graphics, "stamp", left + panelWidth() - PADDING - STAMP_WIDTH, rule + STATUS_TEXT, STAMP_WIDTH, STAMP_HEIGHT, opacity);
         }
         List<net.minecraft.util.FormattedCharSequence> lines = font.split(status, statusWidth);
+        int textY = statusLineY(rule, lines.size());
         for (int i = 0; i < Math.min(2, lines.size()); i++) {
-            graphics.text(font, lines.get(i), left + PADDING, y + i * 9, faded(textColor(), opacity), theme().shadow());
+            graphics.text(font, lines.get(i), left + PADDING, textY + i * 9, faded(textColor(), opacity), theme().shadow());
         }
         speak(status);
     }
@@ -507,7 +508,7 @@ public class TerminalScreen extends Screen {
             return;
         }
         Component line = Component.translatable("emeraldstreet.disclaimer." + age / DISCLAIMER_TICKS % DISCLAIMER_COUNT);
-        int y = top + panelHeight() - STATUS_HEIGHT + (STATUS_HEIGHT - BEZEL_OUTSIDE - font.lineHeight) / 2 + 1;
+        int y = statusLineY(top + pageBottom(), 1);
         ThemedButton.slide(graphics, font, line, left + PADDING, y, pageWidth(), faded(mutedColor(), opacity));
     }
 

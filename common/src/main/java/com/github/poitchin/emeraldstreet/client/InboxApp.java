@@ -139,7 +139,7 @@ final class InboxApp extends TerminalApp {
             }
             int lineY = y + 11;
             for (FormattedCharSequence line : lines) {
-                graphics.text(font(), line, x, lineY, hot || isNew ? textColor() : mutedColor(), theme().shadow());
+                line(graphics, font(), line, x, lineY, width, hot || isNew ? textColor() : mutedColor());
                 lineY += LINE;
             }
             speak(notice);

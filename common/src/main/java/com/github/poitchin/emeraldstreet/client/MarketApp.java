@@ -35,6 +35,7 @@ final class MarketApp extends TerminalApp {
     private static final String STAR_ON = "icon/star_on";
     private static final String STAR_OFF = "icon/star_off";
     private static final int STAR_KEY = 14;
+    private static final int STAR_HEIGHT = 12;
     /** What sits under the list: the company's name and what the player owns, then the action bar. */
     private static final int BELOW_LIST = 2 * LINE + 5 + BAR_HEIGHT;
     /** Up to 8 open orders plus 8 price alerts, scrolled when more than fit. */
@@ -160,9 +161,9 @@ final class MarketApp extends TerminalApp {
         initHead(x, headY, listWidth + SCROLL_BAR);
         // Star and unstar: a key with only its picture, at the right of the selected company's name, which is narrowed to leave it room.
         int starX = x + listWidth + SCROLL_BAR - STAR_KEY;
-        starButton = add(button(Component.empty(), b -> star(true)).bounds(starX, detailsY() - 2, STAR_KEY, 12).icon(STAR_OFF)
+        starButton = add(button(Component.empty(), b -> star(true)).bounds(starX, detailsY() - 2, STAR_KEY, STAR_HEIGHT).icon(STAR_OFF)
                 .help(Component.translatable("emeraldstreet.terminal.star")).build());
-        unstarButton = add(button(Component.empty(), b -> star(false)).bounds(starX, detailsY() - 2, STAR_KEY, 12).icon(STAR_ON)
+        unstarButton = add(button(Component.empty(), b -> star(false)).bounds(starX, detailsY() - 2, STAR_KEY, STAR_HEIGHT).icon(STAR_ON)
                 .help(Component.translatable("emeraldstreet.terminal.unstar")).build());
 
         // The selected stock's pages, as tabs across the page.
@@ -283,8 +284,9 @@ final class MarketApp extends TerminalApp {
                 TerminalUpdate.Quote q = state().quotes().get(view.get(index));
                 // The label is used for narration. The row draws it as a table.
                 button.setMessage(Component.literal(q.ticker() + "  " + Money.format(q.mid()) + "  " + percent(dayChange(q))));
-                button.setHelp(q.listed().exists() ? Component.translatable(isMine(q)
-                        ? "emeraldstreet.terminal.player_company_yours" : "emeraldstreet.terminal.player_company", q.listed().prospectus().ownerName()) : null);
+                button.setHelp(!q.listed().exists() ? null
+                        : isMine(q) ? Component.translatable("emeraldstreet.terminal.player_company_yours")
+                                : Component.translatable("emeraldstreet.terminal.player_company", q.listed().prospectus().ownerName()));
             } else {
                 button.visible = false;
             }
@@ -311,8 +313,7 @@ final class MarketApp extends TerminalApp {
             stopButton.visible = false;
         }
         placeCancelKeys(shown);
-        rowFromLeft(left() + PADDING, barY(), BAR_HEIGHT, sizeButton, marginButton, orderSizeButton);
-        priceBox.setX(orderSizeButton.getX() + orderSizeButton.getWidth() + KEY_GAP);
+        rowFromLeft(left() + PADDING, barY(), BAR_HEIGHT, sizeButton, marginButton, orderSizeButton, priceBox);
         rowFromRight(left() + panelWidth() - PADDING, barY(), BAR_HEIGHT, buyButton, sellButton, shortButton);
         if (listed) {
             rowFromRight(left() + panelWidth() - PADDING, barY(), BAR_HEIGHT, alertButton, limitBuyButton, limitSellButton);
@@ -513,8 +514,8 @@ final class MarketApp extends TerminalApp {
     void extract(GuiGraphicsExtractor graphics, int left, int top, int mouseX, int mouseY) {
         Component market = Component.translatable(state().marketOpen()
                 ? "emeraldstreet.terminal.open" : "emeraldstreet.terminal.closed");
-        graphics.text(font(), market, screen.homeX() - 6 - font().width(market), top + PADDING,
-                state().marketOpen() ? upColor() : downColor(), theme().shadow());
+        textRight(graphics, font(), market, screen.homeX() - 6, top + PADDING,
+                Math.max(1, screen.homeX() - 6 - (left + PADDING)), state().marketOpen() ? upColor() : downColor());
         extractBalance(graphics, left, top);
         tabs.draw(graphics);
         if (view.isEmpty() && !state().quotes().isEmpty()) {
@@ -541,11 +542,8 @@ final class MarketApp extends TerminalApp {
             int aboveWidth = font().width(above);
             int maxAboveWidth = chartWidth();
             int aboveX = left + panelWidth() - PADDING - Math.min(aboveWidth, maxAboveWidth);
-            if (aboveWidth > maxAboveWidth) {
-                ThemedButton.slide(graphics, font(), above, chartX(), top + 20, maxAboveWidth, inReceivership ? downColor() : mutedColor());
-            } else {
-                graphics.text(font(), above, aboveX, top + 20, inReceivership ? downColor() : mutedColor(), theme().shadow());
-            }
+            textRight(graphics, font(), above, left + panelWidth() - PADDING, top + 20, maxAboveWidth,
+                    inReceivership ? downColor() : mutedColor());
             jargon(graphics, font(), aboveX, top + 20, Math.min(aboveWidth, maxAboveWidth), LINE, !quote.listed().exists()
                     ? Glossary.REPORT.help() : inReceivership ? Glossary.RECEIVERSHIP.help() : Glossary.BOOK_VALUE.help());
         }
@@ -653,7 +651,7 @@ final class MarketApp extends TerminalApp {
             sizeIndex = (sizeIndex + 1) % ORDER_SIZES.length;
             refreshWidgets();
         }).bounds(x, barY, widths[0], BAR_HEIGHT).build());
-        priceBox = add(textBox(font(), x, barY, widths[1], BAR_HEIGHT - 2, Component.translatable("emeraldstreet.terminal.price")));
+        priceBox = add(textBox(font(), x, barY, widths[1], BAR_FIELD_HEIGHT, Component.translatable("emeraldstreet.terminal.price")));
         priceBox.setMaxLength(10);
         priceBox.setHint(Component.translatable("emeraldstreet.terminal.price"));
         limitBuyButton = add(button(Component.translatable("emeraldstreet.terminal.limit_buy"), b -> placeOrder(PendingOrder.Type.LIMIT_BUY))
@@ -981,13 +979,13 @@ final class MarketApp extends TerminalApp {
         int colY = y + LINE + 4;
         Component bidsHeading = Component.translatable("emeraldstreet.terminal.book_bids");
         Component asksHeading = Component.translatable("emeraldstreet.terminal.book_asks");
-        graphics.text(font(), bidsHeading, x, colY, upColor(), theme().shadow());
-        graphics.text(font(), asksHeading, x + half + 4, colY, downColor(), theme().shadow());
+        text(graphics, font(), bidsHeading, x, colY, half, upColor());
+        text(graphics, font(), asksHeading, x + half + 4, colY, half, downColor());
         int rowY = colY + LINE;
         speak(bidsHeading);
         if (book.bids().isEmpty()) {
             Component none = Component.translatable("emeraldstreet.terminal.book_none");
-            graphics.text(font(), none, x, rowY, mutedColor(), theme().shadow());
+            text(graphics, font(), none, x, rowY, half, mutedColor());
             speak(none);
         } else {
             for (int i = 0; i < Math.min(4, book.bids().size()); i++) {
@@ -1014,20 +1012,20 @@ final class MarketApp extends TerminalApp {
         }
         if (askRow == 0) {
             Component none = Component.translatable("emeraldstreet.terminal.book_none");
-            graphics.text(font(), none, x + half + 4, rowY, mutedColor(), theme().shadow());
+            text(graphics, font(), none, x + half + 4, rowY, half, mutedColor());
             speak(none);
         }
 
         int mineLabelY = rowY + 4 * 10 + 2;
         Component yoursHeading = Component.translatable("emeraldstreet.terminal.book_yours");
-        graphics.text(font(), yoursHeading, x, mineLabelY, mutedColor(), theme().shadow());
+        text(graphics, font(), yoursHeading, x, mineLabelY, chartWidth(), mutedColor());
         speak(yoursHeading);
         bookScroller.begin(graphics);
         int mineY = bookScroller.top() + 2;
         List<TerminalUpdate.Alert> stockAlerts = listedAlerts(quote.ticker());
         if (book.mine().isEmpty() && stockAlerts.isEmpty()) {
             Component none = Component.translatable("emeraldstreet.terminal.book_none");
-            graphics.text(font(), none, x, mineY, mutedColor(), theme().shadow());
+            text(graphics, font(), none, x, mineY, bookScroller.inner(), mutedColor());
             speak(none);
             bookScroller.end(graphics, mineY + LINE);
             return;
@@ -1332,8 +1330,9 @@ final class MarketApp extends TerminalApp {
             }
         }
         priceLine(graphics, prices, min, range, plotLeft, plotWidth, plotBottom, plotHeight, color);
-        graphics.text(font(), Money.format(max), x + 3, y + 3, mutedColor(), theme().shadow());
-        graphics.text(font(), Money.format(min), x + 3, y + chartHeight - 10, mutedColor(), theme().shadow());
+        int chartHalf = Math.max(1, chartWidth / 2);
+        text(graphics, font(), Money.format(max), x + 3, y + 3, chartHalf, mutedColor());
+        text(graphics, font(), Money.format(min), x + 3, y + chartHeight - 10, chartHalf, mutedColor());
         if (averageCost > 0 && !costShown) {
             // Too far off the scale to draw: an arrow at the top or foot says which way it is.
             boolean above = averageCost > max;
@@ -1344,7 +1343,7 @@ final class MarketApp extends TerminalApp {
         }
         String changeText = percent(change);
         // A line's width ends in a pixel of spacing, so a label against the right edge sits at -2 to match the left's 2 pixels of room.
-        graphics.text(font(), changeText, x + chartWidth - 2 - font().width(changeText), y + 3, color, theme().shadow());
+        textRight(graphics, font(), changeText, x + chartWidth - 2, y + 3, chartHalf, color);
 
         List<TerminalUpdate.Headline> hovered = extractMarks(graphics, quote, prices.size(), plotLeft, plotWidth, plotTop, plotBottom, mouseX, mouseY);
         boolean onPlot = mouseX >= plotLeft && mouseX <= plotLeft + plotWidth && mouseY >= y && mouseY < y + chartHeight;
@@ -1435,7 +1434,7 @@ final class MarketApp extends TerminalApp {
             Component label = Component.translatable("emeraldstreet.inbox.day", day);
             int labelX = tickX + 2;
             if (labelX > labelRight + 4 && labelX + font().width(label) <= plotLeft + plotWidth) {
-                graphics.text(font(), label, labelX, plotBottom + 3, mutedColor(), theme().shadow());
+                text(graphics, font(), label, labelX, plotBottom + 3, plotLeft + plotWidth - labelX, mutedColor());
                 labelRight = labelX + font().width(label);
             }
         }
@@ -1462,7 +1461,7 @@ final class MarketApp extends TerminalApp {
             String glyph = item.direction() > 0 ? "▲" : item.direction() < 0 ? "▼" : "●";
             graphics.verticalLine(markX, plotBottom - 6, plotBottom, newsColor(item));
             // A glyph's width counts the pixel of space after it, so its middle, its point, is over the mark's line this way.
-            graphics.text(font(), glyph, markX - (font().width(glyph) - 1) / 2, plotBottom - 14, newsColor(item), theme().shadow());
+            text(graphics, font(), glyph, markX - (font().width(glyph) - 1) / 2, plotBottom - 14, font().width(glyph), newsColor(item));
             if (Math.abs(mouseX - markX) <= MARK_REACH + 1 && mouseY >= plotTop && mouseY <= plotBottom + 3) {
                 hovered.add(item);
             }
