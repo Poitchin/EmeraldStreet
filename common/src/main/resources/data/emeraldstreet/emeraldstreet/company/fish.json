@@ -5,7 +5,7 @@
   "volatility": 0.011,
   "beta": 0.4,
   "activity_target": 16,
-  "dividend": 0.002,
+  "dividend": 0.003,
   "activity": [
     {
       "stat": "used",

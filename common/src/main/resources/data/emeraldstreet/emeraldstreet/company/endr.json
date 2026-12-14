@@ -2,7 +2,7 @@
   "ticker": "ENDR",
   "name": "emeraldstreet.company.endr",
   "start_price": 60.0,
-  "volatility": 0.035,
+  "volatility": 0.03,
   "beta": 2.0,
   "activity_target": 4,
   "dividend": 0,

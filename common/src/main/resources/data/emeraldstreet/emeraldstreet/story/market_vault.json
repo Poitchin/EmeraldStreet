@@ -1,5 +1,5 @@
 {
-  "opening": -0.03,
+  "opening": -0.01,
   "days": [
     2,
     4
@@ -13,7 +13,7 @@
     {
       "id": "not_an_asset",
       "weight": 1,
-      "magnitude": -0.12
+      "magnitude": -0.1
     }
   ]
 }

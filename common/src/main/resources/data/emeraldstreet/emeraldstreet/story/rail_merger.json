@@ -1,6 +1,6 @@
 {
   "ticker": "RAIL",
-  "opening": -0.04,
+  "opening": -0.02,
   "days": [
     3,
     5
@@ -9,7 +9,7 @@
     {
       "id": "done",
       "weight": 1,
-      "magnitude": -0.12,
+      "magnitude": -0.1,
       "also": [
         {
           "ticker": "REDS",
@@ -20,7 +20,7 @@
     {
       "id": "collapsed",
       "weight": 1,
-      "magnitude": 0.08,
+      "magnitude": 0.1,
       "also": [
         {
           "ticker": "REDS",

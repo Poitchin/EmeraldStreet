@@ -1,6 +1,6 @@
 {
   "ticker": "BREW",
-  "opening": -0.05,
+  "opening": -0.02,
   "days": [
     2,
     4
@@ -9,12 +9,12 @@
     {
       "id": "cleared",
       "weight": 2,
-      "magnitude": 0.11
+      "magnitude": 0.09
     },
     {
       "id": "charged",
       "weight": 1,
-      "magnitude": -0.24
+      "magnitude": -0.18
     }
   ]
 }

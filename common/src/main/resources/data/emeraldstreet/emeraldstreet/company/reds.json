@@ -2,7 +2,7 @@
   "ticker": "REDS",
   "name": "emeraldstreet.company.reds",
   "start_price": 35.0,
-  "volatility": 0.026,
+  "volatility": 0.022,
   "beta": 1.6,
   "activity_target": 16,
   "dividend": 0,

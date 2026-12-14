@@ -16,10 +16,15 @@ final class RegimeTiming {
 
     /** Each world's final worth over its starting worth, holding in {@code [0]} and moving with the regimes in {@code [1]}. */
     static double[][] run(int worlds, int days, long startEmeralds) {
+        return run(worlds, days, startEmeralds, TestCompanies.ALL.stream().map(Company::ticker).toList());
+    }
+
+    /** The same restricted to a chosen basket of tickers (e.g., high-beta stocks). */
+    static double[][] run(int worlds, int days, long startEmeralds, java.util.List<String> tickers) {
         double[][] multiples = new double[2][worlds];
         for (int strategy = 0; strategy < 2; strategy++) {
             for (int w = 0; w < worlds; w++) {
-                multiples[strategy][w] = runOne(w * 7919L + 13, days, startEmeralds, strategy == 1);
+                multiples[strategy][w] = runOne(w * 7919L + 13, days, startEmeralds, strategy == 1, tickers);
             }
         }
         return multiples;
@@ -39,7 +44,7 @@ final class RegimeTiming {
         return new double[] {mean, Math.sqrt((sumSq / worlds - mean * mean) / (worlds - 1))};
     }
 
-    private static double runOne(long seed, int days, long startEmeralds, boolean timed) {
+    private static double runOne(long seed, int days, long startEmeralds, boolean timed, java.util.List<String> tickers) {
         UUID player = new UUID(9, 9);
         Exchange exchange = TestCompanies.exchange(seed);
         exchange.setTraders(true, true);
@@ -73,11 +78,11 @@ final class RegimeTiming {
                 if (bear) {
                     if (slicesLeft > 0) {
                         Account account = exchange.account(player);
-                        for (Company company : TestCompanies.ALL) {
-                            long held = account.shares(company.ticker());
+                        for (String ticker : tickers) {
+                            long held = account.shares(ticker);
                             long sell = slicesLeft == 1 ? held : held / slicesLeft;
                             if (sell > 0) {
-                                exchange.sell(player, company.ticker(), Math.min(sell, Exchange.MAX_ORDER_SHARES));
+                                exchange.sell(player, ticker, Math.min(sell, Exchange.MAX_ORDER_SHARES));
                             }
                         }
                         slicesLeft--;
@@ -85,33 +90,37 @@ final class RegimeTiming {
                     continue;
                 }
                 if (slicesLeft > 0) {
-                    buyEverything(exchange, player, slicesLeft);
+                    buyBasket(exchange, player, slicesLeft, tickers);
                     slicesLeft--;
                     continue;
                 }
             }
-            holdEverythingSpread(exchange, player, step);
+            holdBasketSpread(exchange, player, step, tickers);
         }
         return exchange.margin(player).value() / start;
     }
 
     /** Puts its cash into everything a slice at a time over the first open hours of each week, so dividends are reinvested. */
     static void holdEverythingSpread(Exchange exchange, UUID player, int step) {
+        holdBasketSpread(exchange, player, step, TestCompanies.ALL.stream().map(Company::ticker).toList());
+    }
+
+    private static void holdBasketSpread(Exchange exchange, UUID player, int step, java.util.List<String> tickers) {
         int hourOfWeek = step % (7 * DAY);
         int openHour = hourOfWeek / DAY * (DAY / 2) + hourOfWeek % DAY;
         if (hourOfWeek % DAY >= DAY / 2 || openHour >= SPREAD) {
             return;
         }
-        buyEverything(exchange, player, SPREAD - openHour);
+        buyBasket(exchange, player, SPREAD - openHour, tickers);
     }
 
-    /** Spends a share of its cash, one over the slices left, evenly on every company. */
-    private static void buyEverything(Exchange exchange, UUID player, int slicesLeft) {
-        long each = exchange.account(player).balance() / slicesLeft * 9 / 10 / TestCompanies.ALL.size();
-        for (Company company : TestCompanies.ALL) {
-            Market.Stock stock = exchange.market().stock(company.ticker());
+    /** Spends a share of its cash, one over the slices left, evenly on every ticker in the basket. */
+    private static void buyBasket(Exchange exchange, UUID player, int slicesLeft, java.util.List<String> tickers) {
+        long each = exchange.account(player).balance() / slicesLeft * 9 / 10 / tickers.size();
+        for (String ticker : tickers) {
+            Market.Stock stock = exchange.market().stock(ticker);
             if (stock != null) {
-                buyWhatFits(exchange, player, company.ticker(), each / stock.midCents());
+                buyWhatFits(exchange, player, ticker, each / stock.midCents());
             }
         }
     }

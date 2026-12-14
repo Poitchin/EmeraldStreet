@@ -1,6 +1,6 @@
 {
   "ticker": "BRIK",
-  "opening": 0.04,
+  "opening": 0.02,
   "days": [
     3,
     5
@@ -9,7 +9,7 @@
     {
       "id": "won",
       "weight": 1,
-      "magnitude": 0.18
+      "magnitude": 0.16
     },
     {
       "id": "lost",

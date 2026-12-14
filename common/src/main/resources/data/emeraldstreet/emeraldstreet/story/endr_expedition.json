@@ -1,6 +1,6 @@
 {
   "ticker": "ENDR",
-  "opening": 0.04,
+  "opening": 0.02,
   "days": [
     3,
     5
@@ -9,12 +9,12 @@
     {
       "id": "elytra",
       "weight": 1,
-      "magnitude": 0.45
+      "magnitude": 0.24
     },
     {
       "id": "lost",
       "weight": 1,
-      "magnitude": -0.46
+      "magnitude": -0.24
     }
   ]
 }

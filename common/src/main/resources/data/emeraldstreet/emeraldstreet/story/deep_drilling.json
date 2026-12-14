@@ -1,6 +1,6 @@
 {
   "ticker": "DEEP",
-  "opening": 0.05,
+  "opening": 0.02,
   "days": [
     2,
     5
@@ -9,12 +9,12 @@
     {
       "id": "diamonds",
       "weight": 2,
-      "magnitude": 0.22
+      "magnitude": 0.12
     },
     {
       "id": "ancient_city",
       "weight": 1,
-      "magnitude": -0.42
+      "magnitude": -0.24
     }
   ]
 }

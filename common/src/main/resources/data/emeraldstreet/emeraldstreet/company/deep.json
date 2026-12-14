@@ -2,10 +2,10 @@
   "ticker": "DEEP",
   "name": "emeraldstreet.company.deep",
   "start_price": 30.0,
-  "volatility": 0.024,
+  "volatility": 0.02,
   "beta": 1.4,
   "activity_target": 64,
-  "dividend": 0.0015,
+  "dividend": 0.00225,
   "activity": [
     {
       "stat": "mined",

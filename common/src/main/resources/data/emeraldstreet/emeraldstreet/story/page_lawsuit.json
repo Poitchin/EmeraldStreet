@@ -1,6 +1,6 @@
 {
   "ticker": "PAGE",
-  "opening": -0.05,
+  "opening": -0.02,
   "days": [
     2,
     5
@@ -9,12 +9,12 @@
     {
       "id": "settled",
       "weight": 2,
-      "magnitude": 0.09
+      "magnitude": 0.08
     },
     {
       "id": "lost",
       "weight": 1,
-      "magnitude": -0.24
+      "magnitude": -0.16
     }
   ]
 }

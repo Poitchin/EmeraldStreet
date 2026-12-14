@@ -1,6 +1,6 @@
 {
   "ticker": "HONY",
-  "opening": -0.04,
+  "opening": -0.02,
   "days": [
     2,
     4
@@ -9,12 +9,12 @@
     {
       "id": "calm",
       "weight": 2,
-      "magnitude": 0.1
+      "magnitude": 0.08
     },
     {
       "id": "smoked",
       "weight": 1,
-      "magnitude": -0.22
+      "magnitude": -0.16
     }
   ]
 }

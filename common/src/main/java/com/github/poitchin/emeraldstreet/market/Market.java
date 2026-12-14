@@ -116,11 +116,12 @@ public final class Market {
 
     /**
      * How much of a bull or bear market's trend reaches share prices. At the full trend, selling everything when a bear market was
-     * announced and buying back when it ended beat holding in 89% of worlds and nearly doubled a small account's year. At half, it
-     * breaks even for a small account and loses for a larger one, so holding stays the best plan over years.
+     * announced and buying back when it ended beat holding in 89% of worlds and nearly doubled a small account's year. At half,
+     * high-beta baskets still nearly doubled holding once quiet-hour event compensators were removed; at 0.30, timing both the
+     * whole market and high-beta baskets stays bounded, so holding stays the best plan over years.
      * {@code BalanceTest.readingTheRegimesDoesNotBeatHolding} guards this.
      */
-    static final double REGIME_PRICE_SHARE = 0.5;
+    static final double REGIME_PRICE_SHARE = 0.30;
 
     enum Regime {
         NEUTRAL(0, 3, 8), BULL(0.0008, 5, 12), BEAR(-0.0010, 5, 12);

@@ -260,8 +260,8 @@ class ExchangeTest {
         double price = deep.logPrice;
         double fair = deep.logFair;
         assertEquals("deep_cavein", market.trigger("deep_cavein").id());
-        assertEquals(fair - 0.33, deep.logFair, 1e-9);
-        assertEquals(price - 0.33 * Market.IMMEDIATE_SHARE, deep.logPrice, 1e-9);
+        assertEquals(fair - 0.21, deep.logFair, 1e-9);
+        assertEquals(price - 0.21 * Market.IMMEDIATE_SHARE, deep.logPrice, 1e-9);
         assertEquals(market.stock("IRON").company().startCents(), market.stock("IRON").midCents(), "other companies are unaffected");
         assertEquals(null, market.trigger("no_such_event"));
     }
@@ -272,8 +272,8 @@ class ExchangeTest {
         double crop = market.stock("CROP").logPrice;
         double endr = market.stock("ENDR").logPrice;
         market.trigger("market_raid");
-        assertEquals(Market.IMMEDIATE_SHARE * -0.10 * 0.5, market.stock("CROP").logPrice - crop, 1e-9);
-        assertEquals(Market.IMMEDIATE_SHARE * -0.10 * 2.0, market.stock("ENDR").logPrice - endr, 1e-9);
+        assertEquals(Market.IMMEDIATE_SHARE * -0.06 * 0.5, market.stock("CROP").logPrice - crop, 1e-9);
+        assertEquals(Market.IMMEDIATE_SHARE * -0.06 * 2.0, market.stock("ENDR").logPrice - endr, 1e-9);
     }
 
     @Test
@@ -907,25 +907,25 @@ class ExchangeTest {
         }
     }
 
-    /** Moving these out of the code mustn't have changed the game, and changing them must be on purpose: dividends were halved in a rebalance. */
+    /** Moving these out of the code mustn't have changed the game, and changing them must be on purpose. */
     @Test
     void theCompanyFilesMatchWhatTheGameShippedWith() {
         Map<String, double[]> expected = new LinkedHashMap<>();
-        expected.put("CROP", new double[] {400, 0.010, 0.5, 32, 0.005});
-        expected.put("WOOL", new double[] {800, 0.012, 0.7, 16, 0.004});
-        expected.put("IRON", new double[] {1200, 0.014, 1.0, 16, 0.0035});
-        expected.put("PAGE", new double[] {2500, 0.020, 0.8, 8, 0.0025});
-        expected.put("DEEP", new double[] {3000, 0.024, 1.4, 64, 0.0015});
-        expected.put("BAKE", new double[] {500, 0.010, 0.3, 16, 0.00225});
-        expected.put("FISH", new double[] {600, 0.011, 0.4, 16, 0.002});
-        expected.put("HONY", new double[] {700, 0.012, 0.6, 8, 0.00175});
-        expected.put("BRIK", new double[] {1000, 0.015, 1.1, 32, 0.0015});
-        expected.put("RAIL", new double[] {1500, 0.016, 1.2, 16, 0.001});
-        expected.put("RAID", new double[] {1800, 0.014, 0.2, 4, 0.0015});
-        expected.put("BREW", new double[] {2000, 0.020, 0.9, 8, 0.00075});
-        expected.put("REDS", new double[] {3500, 0.026, 1.6, 16, 0});
-        expected.put("NTHR", new double[] {4500, 0.032, 1.8, 32, 0});
-        expected.put("ENDR", new double[] {6000, 0.035, 2.0, 4, 0});
+        expected.put("CROP", new double[] {400, 0.010, 0.5, 32, 0.007});
+        expected.put("WOOL", new double[] {800, 0.012, 0.7, 16, 0.0055});
+        expected.put("IRON", new double[] {1200, 0.014, 1.0, 16, 0.005});
+        expected.put("PAGE", new double[] {2500, 0.020, 0.8, 8, 0.0035});
+        expected.put("DEEP", new double[] {3000, 0.020, 1.4, 64, 0.00225});
+        expected.put("BAKE", new double[] {500, 0.010, 0.3, 16, 0.00325});
+        expected.put("FISH", new double[] {600, 0.011, 0.4, 16, 0.003});
+        expected.put("HONY", new double[] {700, 0.012, 0.6, 8, 0.0025});
+        expected.put("BRIK", new double[] {1000, 0.015, 1.1, 32, 0.00225});
+        expected.put("RAIL", new double[] {1500, 0.016, 1.2, 16, 0.0015});
+        expected.put("RAID", new double[] {1800, 0.014, 0.2, 4, 0.00225});
+        expected.put("BREW", new double[] {2000, 0.020, 0.9, 8, 0.00125});
+        expected.put("REDS", new double[] {3500, 0.022, 1.6, 16, 0});
+        expected.put("NTHR", new double[] {4500, 0.030, 1.8, 32, 0});
+        expected.put("ENDR", new double[] {6000, 0.030, 2.0, 4, 0});
         assertEquals(expected.keySet(), TestCompanies.ALL.stream().map(Company::ticker).collect(java.util.stream.Collectors.toSet()));
         for (Company company : TestCompanies.ALL) {
             double[] values = expected.get(company.ticker());

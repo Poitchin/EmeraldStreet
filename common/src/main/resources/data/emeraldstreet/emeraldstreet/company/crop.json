@@ -5,7 +5,7 @@
   "volatility": 0.01,
   "beta": 0.5,
   "activity_target": 32,
-  "dividend": 0.005,
+  "dividend": 0.007,
   "activity": [
     {
       "stat": "mined",

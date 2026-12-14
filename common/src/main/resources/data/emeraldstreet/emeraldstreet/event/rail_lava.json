@@ -1,10 +1,10 @@
 {
   "ticker": "RAIL",
-  "magnitude": -0.23,
+  "magnitude": -0.18,
   "also": [
     {
       "ticker": "NTHR",
-      "share": 0.3
+      "share": 0.45
     }
   ],
   "wordings": 3

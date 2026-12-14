@@ -1,5 +1,5 @@
 {
-  "opening": -0.03,
+  "opening": -0.01,
   "days": [
     2,
     3
@@ -8,7 +8,7 @@
     {
       "id": "bored",
       "weight": 2,
-      "magnitude": 0.04
+      "magnitude": 0.05
     },
     {
       "id": "fees",

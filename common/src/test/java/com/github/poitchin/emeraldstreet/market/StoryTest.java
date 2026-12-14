@@ -219,8 +219,8 @@ class StoryTest {
             double fair = brew.logFair;
             double price = brew.logPrice;
             market.startStory("brew_inspection");
-            assertEquals(fair - 0.05, brew.logFair, 1e-9, "the opening moves fair value at once");
-            assertEquals(price - 0.05 * Market.IMMEDIATE_SHARE, brew.logPrice, 1e-9, "and the price part of the way");
+            assertEquals(fair - 0.02, brew.logFair, 1e-9, "the opening moves fair value at once");
+            assertEquals(price - 0.02 * Market.IMMEDIATE_SHARE, brew.logPrice, 1e-9, "and the price part of the way");
             long due = market.openStories().getFirst().due();
             List<News> heard = new ArrayList<>();
             stepTo(exchange, due + Market.STEPS_PER_DAY, true, heard);
@@ -241,10 +241,10 @@ class StoryTest {
         News ending = market.endStory("crop_drought", "drought");
         assertEquals("story_crop_drought_drought", ending.id());
         assertEquals(-1, ending.direction());
-        assertEquals(cropFair - 0.20, crop.logFair, 1e-9);
-        assertEquals(cropPrice - 0.20 * Market.IMMEDIATE_SHARE, crop.logPrice, 1e-9);
-        assertEquals(bakeFair - 0.10, bake.logFair, 1e-9, "the knock-on moves fair value");
-        assertEquals(bakePrice - 0.10 * Market.KNOCK_ON_IMMEDIATE_SHARE, bake.logPrice, 1e-9, "and only that");
+        assertEquals(cropFair - 0.15, crop.logFair, 1e-9);
+        assertEquals(cropPrice - 0.15 * Market.IMMEDIATE_SHARE, crop.logPrice, 1e-9);
+        assertEquals(bakeFair - 0.075, bake.logFair, 1e-9, "the knock-on moves fair value");
+        assertEquals(bakePrice - 0.075 * Market.KNOCK_ON_IMMEDIATE_SHARE, bake.logPrice, 1e-9, "and only that");
         assertNull(market.endStory("crop_drought", null), "it has ended");
         assertNotNull(market.startStory("crop_drought"));
         assertNull(market.endStory("crop_drought", "hail"), "no such ending");

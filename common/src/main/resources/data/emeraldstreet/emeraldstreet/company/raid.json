@@ -5,7 +5,7 @@
   "volatility": 0.014,
   "beta": 0.2,
   "activity_target": 4,
-  "dividend": 0.0015,
+  "dividend": 0.00225,
   "activity": [
     {
       "stat": "killed",

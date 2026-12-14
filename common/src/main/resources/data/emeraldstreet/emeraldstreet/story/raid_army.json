@@ -1,6 +1,6 @@
 {
   "ticker": "RAID",
-  "opening": -0.06,
+  "opening": -0.02,
   "days": [
     2,
     4
@@ -9,12 +9,12 @@
     {
       "id": "left",
       "weight": 2,
-      "magnitude": 0.12
+      "magnitude": 0.09
     },
     {
       "id": "raided",
       "weight": 1,
-      "magnitude": -0.26
+      "magnitude": -0.18
     }
   ]
 }

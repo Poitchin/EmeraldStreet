@@ -405,15 +405,28 @@ class BalanceTest {
 
     /**
      * Selling everything on bear market news and buying back when it ends must not reliably beat holding, or the best plan over years
-     * is to watch the headlines. At full strength the bull and bear markets nearly doubled a small account's year this way.
+     * is to watch the headlines. Checks both a small account and a mid-game account across all stocks and across the high-beta basket
+     * that a 256-emerald account can't evenly buy.
      */
     @Test
     void readingTheRegimesDoesNotBeatHolding() {
-        double[][] multiples = RegimeTiming.run(16, 360, START_EMERALDS);
-        double[] edge = RegimeTiming.meanLogEdge(multiples);
-        System.out.printf("regimes over a year: moving with them earns x%.3f of holding (x%.3f to x%.3f)%n", Math.exp(edge[0]),
-                Math.exp(edge[0] - 2 * edge[1]), Math.exp(edge[0] + 2 * edge[1]));
-        assertTrue(Math.exp(edge[0]) < 1.25, "moving with the bull and bear news beats holding by too much a year");
+        double[][] small = RegimeTiming.run(16, 360, START_EMERALDS);
+        double[] smallEdge = RegimeTiming.meanLogEdge(small);
+        System.out.printf("regimes over a year (256E, all): moving with them earns x%.3f of holding (x%.3f to x%.3f)%n", Math.exp(smallEdge[0]),
+                Math.exp(smallEdge[0] - 2 * smallEdge[1]), Math.exp(smallEdge[0] + 2 * smallEdge[1]));
+        assertTrue(Math.exp(smallEdge[0]) < 1.25, "moving with the bull and bear news beats holding by too much a year");
+
+        double[][] mid = RegimeTiming.run(48, 360, 1_500);
+        double[] midEdge = RegimeTiming.meanLogEdge(mid);
+        System.out.printf("regimes over a year (1500E, all): moving with them earns x%.3f of holding (x%.3f to x%.3f)%n", Math.exp(midEdge[0]),
+                Math.exp(midEdge[0] - 2 * midEdge[1]), Math.exp(midEdge[0] + 2 * midEdge[1]));
+        assertTrue(Math.exp(midEdge[0]) < 1.25, "moving with regimes on a 1500E portfolio beats holding by too much: x" + Math.exp(midEdge[0]));
+
+        double[][] highBeta = RegimeTiming.run(48, 360, 1_500, List.of("ENDR", "NTHR", "REDS", "DEEP"));
+        double[] highBetaEdge = RegimeTiming.meanLogEdge(highBeta);
+        System.out.printf("regimes over a year (1500E, high-beta): moving with them earns x%.3f of holding (x%.3f to x%.3f)%n", Math.exp(highBetaEdge[0]),
+                Math.exp(highBetaEdge[0] - 2 * highBetaEdge[1]), Math.exp(highBetaEdge[0] + 2 * highBetaEdge[1]));
+        assertTrue(Math.exp(highBetaEdge[0]) < 1.45, "timing regimes on high-beta stocks beats holding by too much: x" + Math.exp(highBetaEdge[0]));
     }
 
     /** Holds shares worth about 1.8 times its money, for the whole month. */
@@ -1047,5 +1060,114 @@ class BalanceTest {
         // Splits wait for midnight, and ENDR's news can double its price within a day.
         double edge = Company.SPLIT_RATIO * 3;
         assertTrue(lowest > 1 / edge && highest < edge, "splits keep prices near the start: " + lowest + " to " + highest);
+    }
+
+    /**
+     * Blindly rebalancing an equal-weight basket harvests half the variance of a zero-log-drift walk (volatility pumping), even
+     * without reading news or running a company. Over a game year with real fees, spread, slippage and traders, neither monthly
+     * all-market rebalancing nor weekly rebalancing of the most volatile stocks should turn into an emerald printer.
+     */
+    @Test
+    void rebalancingVolatileStocksDoesNotPrintEmeralds() {
+        int worlds = 40;
+        int days = 360;
+        long startEmeralds = 1_500;
+        List<String> allTickers = TestCompanies.ALL.stream().map(Company::ticker).toList();
+        List<String> topVolatile = List.of("ENDR", "NTHR", "REDS", "DEEP");
+
+        double[] allMonthly = simulateRebalanced(worlds, days, startEmeralds, allTickers, 30);
+        double[] topWeekly = simulateRebalanced(worlds, days, startEmeralds, topVolatile, 7);
+        double[] topDaily = simulateRebalanced(worlds, days, startEmeralds, topVolatile, 1);
+
+        double allMedian = medianMonthly(allMonthly, days);
+        double topWeeklyMedian = medianMonthly(topWeekly, days);
+        double topDailyMedian = medianMonthly(topDaily, days);
+        System.out.printf("rebalance all-15 (30d) over %dd: median x%.4f/mo (p10 x%.4f, p90 x%.4f)%n",
+                days, allMedian, percentileMonthly(allMonthly, days, 0.1), percentileMonthly(allMonthly, days, 0.9));
+        System.out.printf("rebalance top-4  ( 7d) over %dd: median x%.4f/mo (p10 x%.4f, p90 x%.4f)%n",
+                days, topWeeklyMedian, percentileMonthly(topWeekly, days, 0.1), percentileMonthly(topWeekly, days, 0.9));
+        System.out.printf("rebalance top-4  ( 1d) over %dd: median x%.4f/mo (p10 x%.4f, p90 x%.4f)%n",
+                days, topDailyMedian, percentileMonthly(topDaily, days, 0.1), percentileMonthly(topDaily, days, 0.9));
+        assertTrue(allMedian < 1.09, "monthly equal-weight rebalancing earns too fast: x" + allMedian + "/mo");
+        assertTrue(topWeeklyMedian < 1.12, "weekly high-volatility rebalancing earns too fast: x" + topWeeklyMedian + "/mo");
+        assertTrue(topDailyMedian < 1.12, "daily high-volatility rebalancing earns too fast: x" + topDailyMedian + "/mo");
+    }
+
+    private static double[] simulateRebalanced(int worlds, int days, long startEmeralds, List<String> tickers, int periodDays) {
+        double[] multiples = new double[worlds];
+        for (int world = 0; world < worlds; world++) {
+            Exchange exchange = TestCompanies.exchange(world * 7919L + 17);
+            exchange.setTraders(true, true);
+            exchange.deposit(TRADER, startEmeralds);
+            double start = exchange.margin(TRADER).value();
+            for (int step = 0; step < days * STEPS_PER_DAY; step++) {
+                boolean open = step % STEPS_PER_DAY < STEPS_PER_DAY / 2;
+                exchange.step(open);
+                if (open && step % (periodDays * STEPS_PER_DAY) == 0) {
+                    rebalanceEqualWeight(exchange, TRADER, tickers);
+                }
+            }
+            multiples[world] = exchange.margin(TRADER).value() / start;
+            assertEquals(0, exchange.ledgerMismatch());
+        }
+        return multiples;
+    }
+
+    private static void rebalanceEqualWeight(Exchange exchange, UUID player, List<String> tickers) {
+        List<Market.Stock> active = new ArrayList<>();
+        for (String ticker : tickers) {
+            Market.Stock stock = exchange.market().stock(ticker);
+            if (stock != null) {
+                active.add(stock);
+            }
+        }
+        if (active.isEmpty()) {
+            return;
+        }
+        Account account = exchange.account(player);
+        long total = account.balance();
+        for (Market.Stock stock : active) {
+            total += account.shares(stock.company().ticker()) * stock.midCents();
+        }
+        if (total <= 0) {
+            return;
+        }
+        long target = total / active.size();
+        // Sell overweight positions first to free cash, then top up underweight ones.
+        for (Market.Stock stock : active) {
+            String ticker = stock.company().ticker();
+            long held = account.shares(ticker);
+            long value = held * stock.midCents();
+            if (value > target + stock.midCents()) {
+                long sell = Math.min(held, (value - target) / stock.midCents());
+                if (sell > 0) {
+                    exchange.sell(player, ticker, Math.min(sell, Exchange.MAX_ORDER_SHARES));
+                }
+            }
+        }
+        for (Market.Stock stock : active) {
+            String ticker = stock.company().ticker();
+            long held = account.shares(ticker);
+            long value = held * stock.midCents();
+            if (value + stock.midCents() < target) {
+                long need = (target - value) / stock.midCents();
+                long affordable = account.balance() * 9 / 10 / stock.midCents();
+                long buy = Math.min(need, affordable);
+                if (buy > 0) {
+                    RegimeTiming.buyWhatFits(exchange, player, ticker, buy);
+                }
+            }
+        }
+    }
+
+    private static double medianMonthly(double[] multiples, int days) {
+        return percentileMonthly(multiples, days, 0.5);
+    }
+
+    private static double percentileMonthly(double[] multiples, int days, double p) {
+        double[] sorted = multiples.clone();
+        Arrays.sort(sorted);
+        double mult = sorted[Math.min(sorted.length - 1, (int) (sorted.length * p))];
+        return Math.pow(Math.max(mult, 1e-9), 30.0 / days);
     }
 }

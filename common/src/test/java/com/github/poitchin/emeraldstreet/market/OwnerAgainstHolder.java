@@ -65,8 +65,9 @@ class OwnerAgainstHolder {
      */
     /**
      * The most an engaged startup owner's startups may make a month they're open, as a share of what founding one costs: twice a
-     * holder's pace and then some. Each attempt loses all or pays several times over, so on 48 worlds this moves by about five
-     * points between seed sets; it catches a printer, not a point of tuning, which {@code StartupMeasure} does on hundreds.
+     * holder's pace and then some. Each attempt loses all or pays several times over, but the owner sells shares to found again after
+     * a bust, so startups run all five years in every world and on 48 worlds this moves by about a point between seed sets; it catches
+     * a printer, not a point of tuning, which {@code StartupMeasure} does on hundreds.
      */
     static final double VENTURE_MOST_A_MONTH = 0.2;
 
@@ -380,9 +381,19 @@ class OwnerAgainstHolder {
         });
     }
 
-    /** Founds a company if there's none and the money is there, and fills any vacancy among the workers. */
+    /**
+     * Founds a company if there's none and the money is there, and fills any vacancy among the workers. With too little cash it sells
+     * the same part of every holding to make up the founding money, if what it holds is enough: the holder's habit puts most cash into
+     * shares every week, so an owner whose company closed would otherwise found again only when dividends happen to pile up, and how
+     * long companies ran would follow the worlds' price tails instead of the owner.
+     */
     private static void found(Exchange exchange, BusinessType type) {
         if (exchange.company(PLAYER).isEmpty()) {
+            long needed = type.capitalCents() + type.feeCents();
+            // Only when selling would cover it: selling everything and still falling short would churn shares every week.
+            if (exchange.freeToWithdraw(PLAYER) < needed && exchange.margin(PLAYER).value() >= needed * 13 / 10) {
+                raise(exchange, needed);
+            }
             foundCompany(exchange, PLAYER, type.id(), "Firm " + exchange.market().currentStep());
         }
         exchange.company(PLAYER).ifPresent(company -> {

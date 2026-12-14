@@ -1,6 +1,6 @@
 {
   "ticker": "IRON",
-  "opening": -0.05,
+  "opening": -0.02,
   "days": [
     2,
     4
@@ -9,16 +9,16 @@
     {
       "id": "deal",
       "weight": 2,
-      "magnitude": 0.1
+      "magnitude": 0.09
     },
     {
       "id": "strike",
       "weight": 1,
-      "magnitude": -0.22,
+      "magnitude": -0.18,
       "also": [
         {
           "ticker": "RAID",
-          "share": 0.4
+          "share": 0.5
         }
       ]
     }

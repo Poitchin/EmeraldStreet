@@ -1,6 +1,6 @@
 {
   "ticker": "NTHR",
-  "opening": -0.04,
+  "opening": -0.02,
   "days": [
     3,
     5
@@ -9,12 +9,12 @@
     {
       "id": "neighbours",
       "weight": 1,
-      "magnitude": 0.34
+      "magnitude": 0.21
     },
     {
       "id": "piglins",
       "weight": 1,
-      "magnitude": -0.36
+      "magnitude": -0.21
     }
   ]
 }

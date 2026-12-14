@@ -1,6 +1,6 @@
 {
   "ticker": "CROP",
-  "opening": -0.06,
+  "opening": -0.02,
   "days": [
     2,
     4
@@ -9,7 +9,7 @@
     {
       "id": "rain",
       "weight": 1,
-      "magnitude": 0.18,
+      "magnitude": 0.15,
       "also": [
         {
           "ticker": "BAKE",
@@ -20,7 +20,7 @@
     {
       "id": "drought",
       "weight": 1,
-      "magnitude": -0.2,
+      "magnitude": -0.15,
       "also": [
         {
           "ticker": "BAKE",

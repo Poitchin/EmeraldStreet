@@ -1,6 +1,6 @@
 {
   "ticker": "REDS",
-  "opening": 0.06,
+  "opening": 0.02,
   "days": [
     2,
     5
@@ -9,12 +9,12 @@
     {
       "id": "works",
       "weight": 1,
-      "magnitude": 0.3
+      "magnitude": 0.19
     },
     {
       "id": "farms_itself",
       "weight": 1,
-      "magnitude": -0.32
+      "magnitude": -0.19
     }
   ]
 }

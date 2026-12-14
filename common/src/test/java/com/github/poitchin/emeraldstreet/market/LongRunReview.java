@@ -887,31 +887,43 @@ class LongRunReview {
             String ticker = company.ticker();
             double sum = 0;
             double sumSq = 0;
+            int bankruptcies = 0;
             double[] multiples = new double[seeds];
             for (int seed = 0; seed < seeds; seed++) {
-                Market market = TestCompanies.market(seed * 9973L + 5);
-                Market.Stock stock = market.stock(ticker);
-                double start = stock.logFair;
+                Exchange exchange = TestCompanies.exchange(seed * 9973L + 5);
+                Market market = exchange.market();
+                double start = Math.log(company.startCents());
+                double cycleLog = 0;
+                double lastFair = 0;
+                boolean listed = true;
                 for (int h = 0; h < 360 * DAY; h++) {
-                    market.step();
+                    exchange.step(open(h));
+                    Market.Stock stock = market.stock(ticker);
+                    if (stock != null) {
+                        lastFair = stock.logFair - start + stock.company().splits() * Market.SPLIT_LOG;
+                        listed = true;
+                    } else if (listed && market.isRestructuring(ticker)) {
+                        cycleLog += lastFair;
+                        lastFair = 0;
+                        listed = false;
+                        bankruptcies++;
+                    }
                 }
-                double change = stock.logFair - start + stock.company().splits() * Market.SPLIT_LOG;
+                double change = cycleLog + lastFair;
                 sum += change;
                 sumSq += change * change;
                 multiples[seed] = Math.exp(change);
             }
-            System.out.printf("variance %s: a year's fair value multiple: %s%n", ticker, dist(multiples));
+            System.out.printf("variance %s: a year's fair value multiple: %s (%.2f bankruptcies/yr)%n", ticker, dist(multiples), bankruptcies / (double) seeds);
             double mean = sum / seeds;
             double variance = sumSq / seeds - mean * mean;
             double events = 0;
-            int count = 0;
             for (MarketEvent event : TestCompanies.EVENTS) {
                 double size = event.magnitude() * event.effectOn(company);
                 events += size * size * (1 + 0.36 / 12) * 0.8 / Market.HOURS_PER_EVENT * 360 * DAY;
-                count++;
             }
             double noise = Market.FAIR_VOLATILITY * Market.FAIR_VOLATILITY * 360 * DAY;
-            System.out.printf("variance %s: a year's log fair change has mean %+.3f, variance %.3f (sd %.2f): events %.3f, noise %.3f, regimes and the rest %.3f%n",
+            System.out.printf("variance %s: a year's log fair change has mean %+.3f, variance %.3f (sd %.2f): events %.3f, noise %.3f, regimes and stories %.3f%n",
                     ticker, mean, variance, Math.sqrt(variance), events, noise, variance - events - noise);
         }
     }

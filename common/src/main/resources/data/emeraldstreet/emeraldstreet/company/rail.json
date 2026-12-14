@@ -5,7 +5,7 @@
   "volatility": 0.016,
   "beta": 1.2,
   "activity_target": 16,
-  "dividend": 0.001,
+  "dividend": 0.0015,
   "activity": [
     {
       "stat": "crafted",

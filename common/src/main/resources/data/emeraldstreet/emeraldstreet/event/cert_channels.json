@@ -1,7 +1,7 @@
 {
   "requires_mod": "ae2",
   "ticker": "CERT",
-  "magnitude": -0.24,
+  "magnitude": -0.12,
   "also": [
     {
       "ticker": "REDS",

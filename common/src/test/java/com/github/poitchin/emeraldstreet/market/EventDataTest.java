@@ -121,6 +121,29 @@ class EventDataTest {
         assertEquals(0, total / worlds, 1.0);
     }
 
+    /**
+     * {@link Market#expectedDrift} keeps long-run log fair value flat even for lopsided datapacks, but the shipped vanilla events,
+     * knock-ons and stories should stay near zero on their own so quiet hours don't drift strongly up (or invert bear markets).
+     */
+    @Test
+    void shippedEventsAndStoriesStayNearZeroDrift() {
+        assertNearZeroDrift(TestCompanies.market(1), TestCompanies.ALL);
+    }
+
+    private static void assertNearZeroDrift(Market market, List<Company> companies) {
+        List<MarketEvent> possible = market.possibleEvents();
+        double maxCompensatorPerWeek = 0.025;
+        for (Company company : companies) {
+            double driftPerHour = market.expectedDrift(company, possible);
+            double weeklyCompensator = -driftPerHour * Market.REPORT_INTERVAL;
+            assertTrue(Math.abs(weeklyCompensator) < maxCompensatorPerWeek,
+                    company.ticker() + " relies too heavily on expectedDrift: " + String.format("%.2f%%/wk", weeklyCompensator * 100));
+            double bearQuietPerHour = Market.Regime.BEAR.drift * company.beta() - driftPerHour;
+            assertTrue(bearQuietPerHour < 0,
+                    company.ticker() + " drifts up during quiet bear-market hours: " + String.format("%.2f%%/wk", bearQuietPerHour * Market.REPORT_INTERVAL * 100));
+        }
+    }
+
     /** Every shipped event has three wordings, so the same news reads fresh the third time it comes round. */
     @Test
     void theShippedEventsHaveThreeWordings() {
@@ -409,6 +432,13 @@ class EventDataTest {
 
         List<MarketEvent> allEvents = TestCompanies.eventsFor(TestCompanies.SHIPPED_MODS, allWithMods);
         List<Story> allStories = TestCompanies.storiesFor(TestCompanies.SHIPPED_MODS);
+        Market withMods = new Market(1);
+        List<MarketEvent> eventsAndTemplates = new ArrayList<>(allEvents);
+        eventsAndTemplates.addAll(TestCompanies.TEMPLATES);
+        withMods.syncEvents(eventsAndTemplates);
+        withMods.syncStories(allStories, true);
+        withMods.sync(allWithMods, true);
+        assertNearZeroDrift(withMods, allWithMods);
         List<MarketEvent> headlines = new ArrayList<>(allEvents);
         for (Story story : allStories) {
             assertTrue(Math.abs(story.expectedTotal()) <= 0.1, story.id() + " expectedTotal near zero");
