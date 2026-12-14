@@ -3,7 +3,7 @@
   "ticker": "DELI",
   "name": "emeraldstreet.company.deli",
   "start_price": 7.0,
-  "volatility": 0.012,
+  "volatility": 0.006,
   "beta": 0.5,
   "activity_target": 24,
   "dividend": 0.00325,

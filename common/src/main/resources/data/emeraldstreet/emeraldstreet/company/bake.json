@@ -2,7 +2,7 @@
   "ticker": "BAKE",
   "name": "emeraldstreet.company.bake",
   "start_price": 5.0,
-  "volatility": 0.01,
+  "volatility": 0.005,
   "beta": 0.3,
   "activity_target": 16,
   "dividend": 0.00325,

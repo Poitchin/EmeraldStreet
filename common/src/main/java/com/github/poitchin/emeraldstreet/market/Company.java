@@ -11,7 +11,7 @@ import java.util.regex.Pattern;
  * A listed company, read from {@code data/<namespace>/emeraldstreet/company/*.json}.
  *
  * @param name           a translation key, or simply the name to show if no translation has that key
- * @param volatility     standard deviation of the hourly noise in log price
+ * @param volatility     hourly swing in log price, split by {@link Market#bounce} and {@link Market#lasting}
  * @param beta           how strongly it follows bull and bear markets and market-wide news
  * @param activityTarget how much player activity per hour gives half of the largest possible boost
  * @param dividend       the share of its price paid out per share each week
@@ -59,7 +59,7 @@ public record Company(String ticker, String name, long startCents, double volati
     static final long MIN_START_CENTS = 25;
     /** Highest starting price a company file may set (500 emeralds), keeping {@link #depthShares()} above 1 even at bankruptcy. */
     static final long MAX_START_CENTS = 50_000;
-    private static final double MAX_VOLATILITY = 0.2;
+    static final double MAX_VOLATILITY = 0.2;
     private static final double MAX_BETA = 5;
     /** Above about 3%, buying the day before a dividend and selling the day after would pay for its own fees. */
     static final double MAX_DIVIDEND = 0.02;
@@ -102,9 +102,13 @@ public record Company(String ticker, String name, long startCents, double volati
         return Math.pow(SPLIT_RATIO, -splits);
     }
 
-    /** A word for how far its price swings in an ordinary hour, as {@code emeraldstreet.company.swing.<word>}. */
+    /**
+     * A word for how far its price swings in an ordinary day, as {@code emeraldstreet.company.swing.<word>}. Past a calm stock's
+     * volatility the rest of the swing lasts ({@link Market#lasting}), which a day adds up more of, so each word still holds a
+     * swing visibly apart from the next.
+     */
     public String swingWord() {
-        return volatility < 0.013 ? "sleepy" : volatility < 0.018 ? "steady" : volatility < 0.03 ? "lively" : "reckless";
+        return volatility < 0.007 ? "sleepy" : volatility < 0.0095 ? "steady" : volatility < 0.03 ? "lively" : "reckless";
     }
 
     /** A word for how it follows bull and bear markets and market-wide news, as {@code emeraldstreet.company.beta.<word>}. */

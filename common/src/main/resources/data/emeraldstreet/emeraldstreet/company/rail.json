@@ -2,7 +2,7 @@
   "ticker": "RAIL",
   "name": "emeraldstreet.company.rail",
   "start_price": 15.0,
-  "volatility": 0.016,
+  "volatility": 0.0085,
   "beta": 1.2,
   "activity_target": 16,
   "dividend": 0.0015,

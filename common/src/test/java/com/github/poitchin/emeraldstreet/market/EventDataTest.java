@@ -263,27 +263,33 @@ class EventDataTest {
     }
 
     /**
-     * The shipped links name shipped companies, stay under half the event's size, and touch about one event in three, so no company's
-     * second-hand news outweighs its own.
+     * The shipped links name shipped companies and stay under half the event's size. A link adds to the news edge like an event of
+     * its share's size, so each is weighed that way: no company's second-hand news outweighs its own, and all of it together adds
+     * about a sixth to the news. Weighing per company, not counting linked events, holds with or without the compat packs, and
+     * still catches a pack that piles its links on one company.
      */
     @Test
     void theShippedKnockOnsAreFewAndSmall() {
         Set<String> tickers = new HashSet<>(TestCompanies.ALL.stream().map(Company::ticker).toList());
-        int linked = 0;
-        int aboutOne = 0;
+        Map<String, Double> own = new HashMap<>();
+        Map<String, Double> secondHand = new HashMap<>();
         for (MarketEvent event : TestCompanies.EVENTS) {
-            if (event.ticker() != null) {
-                aboutOne++;
+            if (event.ticker() == null) {
+                continue;
             }
-            if (!event.also().isEmpty()) {
-                linked++;
-            }
+            own.merge(event.ticker(), Math.abs(event.magnitude()), Double::sum);
             for (MarketEvent.Link link : event.also()) {
                 assertTrue(tickers.contains(link.ticker()), event.id() + " links to " + link.ticker());
                 assertTrue(Math.abs(link.share()) <= 0.5, event.id() + "'s link to " + link.ticker());
+                secondHand.merge(link.ticker(), Math.abs(link.share() * event.magnitude()), Double::sum);
             }
         }
-        assertTrue(linked > 0 && linked <= aboutOne / 3, linked + " of " + aboutOne + " events have knock-ons");
+        assertFalse(secondHand.isEmpty(), "the shipped files have knock-ons");
+        secondHand.forEach((ticker, weight) -> assertTrue(weight < own.getOrDefault(ticker, 0.0),
+                ticker + "'s second-hand news (" + weight + ") outweighs its own (" + own.getOrDefault(ticker, 0.0) + ")"));
+        double allSecondHand = secondHand.values().stream().mapToDouble(Double::doubleValue).sum();
+        double allOwn = own.values().stream().mapToDouble(Double::doubleValue).sum();
+        assertTrue(allSecondHand <= allOwn / 5, "knock-ons add " + allSecondHand / allOwn + " to the news");
     }
 
     /**

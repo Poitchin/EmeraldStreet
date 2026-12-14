@@ -2,7 +2,7 @@
   "ticker": "RAID",
   "name": "emeraldstreet.company.raid",
   "start_price": 18.0,
-  "volatility": 0.014,
+  "volatility": 0.0075,
   "beta": 0.2,
   "activity_target": 4,
   "dividend": 0.00225,

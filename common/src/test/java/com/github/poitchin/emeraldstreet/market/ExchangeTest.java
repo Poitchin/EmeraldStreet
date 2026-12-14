@@ -911,17 +911,17 @@ class ExchangeTest {
     @Test
     void theCompanyFilesMatchWhatTheGameShippedWith() {
         Map<String, double[]> expected = new LinkedHashMap<>();
-        expected.put("CROP", new double[] {400, 0.010, 0.5, 32, 0.007});
-        expected.put("WOOL", new double[] {800, 0.012, 0.7, 16, 0.0055});
-        expected.put("IRON", new double[] {1200, 0.014, 1.0, 16, 0.005});
+        expected.put("CROP", new double[] {400, 0.005, 0.5, 32, 0.007});
+        expected.put("WOOL", new double[] {800, 0.006, 0.7, 16, 0.0055});
+        expected.put("IRON", new double[] {1200, 0.0075, 1.0, 16, 0.005});
         expected.put("PAGE", new double[] {2500, 0.020, 0.8, 8, 0.0035});
         expected.put("DEEP", new double[] {3000, 0.020, 1.4, 64, 0.00225});
-        expected.put("BAKE", new double[] {500, 0.010, 0.3, 16, 0.00325});
-        expected.put("FISH", new double[] {600, 0.011, 0.4, 16, 0.003});
-        expected.put("HONY", new double[] {700, 0.012, 0.6, 8, 0.0025});
-        expected.put("BRIK", new double[] {1000, 0.015, 1.1, 32, 0.00225});
-        expected.put("RAIL", new double[] {1500, 0.016, 1.2, 16, 0.0015});
-        expected.put("RAID", new double[] {1800, 0.014, 0.2, 4, 0.00225});
+        expected.put("BAKE", new double[] {500, 0.005, 0.3, 16, 0.00325});
+        expected.put("FISH", new double[] {600, 0.0055, 0.4, 16, 0.003});
+        expected.put("HONY", new double[] {700, 0.006, 0.6, 8, 0.0025});
+        expected.put("BRIK", new double[] {1000, 0.008, 1.1, 32, 0.00225});
+        expected.put("RAIL", new double[] {1500, 0.0085, 1.2, 16, 0.0015});
+        expected.put("RAID", new double[] {1800, 0.0075, 0.2, 4, 0.00225});
         expected.put("BREW", new double[] {2000, 0.020, 0.9, 8, 0.00125});
         expected.put("REDS", new double[] {3500, 0.022, 1.6, 16, 0});
         expected.put("NTHR", new double[] {4500, 0.030, 1.8, 32, 0});
@@ -932,6 +932,24 @@ class ExchangeTest {
             assertArrayEquals(values, new double[] {company.startCents(), company.volatility(), company.beta(), company.activityTarget(), company.dividend()}, company.ticker());
             assertFalse(company.activity().isEmpty(), company.ticker());
         }
+    }
+
+    /**
+     * A calm company's whole swing snaps back, as it always did. However wild a datapack makes one, its snap-back stays a calm
+     * stock's, so blind daily rebalancing has nothing more to harvest, and its lasting swing stays a little over a reckless one's.
+     */
+    @Test
+    void aCompanysSwingSplitsIntoABounceAndALastingPart() {
+        Company calm = TestCompanies.ALL.stream().filter(c -> c.ticker().equals("CROP")).findFirst().orElseThrow();
+        Company reckless = TestCompanies.ALL.stream().filter(c -> c.ticker().equals("ENDR")).findFirst().orElseThrow();
+        Company wild = new Company("WILD", "WILD", 1000, Company.MAX_VOLATILITY, 1, 16, 0, List.of(), true);
+        assertEquals(calm.volatility(), Market.bounce(calm));
+        assertEquals(Market.FAIR_VOLATILITY, Market.lasting(calm), 1e-12);
+        assertEquals(Market.BOUNCE_MOST, Market.bounce(reckless));
+        assertEquals(Market.BOUNCE_MOST, Market.bounce(wild));
+        assertTrue(Market.lasting(reckless) > 2 * Market.FAIR_VOLATILITY && Market.lasting(reckless) < Market.LASTING_MOST);
+        assertEquals(Market.LASTING_MOST, Market.lasting(wild));
+        assertTrue(Market.LASTING_MOST < 1.5 * Market.lasting(reckless));
     }
 
     private static Company company(String ticker, long startCents) {
@@ -1254,8 +1272,8 @@ class ExchangeTest {
             Exchange exchange = funded(10_000);
             long start = exchange.account(ALICE).balance();
             Market.Stock deep = exchange.market().stock("DEEP");
-            // Just short of a split, so that the purchase itself takes the price over the line. Buying moves it up 0.12.
-            deep.logPrice = Math.log(deep.company().startCents()) + (side > 0 ? Market.SPLIT_LOG - 0.05 : -Market.SPLIT_LOG - 0.15);
+            // Just short of a split, so that the purchase itself takes the price over the line. Buying moves it up 0.04.
+            deep.logPrice = Math.log(deep.company().startCents()) + (side > 0 ? Market.SPLIT_LOG - 0.01 : -Market.SPLIT_LOG - 0.15);
             deep.logFair = deep.logPrice;
             assertEquals(Exchange.Result.OK, exchange.buy(ALICE, "DEEP", 20));
             double priceAfterBuy = deep.logPrice;

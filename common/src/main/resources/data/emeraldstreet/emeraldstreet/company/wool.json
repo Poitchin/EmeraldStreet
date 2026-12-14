@@ -2,7 +2,7 @@
   "ticker": "WOOL",
   "name": "emeraldstreet.company.wool",
   "start_price": 8.0,
-  "volatility": 0.012,
+  "volatility": 0.006,
   "beta": 0.7,
   "activity_target": 16,
   "dividend": 0.0055,

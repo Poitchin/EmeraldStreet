@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
@@ -1063,40 +1064,92 @@ class BalanceTest {
     }
 
     /**
-     * Blindly rebalancing an equal-weight basket harvests half the variance of a zero-log-drift walk (volatility pumping), even
-     * without reading news or running a company. Over a game year with real fees, spread, slippage and traders, neither monthly
-     * all-market rebalancing nor weekly rebalancing of the most volatile stocks should turn into an emerald printer.
+     * Blindly rebalancing an equal-weight basket can print two ways, even without reading news or running a company.
+     * <ul>
+     * <li>The bounce: a price that snaps back toward fair value pays whoever buys yesterday's losers every day. Rebalancing
+     * monthly can't catch it, since a snap-back is long over by then, and both pay the same for what lasting swings give any
+     * rebalancer, so daily against monthly on the same worlds measures only the bounce. Calm stocks have one too, which is
+     * why a lively stock's snap-back is no bigger than a calm one's ({@link Market#bounce}).</li>
+     * <li>Convexity: a lasting swing raises a stock's average price while its median stays put, so a basket of the liveliest
+     * stocks, held or rebalanced monthly, mustn't outpace simply holding everything.</li>
+     * </ul>
+     * Over a game year with real fees, spread, slippage and traders, and all-market monthly rebalancing too.
      */
     @Test
-    void rebalancingVolatileStocksDoesNotPrintEmeralds() {
-        int worlds = 40;
+    void rebalancingLivelyStocksDoesNotPrintEmeralds() {
+        int worlds = 48;
         int days = 360;
         long startEmeralds = 1_500;
+        int held = days + 1;
         List<String> allTickers = TestCompanies.ALL.stream().map(Company::ticker).toList();
-        List<String> topVolatile = List.of("ENDR", "NTHR", "REDS", "DEEP");
+        List<String> lively = TestCompanies.ALL.stream().filter(c -> c.swingWord().equals("lively") || c.swingWord().equals("reckless"))
+                .map(Company::ticker).toList();
 
         double[] allMonthly = simulateRebalanced(worlds, days, startEmeralds, allTickers, 30);
-        double[] topWeekly = simulateRebalanced(worlds, days, startEmeralds, topVolatile, 7);
-        double[] topDaily = simulateRebalanced(worlds, days, startEmeralds, topVolatile, 1);
+        double[] allHeld = simulateRebalanced(worlds, days, startEmeralds, allTickers, held);
+        double[] livelyDaily = simulateRebalanced(worlds, days, startEmeralds, lively, 1);
+        double[] livelyMonthly = simulateRebalanced(worlds, days, startEmeralds, lively, 30);
+        double[] livelyHeld = simulateRebalanced(worlds, days, startEmeralds, lively, held);
 
-        double allMedian = medianMonthly(allMonthly, days);
-        double topWeeklyMedian = medianMonthly(topWeekly, days);
-        double topDailyMedian = medianMonthly(topDaily, days);
-        System.out.printf("rebalance all-15 (30d) over %dd: median x%.4f/mo (p10 x%.4f, p90 x%.4f)%n",
-                days, allMedian, percentileMonthly(allMonthly, days, 0.1), percentileMonthly(allMonthly, days, 0.9));
-        System.out.printf("rebalance top-4  ( 7d) over %dd: median x%.4f/mo (p10 x%.4f, p90 x%.4f)%n",
-                days, topWeeklyMedian, percentileMonthly(topWeekly, days, 0.1), percentileMonthly(topWeekly, days, 0.9));
-        System.out.printf("rebalance top-4  ( 1d) over %dd: median x%.4f/mo (p10 x%.4f, p90 x%.4f)%n",
-                days, topDailyMedian, percentileMonthly(topDaily, days, 0.1), percentileMonthly(topDaily, days, 0.9));
-        assertTrue(allMedian < 1.09, "monthly equal-weight rebalancing earns too fast: x" + allMedian + "/mo");
-        assertTrue(topWeeklyMedian < 1.12, "weekly high-volatility rebalancing earns too fast: x" + topWeeklyMedian + "/mo");
-        assertTrue(topDailyMedian < 1.12, "daily high-volatility rebalancing earns too fast: x" + topDailyMedian + "/mo");
+        System.out.printf("lively and reckless: %s%n", lively);
+        for (var row : List.of(Map.entry("all, held", allHeld), Map.entry("all, monthly", allMonthly), Map.entry("lively, held", livelyHeld),
+                Map.entry("lively, monthly", livelyMonthly), Map.entry("lively, daily", livelyDaily))) {
+            System.out.printf(Locale.ROOT, "%-16s over %dd: x%.4f / x%.4f / x%.4f a month (p10 / median / p90)%n", row.getKey(), days,
+                    percentileMonthly(row.getValue(), days, 0.1), medianMonthly(row.getValue(), days), percentileMonthly(row.getValue(), days, 0.9));
+        }
+        double bounce = pairedMonthly(livelyDaily, livelyMonthly, days, 0.5);
+        double bounceAhead = aheadShare(livelyDaily, livelyMonthly);
+        double heldEdge = pairedMonthly(livelyHeld, allHeld, days, 0.5);
+        double monthlyEdge = pairedMonthly(livelyMonthly, allHeld, days, 0.5);
+        System.out.printf(Locale.ROOT, "lively daily against lively monthly: x%.4f / x%.4f / x%.4f a month, ahead in %.0f%% of worlds%n",
+                pairedMonthly(livelyDaily, livelyMonthly, days, 0.1), bounce, pairedMonthly(livelyDaily, livelyMonthly, days, 0.9), 100 * bounceAhead);
+        System.out.printf(Locale.ROOT, "lively held against all held: x%.4f / x%.4f / x%.4f a month, ahead in %.0f%% of worlds%n",
+                pairedMonthly(livelyHeld, allHeld, days, 0.1), heldEdge, pairedMonthly(livelyHeld, allHeld, days, 0.9), 100 * aheadShare(livelyHeld, allHeld));
+        System.out.printf(Locale.ROOT, "lively monthly against all held: x%.4f / x%.4f / x%.4f a month, ahead in %.0f%% of worlds%n",
+                pairedMonthly(livelyMonthly, allHeld, days, 0.1), monthlyEdge, pairedMonthly(livelyMonthly, allHeld, days, 0.9), 100 * aheadShare(livelyMonthly, allHeld));
+        assertTrue(medianMonthly(allMonthly, days) < 1.09, "monthly equal-weight rebalancing earns too fast: x" + medianMonthly(allMonthly, days) + "/mo");
+        assertTrue(bounce < BOUNCE_EDGE_MOST && bounceAhead < BOUNCE_AHEAD_MOST,
+                String.format(Locale.ROOT, "daily rebalancing harvests the lively stocks' bounce: x%.4f a month, ahead in %.0f%% of worlds", bounce, 100 * bounceAhead));
+        assertTrue(heldEdge < CONVEXITY_EDGE_MOST, "holding only the lively stocks outpaces holding everything: x" + heldEdge + "/mo");
+        assertTrue(monthlyEdge < CONVEXITY_EDGE_MOST, "rebalancing the lively stocks monthly outpaces holding everything: x" + monthlyEdge + "/mo");
+    }
+
+    /**
+     * Daily rebalancing the lively and reckless stocks against rebalancing them monthly, a month at the median and the share of
+     * worlds it's ahead in. With a lively stock's snap-back a calm one's, daily trails monthly on its fees (about 1% a month,
+     * ahead in a quarter of worlds); with the whole swing snapping back, it led by 5% a month in every world.
+     */
+    static final double BOUNCE_EDGE_MOST = 1.01;
+    static final double BOUNCE_AHEAD_MOST = 0.6;
+    /**
+     * Holding or monthly rebalancing only the lively and reckless stocks against holding all of them, a month at the median: about
+     * level (up to 1% a month on two seed sets), as before their swing lasted. Lasting swings raise a stock's average but not its
+     * median, and this catches that growing into a reason to own only the wildest stocks.
+     */
+    static final double CONVEXITY_EDGE_MOST = 1.02;
+
+    /** A percentile of how much faster {@code a} grew than {@code b} in the same world, a month. */
+    private static double pairedMonthly(double[] a, double[] b, int days, double p) {
+        double[] ratios = new double[a.length];
+        for (int i = 0; i < a.length; i++) {
+            ratios[i] = a[i] / b[i];
+        }
+        return percentileMonthly(ratios, days, p);
+    }
+
+    /** The share of worlds where {@code a} ended ahead of {@code b}. */
+    private static double aheadShare(double[] a, double[] b) {
+        int ahead = 0;
+        for (int i = 0; i < a.length; i++) {
+            ahead += a[i] > b[i] ? 1 : 0;
+        }
+        return ahead / (double) a.length;
     }
 
     private static double[] simulateRebalanced(int worlds, int days, long startEmeralds, List<String> tickers, int periodDays) {
         double[] multiples = new double[worlds];
         for (int world = 0; world < worlds; world++) {
-            Exchange exchange = TestCompanies.exchange(world * 7919L + 17);
+            Exchange exchange = TestCompanies.exchange(rebalanceSeed(world));
             exchange.setTraders(true, true);
             exchange.deposit(TRADER, startEmeralds);
             double start = exchange.margin(TRADER).value();
@@ -1111,6 +1164,16 @@ class BalanceTest {
             assertEquals(0, exchange.ledgerMismatch());
         }
         return multiples;
+    }
+
+    /**
+     * The world a rebalancing run uses. EMERALDSTREET_FRESH_SEEDS and EMERALDSTREET_REVIEW_SEED switch to the second and third
+     * formulas, as in {@code OwnerAgainstHolder}, for checking a conclusion on worlds no tuning has seen.
+     */
+    private static long rebalanceSeed(int world) {
+        String review = System.getenv("EMERALDSTREET_REVIEW_SEED");
+        return review != null ? world * 104_729L + Long.parseLong(review)
+                : System.getenv("EMERALDSTREET_FRESH_SEEDS") != null ? world * 6151L + 200_003 : world * 7919L + 17;
     }
 
     private static void rebalanceEqualWeight(Exchange exchange, UUID player, List<String> tickers) {

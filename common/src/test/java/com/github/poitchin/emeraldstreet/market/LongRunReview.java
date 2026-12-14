@@ -922,7 +922,8 @@ class LongRunReview {
                 double size = event.magnitude() * event.effectOn(company);
                 events += size * size * (1 + 0.36 / 12) * 0.8 / Market.HOURS_PER_EVENT * 360 * DAY;
             }
-            double noise = Market.FAIR_VOLATILITY * Market.FAIR_VOLATILITY * 360 * DAY;
+            double lasting = Market.lasting(company);
+            double noise = lasting * lasting * 360 * DAY;
             System.out.printf("variance %s: a year's log fair change has mean %+.3f, variance %.3f (sd %.2f): events %.3f, noise %.3f, regimes and stories %.3f%n",
                     ticker, mean, variance, Math.sqrt(variance), events, noise, variance - events - noise);
         }

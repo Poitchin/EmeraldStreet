@@ -27,7 +27,7 @@ import java.util.regex.Pattern;
  *
  * <p>Nothing limits how many events one company has. Depth caps what each headline can pay, not each month, so every event added
  * to a company widens its news edge and its swings: a datapack should give a company about two, as the shipped files do. A link
- * in {@code also} counts the same way, at its share, so the shipped files link about one event in three, at under half size.
+ * in {@code also} counts the same way, at its share, so the shipped links are under half size and add about a sixth to the news.
  */
 public record MarketEvent(String id, String ticker, double magnitude, String headline, boolean enabled, List<Link> also, int wordings, boolean template) {
     /** Placeholder substituted with the company's name in a datapack template event's {@code headline}. */

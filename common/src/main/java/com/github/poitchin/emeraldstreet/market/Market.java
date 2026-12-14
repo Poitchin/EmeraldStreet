@@ -55,8 +55,42 @@ public final class Market {
     public static final int RESTRUCTURING_DAYS = 7;
     /** Fraction of the gap to fair value closed per step. */
     static final double REVERSION = 0.02;
-    /** Standard deviation of the fair value's hourly wander. */
+    /** Standard deviation of the fair value's hourly wander for every company, the least of its lasting swing. */
     static final double FAIR_VOLATILITY = 0.004;
+    /**
+     * The most of an hour's swing that snaps back toward fair value: a calm stock's. Whoever rebalances a basket every day buys
+     * yesterday's losers, and a snap-back pays them for it; at more than this, the liveliest stocks paid a blind daily
+     * rebalancer about 5% a month over rebalancing monthly ({@code BalanceTest.rebalancingLivelyStocksDoesNotPrintEmeralds}).
+     * A livelier company's swing beyond this lasts instead ({@link #lasting}).
+     */
+    static final double BOUNCE_MOST = 0.0099;
+    /**
+     * How much of the hourly variance beyond {@link #BOUNCE_MOST} lasts. A lasting move doesn't fade over the day as a bounce
+     * does, and it adds up over the months, so it takes less than all of it to keep the liveliest stocks' ordinary day well
+     * apart from the others': a reckless stock moves about twice what a sleepy one does in a day.
+     */
+    static final double LASTING_SHARE = 0.09;
+    /**
+     * The most a lasting move can be in an hour, a little over a reckless stock's. A datapack company with a wilder
+     * volatility than that swings no more, rather than going bankrupt within months.
+     */
+    static final double LASTING_MOST = 0.012;
+
+    /** The part of a company's hourly swing that snaps back toward fair value. */
+    static double bounce(Company company) {
+        return Math.min(company.volatility(), BOUNCE_MOST);
+    }
+
+    /**
+     * The part of a company's hourly swing that lasts, moving fair value and price together: every company's fair value wanders a
+     * little, and a lively one's further. A dip may keep going, and only the news or the reports say whether it will.
+     */
+    static double lasting(Company company) {
+        double bounce = bounce(company);
+        double beyond = Math.max(0, company.volatility() * company.volatility() - bounce * bounce);
+        return Math.min(LASTING_MOST, Math.sqrt(FAIR_VOLATILITY * FAIR_VOLATILITY + LASTING_SHARE * beyond));
+    }
+
     /**
      * Hours between one event's headlines on average, so that each company keeps its rate of news however many others are listed.
      * At most one headline comes in an hour, drawn from every event that could happen. With one chance for the whole market, more
@@ -860,12 +894,14 @@ public final class Market {
             // Derived from the step number, so no generator state needs saving.
             SplittableRandom random = new SplittableRandom(seed * 31 + step * 1_000_003L + stock.company.ticker().hashCode());
             double boost = activityBoost(stock.company, stock.pendingActivity);
-            stock.logFair += regime.drift * stock.company.beta() - expectedDrift(stock.company, possible) + FAIR_VOLATILITY * random.nextGaussian();
+            double lasting = lasting(stock.company) * random.nextGaussian();
+            stock.logFair += regime.drift * stock.company.beta() - expectedDrift(stock.company, possible) + lasting;
             // Activity reaches fair value only at the next report, as a better or worse week than the analysts expected.
             stock.heldActivity += boost - stock.usualBoost;
             stock.usualBoost += (boost - stock.usualBoost) / ACTIVITY_MEMORY;
             stock.pendingActivity = 0;
-            stock.move(REVERSION * (stock.logFair - stock.logPrice) + stock.company.volatility() * random.nextGaussian());
+            stock.move(lasting);
+            stock.move(REVERSION * (stock.logFair - stock.logPrice) + bounce(stock.company) * random.nextGaussian());
             stock.record((step + 1) % STEPS_PER_DAY == 0);
         }
         if ((step + 1) % STEPS_PER_DAY == 0) {

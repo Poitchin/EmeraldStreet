@@ -2,7 +2,7 @@
   "ticker": "HONY",
   "name": "emeraldstreet.company.hony",
   "start_price": 7.0,
-  "volatility": 0.012,
+  "volatility": 0.006,
   "beta": 0.6,
   "activity_target": 8,
   "dividend": 0.0025,
