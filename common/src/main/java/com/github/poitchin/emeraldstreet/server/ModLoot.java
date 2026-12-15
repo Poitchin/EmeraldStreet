@@ -10,13 +10,19 @@ import net.minecraft.world.level.storage.loot.functions.SetComponentsFunction;
 import net.minecraft.world.level.storage.loot.predicates.LootItemKilledByPlayerCondition;
 import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition;
 
+import java.util.List;
 import java.util.function.Consumer;
 
 /**
  * Adds gift cards and profession coupons to vanilla loot tables: zombie villagers (who never got to spend theirs), rare regular zombies,
- * village chests, and pillager outposts. Each loader hooks its own loot-table event and forwards here.
+ * village chests, pillager outposts and the chests and barrels of abandoned camps. Each loader hooks its own loot-table event and
+ * forwards here.
  */
 public final class ModLoot {
+    /** The abandoned camps' chests and barrels (tents included), stocked like an outpost: a camp is somebody's lost belongings. */
+    static final List<String> CAMP_TABLES = List.of(
+            "chests/abandoned_camp_common_chest", "chests/abandoned_camp_secret_chest", "barrels/abandoned_camp_barrel");
+
     private ModLoot() {
     }
 
@@ -32,7 +38,7 @@ public final class ModLoot {
             addPool.accept(mobPool(0.015F, 4, 2, 1, new int[]{8}, new int[]{6}));
         } else if (path.startsWith("chests/village/")) {
             addPool.accept(chestPool(0.18F, 4, 2, 1, new int[]{16, 24, 32}, new int[]{8, 6, 2}));
-        } else if ("chests/pillager_outpost".equals(path)) {
+        } else if ("chests/pillager_outpost".equals(path) || CAMP_TABLES.contains(path)) {
             addPool.accept(chestPool(0.25F, 2, 2, 1, new int[]{16, 24, 32}, new int[]{10, 8, 4}));
         }
     }
